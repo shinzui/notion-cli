@@ -45,9 +45,9 @@ and see all comments on that page with author names, timestamps, and text.
 - [x] Milestone 2: Create `NotionCli.Commands.Page` re-export module (2026-03-28)
 - [x] Milestone 2: Wire page command into `NotionCli.Cli` (2026-03-28)
 - [ ] Milestone 2: Verify `notion-cli page get <id>` retrieves and renders a page
-- [ ] Milestone 3: Add `PageCreateOpts` to `NotionCli.Commands.Page.Types`
-- [ ] Milestone 3: Add `create` subcommand parser to `NotionCli.Commands.Page.Parser`
-- [ ] Milestone 3: Implement `handlePageCreate` in `NotionCli.Commands.Page.Handler`
+- [x] Milestone 3: Add `PageCreateOpts` to `NotionCli.Commands.Page.Types` (2026-03-28)
+- [x] Milestone 3: Add `create` subcommand parser to `NotionCli.Commands.Page.Parser` (2026-03-28)
+- [x] Milestone 3: Implement `handlePageCreate` in `NotionCli.Commands.Page.Handler` (2026-03-28)
 - [ ] Milestone 3: Verify `notion-cli page create --database <id> --title "Test"` creates a page
 - [ ] Milestone 4: Create `NotionCli.Commands.Comment.Types` with `CommentCommand` and `CommentListOpts`
 - [ ] Milestone 4: Create `NotionCli.Commands.Comment.Parser` with optparse-applicative parsers
