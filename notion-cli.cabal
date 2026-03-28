@@ -24,6 +24,11 @@ library
   hs-source-dirs:  src
   exposed-modules:
     NotionCli.Cli
+    NotionCli.Commands.Comment
+    NotionCli.Commands.Comment.Handler
+    NotionCli.Commands.Comment.Parser
+    NotionCli.Commands.Comment.Print
+    NotionCli.Commands.Comment.Types
     NotionCli.Commands.Page
     NotionCli.Commands.Page.Handler
     NotionCli.Commands.Page.Parser
@@ -45,6 +50,7 @@ library
     , notion-client
     , optparse-applicative  >=0.18 && <0.20
     , text                  >=2.0  && <2.2
+    , time                  >=1.12 && <1.15
     , vector                >=0.13 && <0.14
 
 executable notion-cli

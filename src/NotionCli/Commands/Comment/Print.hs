@@ -1,0 +1,65 @@
+module NotionCli.Commands.Comment.Print (
+    printComments,
+    printCommentsJson,
+) where
+
+import Data.Aeson (Value (..))
+import Data.Aeson qualified as Aeson
+import Data.Aeson.Encode.Pretty qualified as Aeson.Pretty
+import Data.ByteString.Lazy.Char8 qualified as LBS
+import Data.Text (Text)
+import Data.Text qualified as Text
+import Data.Text.IO qualified as Text
+import Data.Time.Clock.POSIX (POSIXTime, posixSecondsToUTCTime)
+import Data.Time.Format (defaultTimeLocale, formatTime)
+import Data.Vector (Vector)
+import Data.Vector qualified as Vector
+import Notion.V1.Comments (CommentObject (..))
+import Notion.V1.RichText (RichText (..))
+import Notion.V1.Users (UserReference (..))
+
+printComments :: Vector CommentObject -> IO ()
+printComments comments
+    | Vector.null comments = Text.putStrLn "No comments found."
+    | otherwise = Vector.forM_ comments $ \comment -> do
+        printComment comment
+        Text.putStrLn ""
+
+printComment :: CommentObject -> IO ()
+printComment CommentObject{createdTime, createdBy, richText} = do
+    let UserReference{id = userId} = createdBy
+        userIdText = uuidToText userId
+        timestamp = formatTimestamp createdTime
+        body = extractCommentText richText
+    Text.putStrLn $ "User " <> userIdText <> " (" <> timestamp <> "):"
+    Text.putStrLn $ "  " <> body
+
+printCommentsJson :: Vector CommentObject -> IO ()
+printCommentsJson comments =
+    LBS.putStrLn $
+        Aeson.Pretty.encodePretty $
+            Aeson.object
+                [ ("comments", Array $ Vector.map commentToJson comments)
+                ]
+
+commentToJson :: CommentObject -> Value
+commentToJson CommentObject{id = commentId, createdTime, createdBy, richText, discussionId} =
+    let UserReference{id = userId} = createdBy
+     in Aeson.object
+            [ ("id", Aeson.toJSON commentId)
+            , ("discussion_id", Aeson.toJSON discussionId)
+            , ("created_time", String $ formatTimestamp createdTime)
+            , ("created_by", String $ uuidToText userId)
+            , ("text", String $ extractCommentText richText)
+            ]
+
+extractCommentText :: Vector RichText -> Text
+extractCommentText = Text.concat . Vector.toList . Vector.map (\RichText{plainText} -> plainText)
+
+formatTimestamp :: POSIXTime -> Text
+formatTimestamp t = Text.pack $ formatTime defaultTimeLocale "%Y-%m-%d %H:%M" (posixSecondsToUTCTime t)
+
+uuidToText :: (Aeson.ToJSON a) => a -> Text
+uuidToText uuid = case Aeson.toJSON uuid of
+    String t -> t
+    _ -> "<unknown>"
