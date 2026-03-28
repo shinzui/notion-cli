@@ -92,7 +92,15 @@ and see all comments on that page with author names, timestamps, and text.
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+All four milestones are implemented and build cleanly with zero warnings from notion-cli source.
+
+The CLI supports three commands: `page get`, `page create`, and `comment list`, each with `--json` output. The per-command module structure (Types/Parser/Print/Handler) is in place and easy to extend.
+
+Key limitations discovered during implementation:
+- `PropertyItem.value` from `notion-client` is always `Nothing` due to a mismatch between the generic parser's field mapping and the Notion API's type-specific JSON keys. Title extraction falls back to the property key name. This should be fixed upstream in notion-client.
+- `UUID` constructor, `ToJSON` instances for `PageObject`/`BlockObject`, and `Eq` for `PropertyValueType` are not exported/available from notion-client. The CLI works around these with `fromString`, manual JSON construction, and pattern matching respectively.
+
+End-to-end verification against the live Notion API is pending (requires `NOTION_TOKEN`).
 
 
 ## Context and Orientation
