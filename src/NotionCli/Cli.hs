@@ -3,11 +3,9 @@ module NotionCli.Cli (
 ) where
 
 import Notion.V1 (Methods)
+import NotionCli.Commands.Page (PageCommand, handlePageCommand, pageCommandParser)
 import NotionCli.Config (loadConfig, withNotionClient)
 import Options.Applicative
-
-data PageCommand = PageStub
-    deriving stock (Show)
 
 data CommentCommand = CommentStub
     deriving stock (Show)
@@ -20,12 +18,9 @@ data Command
 commandsParser :: Parser Command
 commandsParser =
     subparser
-        ( command "page" (info (Page <$> pageCommandParser) (progDesc "Manage Notion pages"))
-            <> command "comment" (info (Comment <$> commentCommandParser) (progDesc "Manage Notion comments"))
+        ( command "page" (info (Page <$> pageCommandParser <**> helper) (progDesc "Manage Notion pages"))
+            <> command "comment" (info (Comment <$> commentCommandParser <**> helper) (progDesc "Manage Notion comments"))
         )
-
-pageCommandParser :: Parser PageCommand
-pageCommandParser = pure PageStub
 
 commentCommandParser :: Parser CommentCommand
 commentCommandParser = pure CommentStub
@@ -44,6 +39,6 @@ runCli = do
         handleCommand methods cmd
 
 handleCommand :: Methods -> Command -> IO ()
-handleCommand _methods = \case
-    Page _pageCmd -> putStrLn "page command not implemented yet"
+handleCommand methods = \case
+    Page pageCmd -> handlePageCommand methods pageCmd
     Comment _commentCmd -> putStrLn "comment command not implemented yet"

@@ -24,8 +24,15 @@ library
   hs-source-dirs:  src
   exposed-modules:
     NotionCli.Cli
+    NotionCli.Commands.Page
+    NotionCli.Commands.Page.Handler
+    NotionCli.Commands.Page.Parser
+    NotionCli.Commands.Page.Print
+    NotionCli.Commands.Page.Types
     NotionCli.Config
+    NotionCli.Pagination
     NotionCli.Prelude
+    NotionCli.Pretty
 
   build-depends:
     , aeson                 >=2.2  && <2.3

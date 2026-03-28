@@ -36,14 +36,14 @@ and see all comments on that page with author names, timestamps, and text.
 - [x] Milestone 1: Create `NotionCli.Cli` module with Command type and top-level parser (2026-03-28)
 - [x] Milestone 1: Create `app/Main.hs` entry point (2026-03-28)
 - [x] Milestone 1: Verify `cabal build` succeeds and `notion-cli --help` prints usage (2026-03-28)
-- [ ] Milestone 2: Create `NotionCli.Pretty` module with terminal formatting utilities
-- [ ] Milestone 2: Create `NotionCli.Pagination` helper for exhaustive fetching
-- [ ] Milestone 2: Create `NotionCli.Commands.Page.Types` with `PageCommand` and `PageGetOpts`
-- [ ] Milestone 2: Create `NotionCli.Commands.Page.Parser` with optparse-applicative parsers
-- [ ] Milestone 2: Create `NotionCli.Commands.Page.Print` with block rendering logic
-- [ ] Milestone 2: Create `NotionCli.Commands.Page.Handler` implementing page retrieval
-- [ ] Milestone 2: Create `NotionCli.Commands.Page` re-export module
-- [ ] Milestone 2: Wire page command into `NotionCli.Cli`
+- [x] Milestone 2: Create `NotionCli.Pretty` module with terminal formatting utilities (2026-03-28)
+- [x] Milestone 2: Create `NotionCli.Pagination` helper for exhaustive fetching (2026-03-28)
+- [x] Milestone 2: Create `NotionCli.Commands.Page.Types` with `PageCommand` and `PageGetOpts` (2026-03-28)
+- [x] Milestone 2: Create `NotionCli.Commands.Page.Parser` with optparse-applicative parsers (2026-03-28)
+- [x] Milestone 2: Create `NotionCli.Commands.Page.Print` with block rendering logic (2026-03-28)
+- [x] Milestone 2: Create `NotionCli.Commands.Page.Handler` implementing page retrieval (2026-03-28)
+- [x] Milestone 2: Create `NotionCli.Commands.Page` re-export module (2026-03-28)
+- [x] Milestone 2: Wire page command into `NotionCli.Cli` (2026-03-28)
 - [ ] Milestone 2: Verify `notion-cli page get <id>` retrieves and renders a page
 - [ ] Milestone 3: Add `PageCreateOpts` to `NotionCli.Commands.Page.Types`
 - [ ] Milestone 3: Add `create` subcommand parser to `NotionCli.Commands.Page.Parser`
@@ -61,6 +61,10 @@ and see all comments on that page with author names, timestamps, and text.
 ## Surprises & Discoveries
 
 - `OverloadedRecordDot` is not included in GHC2024. Used `NamedFieldPuns` pattern matching instead of `config.field` syntax for record access in `Config.hs`. (2026-03-28)
+- `PropertyItem.value` from `notion-client` is always `Nothing` because the generic JSON parser maps `value` to JSON key `"value"`, but the Notion API stores property data under type-specific keys (e.g., `"title"`, `"select"`). Title extraction falls back to the property key name. (2026-03-28)
+- `UUID` constructor is not exported from `Notion.V1.Common`. Used `fromString` via the `IsString` instance to convert `Text` to `UUID`. (2026-03-28)
+- `PageObject` and `BlockObject` lack `ToJSON` instances. Built JSON output manually from individual fields instead of using `Aeson.toJSON`. (2026-03-28)
+- `PropertyValueType` lacks `Eq` instance. Used pattern matching instead of `==` for type comparisons. (2026-03-28)
 
 
 ## Decision Log
