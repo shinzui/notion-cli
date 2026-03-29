@@ -1,2 +1,5 @@
 packages:
   .
+
+optional-packages:
+  /Users/shinzui/Keikaku/bokuno/libraries/haskell/notion-client/notion-client.cabal
