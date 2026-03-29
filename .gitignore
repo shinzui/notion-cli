@@ -1,3 +1,4 @@
 .claude/
 CLAUDE.local.md
+.envrc
 .pre-commit-config.yaml
