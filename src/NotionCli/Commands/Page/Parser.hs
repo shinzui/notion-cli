@@ -30,8 +30,10 @@ pageCreateParser =
     PageCreateOpts
         <$> parentRefParser
         <*> (Text.pack <$> strOption (long "title" <> metavar "TITLE" <> help "The title for the new page"))
+        <*> optional (strOption (long "markdown" <> metavar "FILE" <> help "Path to a markdown file for the page body"))
 
 parentRefParser :: Parser ParentRef
 parentRefParser =
     (DatabaseRef . Text.pack <$> strOption (long "database" <> metavar "DATABASE_ID_OR_ALIAS" <> help "The target Notion database ID or alias"))
         <|> (DataSourceRef . Text.pack <$> strOption (long "data-source" <> metavar "DATA_SOURCE_ID_OR_ALIAS" <> help "The target Notion data source ID or alias"))
+        <|> (PageRef . Text.pack <$> strOption (long "page" <> metavar "PAGE_ID_OR_ALIAS" <> help "The target Notion page ID or alias (creates a child page)"))

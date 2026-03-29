@@ -22,12 +22,14 @@ data PageGetOpts = PageGetOpts
 data PageCreateOpts = PageCreateOpts
     { parentRef :: !ParentRef
     , title :: !Text
+    , markdownFile :: !(Maybe FilePath)
     }
     deriving stock (Show, Generic)
 
 data ParentRef
     = DatabaseRef !Text
     | DataSourceRef !Text
+    | PageRef !Text
     deriving stock (Show)
 
 data OutputFormat = Human | Json | Markdown
