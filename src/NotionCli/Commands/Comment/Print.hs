@@ -15,6 +15,7 @@ import Data.Time.Format (defaultTimeLocale, formatTime)
 import Data.Vector (Vector)
 import Data.Vector qualified as Vector
 import Notion.V1.Comments (CommentObject (..))
+import Notion.V1.Common (UUID (..))
 import Notion.V1.RichText (RichText (..))
 import Notion.V1.Users (UserReference (..))
 
@@ -27,11 +28,10 @@ printComments comments
 
 printComment :: CommentObject -> IO ()
 printComment CommentObject{createdTime, createdBy, richText} = do
-    let UserReference{id = userId} = createdBy
-        userIdText = uuidToText userId
+    let UserReference{id = UUID userId} = createdBy
         timestamp = formatTimestamp createdTime
         body = extractCommentText richText
-    Text.putStrLn $ "User " <> userIdText <> " (" <> timestamp <> "):"
+    Text.putStrLn $ "User " <> userId <> " (" <> timestamp <> "):"
     Text.putStrLn $ "  " <> body
 
 printCommentsJson :: Vector CommentObject -> IO ()
@@ -44,12 +44,12 @@ printCommentsJson comments =
 
 commentToJson :: CommentObject -> Value
 commentToJson CommentObject{id = commentId, createdTime, createdBy, richText, discussionId} =
-    let UserReference{id = userId} = createdBy
+    let UserReference{id = UUID userId} = createdBy
      in Aeson.object
             [ ("id", Aeson.toJSON commentId)
             , ("discussion_id", Aeson.toJSON discussionId)
             , ("created_time", String $ formatTimestamp createdTime)
-            , ("created_by", String $ uuidToText userId)
+            , ("created_by", String userId)
             , ("text", String $ extractCommentText richText)
             ]
 
@@ -58,8 +58,3 @@ extractCommentText = Text.concat . Vector.toList . Vector.map (\RichText{plainTe
 
 formatTimestamp :: POSIXTime -> Text
 formatTimestamp t = Text.pack $ formatTime defaultTimeLocale "%Y-%m-%d %H:%M" (posixSecondsToUTCTime t)
-
-uuidToText :: (Aeson.ToJSON a) => a -> Text
-uuidToText uuid = case Aeson.toJSON uuid of
-    String t -> t
-    _ -> "<unknown>"

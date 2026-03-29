@@ -40,18 +40,18 @@ library
     NotionCli.Pretty
 
   build-depends:
-    , aeson                 >=2.2  && <2.3
-    , aeson-pretty          >=0.8  && <0.9
-    , base                  >=4.18 && <5
-    , bytestring            >=0.11 && <0.13
-    , containers            >=0.6  && <0.8
-    , generic-lens          >=2.2  && <2.3
-    , lens                  >=5.2  && <5.4
-    , notion-client
-    , optparse-applicative  >=0.18 && <0.20
-    , text                  >=2.0  && <2.2
-    , time                  >=1.12 && <1.15
-    , vector                >=0.13 && <0.14
+    , aeson                 >=2.2     && <2.3
+    , aeson-pretty          >=0.8     && <0.9
+    , base                  >=4.18    && <5
+    , bytestring            >=0.11    && <0.13
+    , containers            >=0.6     && <0.8
+    , generic-lens          >=2.2     && <2.3
+    , lens                  >=5.2     && <5.4
+    , notion-client         >=0.1.0.1 && <0.2
+    , optparse-applicative  >=0.18    && <0.20
+    , text                  >=2.0     && <2.2
+    , time                  >=1.12    && <1.15
+    , vector                >=0.13    && <0.14
 
 executable notion-cli
   import:         common

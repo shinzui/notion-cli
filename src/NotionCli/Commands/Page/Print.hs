@@ -30,40 +30,22 @@ printPage PageObject{properties, url} blocks = do
             else Text.putStrLn rendered
 
 printPageJson :: PageObject -> Vector BlockObject -> IO ()
-printPageJson PageObject{id = pageId, url} blocks =
+printPageJson page blocks =
     LBS.putStrLn $
         Aeson.Pretty.encodePretty $
             Aeson.object
-                [ ("id", Aeson.toJSON pageId)
-                , ("url", String url)
-                , ("blocks", Array $ Vector.map blockToJson blocks)
+                [ ("page", Aeson.toJSON page)
+                , ("blocks", Aeson.toJSON blocks)
                 ]
 
-blockToJson :: BlockObject -> Value
-blockToJson BlockObject{id = blockId, type_, content, hasChildren} =
-    Aeson.object
-        [ ("id", Aeson.toJSON blockId)
-        , ("type", String type_)
-        , ("content", content)
-        , ("has_children", Aeson.Bool hasChildren)
-        ]
-
-{- | Extract the page title from properties.
-Finds the property with type Title and extracts rich text from its value.
-Falls back to the property key name if value is unavailable.
--}
+-- | Extract the page title from properties.
 extractTitle :: Map.Map Text PropertyItem -> Text
 extractTitle props =
-    case filter isTitleProp (Map.toList props) of
-        ((key, PropertyItem{value = Just v}) : _) ->
+    case filter (\(_, PropertyItem{type_}) -> type_ == Title) (Map.toList props) of
+        ((_, PropertyItem{value = Just v}) : _) ->
             let title = extractRichTextArray v
-             in if Text.null title then key else title
-        ((key, _) : _) -> key
-        [] -> "(untitled)"
-  where
-    isTitleProp :: (Text, PropertyItem) -> Bool
-    isTitleProp (_, PropertyItem{type_ = Title}) = True
-    isTitleProp _ = False
+             in if Text.null title then "(untitled)" else title
+        _ -> "(untitled)"
 
 renderBlock :: BlockObject -> Text
 renderBlock BlockObject{type_, content} = case type_ of
