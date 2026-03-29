@@ -1,0 +1,48 @@
+{-# LANGUAGE TemplateHaskell #-}
+
+module NotionCli.Commands.Help.Handler (
+    handleHelpCommand,
+    helpTopics,
+) where
+
+import Data.FileEmbed (embedStringFile)
+import Data.List (find)
+import Data.Text qualified as Text
+import Data.Text.IO qualified as Text
+import NotionCli.Commands.Help.Types (HelpCommand (..), HelpTopic (..))
+import NotionCli.Prelude
+
+configTopicContent :: Text
+configTopicContent = $(embedStringFile "help/config.md")
+
+pagesTopicContent :: Text
+pagesTopicContent = $(embedStringFile "help/pages.md")
+
+helpTopics :: [HelpTopic]
+helpTopics =
+    [ HelpTopic "config" "Configuration reference" configTopicContent
+    , HelpTopic "pages" "Working with Notion pages" pagesTopicContent
+    ]
+
+handleHelpCommand :: HelpCommand -> IO ()
+handleHelpCommand = \case
+    ListTopics -> listTopics
+    ShowTopic name -> showTopic name
+
+listTopics :: IO ()
+listTopics = do
+    Text.putStrLn "HELP TOPICS\n"
+    forM_ helpTopics $ \HelpTopic{topicName, topicDescription} ->
+        Text.putStrLn $ "  " <> padRight 12 topicName <> topicDescription
+    Text.putStrLn "\nUse 'notion-cli help <topic>' for details."
+
+showTopic :: Text -> IO ()
+showTopic name =
+    case find (\t -> topicName t == Text.toLower name) helpTopics of
+        Just HelpTopic{topicContent} -> Text.putStrLn topicContent
+        Nothing -> do
+            Text.putStrLn $ "Unknown topic: " <> name
+            Text.putStrLn $ "Available: " <> Text.intercalate ", " (map topicName helpTopics)
+
+padRight :: Int -> Text -> Text
+padRight n t = t <> Text.replicate (max 0 (n - Text.length t)) " "

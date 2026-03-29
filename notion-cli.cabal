@@ -33,6 +33,10 @@ library
     NotionCli.Commands.Config.Handler
     NotionCli.Commands.Config.Parser
     NotionCli.Commands.Config.Types
+    NotionCli.Commands.Help
+    NotionCli.Commands.Help.Handler
+    NotionCli.Commands.Help.Parser
+    NotionCli.Commands.Help.Types
     NotionCli.Commands.Page
     NotionCli.Commands.Page.Handler
     NotionCli.Commands.Page.Parser
@@ -54,6 +58,7 @@ library
     , bytestring            >=0.11    && <0.13
     , containers            >=0.6     && <0.8
     , directory             >=1.3     && <1.5
+    , file-embed            >=0.0.15  && <0.1
     , filepath              >=1.4     && <1.6
     , generic-lens          >=2.2     && <2.3
     , kdl-hs                >=1.0     && <1.1

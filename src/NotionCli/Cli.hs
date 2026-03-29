@@ -6,6 +6,7 @@ import Data.Text qualified as Text
 import Notion.V1 (Methods)
 import NotionCli.Commands.Comment (CommentCommand, commentCommandParser, handleCommentCommand)
 import NotionCli.Commands.Config (ConfigCommand, configCommandParser, handleConfigCommand)
+import NotionCli.Commands.Help (HelpCommand, handleHelpCommand, helpCommandParser)
 import NotionCli.Commands.Page (PageCommand, handlePageCommand, pageCommandParser)
 import NotionCli.Config (resolveConfig, withNotionClient)
 import NotionCli.Prelude
@@ -20,6 +21,7 @@ data Command
     = Page !PageCommand
     | Comment !CommentCommand
     | Config !ConfigCommand
+    | Help !HelpCommand
     deriving stock (Show)
 
 data FullCommand = FullCommand
@@ -47,6 +49,7 @@ commandsParser =
         ( command "page" (info (Page <$> pageCommandParser <**> helper) (progDesc "Manage Notion pages"))
             <> command "comment" (info (Comment <$> commentCommandParser <**> helper) (progDesc "Manage Notion comments"))
             <> command "config" (info (Config <$> configCommandParser <**> helper) (progDesc "Manage configuration"))
+            <> command "help" (info (Help <$> helpCommandParser <**> helper) (progDesc "Show help for commands and topics"))
         )
 
 fullCommandParser :: Parser FullCommand
@@ -67,6 +70,7 @@ runCli = do
     let mWorkspace = workspace globalOpts
     case cmd of
         Config configCmd -> handleConfigCommand mWorkspace configCmd
+        Help helpCmd -> handleHelpCommand helpCmd
         _ -> do
             config <- resolveConfig mWorkspace
             withNotionClient config $ \methods ->
@@ -77,3 +81,4 @@ handleCommand methods = \case
     Page pageCmd -> handlePageCommand methods pageCmd
     Comment commentCmd -> handleCommentCommand methods commentCmd
     Config _ -> error "unreachable: config commands handled before client creation"
+    Help _ -> error "unreachable: help commands handled before client creation"
