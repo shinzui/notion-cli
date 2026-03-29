@@ -3,7 +3,7 @@ module NotionCli.Commands.Page.Parser (
 ) where
 
 import Data.Text qualified as Text
-import NotionCli.Commands.Page.Types (PageCommand (..), PageCreateOpts (..), PageGetOpts (..))
+import NotionCli.Commands.Page.Types (PageCommand (..), PageCreateOpts (..), PageGetOpts (..), ParentRef (..))
 import Options.Applicative
 
 pageCommandParser :: Parser PageCommand
@@ -22,5 +22,10 @@ pageGetParser =
 pageCreateParser :: Parser PageCreateOpts
 pageCreateParser =
     PageCreateOpts
-        <$> (Text.pack <$> strOption (long "database" <> metavar "DATABASE_ID" <> help "The target Notion database ID"))
+        <$> parentRefParser
         <*> (Text.pack <$> strOption (long "title" <> metavar "TITLE" <> help "The title for the new page"))
+
+parentRefParser :: Parser ParentRef
+parentRefParser =
+    (DatabaseRef . Text.pack <$> strOption (long "database" <> metavar "DATABASE_ID" <> help "The target Notion database ID"))
+        <|> (DataSourceRef . Text.pack <$> strOption (long "data-source" <> metavar "DATA_SOURCE_ID" <> help "The target Notion data source ID (for multi-source databases)"))

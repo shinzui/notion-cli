@@ -2,6 +2,7 @@ module NotionCli.Commands.Page.Types (
     PageCommand (..),
     PageGetOpts (..),
     PageCreateOpts (..),
+    ParentRef (..),
     OutputFormat (..),
 ) where
 
@@ -19,10 +20,15 @@ data PageGetOpts = PageGetOpts
     deriving stock (Show, Generic)
 
 data PageCreateOpts = PageCreateOpts
-    { databaseId :: !Text
+    { parentRef :: !ParentRef
     , title :: !Text
     }
     deriving stock (Show, Generic)
+
+data ParentRef
+    = DatabaseRef !Text
+    | DataSourceRef !Text
+    deriving stock (Show)
 
 data OutputFormat = Human | Json
     deriving stock (Show)

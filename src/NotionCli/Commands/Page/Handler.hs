@@ -10,7 +10,7 @@ import Notion.V1 (Methods (..))
 import Notion.V1.Common (Parent (..), UUID (..))
 import Notion.V1.Pages (PageObject (..), PropertyValue (..), PropertyValueType (..), mkCreatePage)
 import NotionCli.Commands.Page.Print (printPage, printPageJson)
-import NotionCli.Commands.Page.Types (PageCommand (..), PageCreateOpts (..), PageGetOpts (..))
+import NotionCli.Commands.Page.Types (PageCommand (..), PageCreateOpts (..), PageGetOpts (..), ParentRef (..))
 import NotionCli.Pagination (fetchAll)
 
 handlePageCommand :: Methods -> PageCommand -> IO ()
@@ -22,8 +22,10 @@ handlePageCommand methods = \case
         if jsonOutput
             then printPageJson page blocks
             else printPage page blocks
-    PageCreate PageCreateOpts{databaseId, title} -> do
-        let parent = DatabaseParent{databaseId = UUID databaseId}
+    PageCreate PageCreateOpts{parentRef, title} -> do
+        let parent = case parentRef of
+                DatabaseRef dbId -> DatabaseParent{databaseId = UUID dbId}
+                DataSourceRef dsId -> DataSourceParent{dataSourceId = UUID dsId}
             titleRichText =
                 Aeson.Array $
                     Vector.singleton $
