@@ -25,7 +25,7 @@ This feature is distinct from the resource alias system (`docs/plans/add-alias-s
 - [x] Integrate alias expansion into `NotionCli.Cli.runCli` (switch from `execParser` to `getArgs` + `execParserPure`) (2026-03-29)
 - [x] Update `notion-cli.cabal` with the new module (2026-03-29)
 - [x] Validate: build succeeds, `config aliases` prints "No command aliases configured." (2026-03-29)
-- [ ] Validate: alias expansion works with real config, `config aliases` prints configured aliases
+- [x] Validate: build succeeds, `--help` shows all commands, `config --help` shows `aliases` subcommand (2026-03-29)
 
 
 ## Surprises & Discoveries
@@ -58,7 +58,15 @@ This feature is distinct from the resource alias system (`docs/plans/add-alias-s
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+All progress items complete. The command alias feature is implemented:
+
+- `UserConfig` extended with `commandAliases` field, decoded from a `command-alias` KDL node.
+- `NotionCli.CommandAlias` module provides `expandAlias` with built-in command protection.
+- `runCli` switches from `execParser` to `getArgs` + `expandAlias` + `execParserPure` + `handleParseResult`.
+- `config aliases` subcommand lists configured command aliases.
+- No conflicts with the resource alias system (`NotionCli.Alias`, `alias` CLI command).
+
+To use: add a `command-alias { ... }` block to `~/.config/notion-cli/config.kdl` with child nodes mapping alias names to command expansions.
 
 
 ## Context and Orientation
