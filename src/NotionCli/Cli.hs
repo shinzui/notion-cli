@@ -4,15 +4,18 @@ module NotionCli.Cli (
 
 import Data.Text qualified as Text
 import Notion.V1 (Methods)
+import NotionCli.CommandAlias (expandAlias)
 import NotionCli.Commands.Alias (AliasCommand, aliasCommandParser, handleAliasCommand)
 import NotionCli.Commands.Comment (CommentCommand, commentCommandParser, handleCommentCommand)
 import NotionCli.Commands.Config (ConfigCommand, configCommandParser, handleConfigCommand)
 import NotionCli.Commands.Help (HelpCommand, handleHelpCommand, helpCommandParser)
 import NotionCli.Commands.Page (PageCommand, handlePageCommand, pageCommandParser)
 import NotionCli.Config (resolveConfig, withNotionClient)
-import NotionCli.Config.Types (ResolvedConfig)
+import NotionCli.Config.Types (ResolvedConfig, UserConfig (..), defaultUserConfig)
+import NotionCli.Config.UserConfig (loadUserConfig)
 import NotionCli.Prelude
 import Options.Applicative
+import System.Environment (getArgs)
 
 data GlobalOpts = GlobalOpts
     { workspace :: !(Maybe Text)
@@ -70,7 +73,12 @@ opts =
 
 runCli :: IO ()
 runCli = do
-    FullCommand{globalOpts, cmd} <- execParser opts
+    userConf <- loadUserConfigForAliases
+    rawArgs <- getArgs
+    let expandedArgs = expandAlias (commandAliases userConf) rawArgs
+    FullCommand{globalOpts, cmd} <-
+        handleParseResult $
+            execParserPure (prefs showHelpOnEmpty) opts expandedArgs
     let mWorkspace = workspace globalOpts
     case cmd of
         Config configCmd -> handleConfigCommand mWorkspace configCmd
@@ -82,6 +90,13 @@ runCli = do
             config <- resolveConfig mWorkspace
             withNotionClient config $ \methods ->
                 handleCommand config methods cmd
+
+loadUserConfigForAliases :: IO UserConfig
+loadUserConfigForAliases = do
+    result <- loadUserConfig
+    case result of
+        Right cfg -> pure cfg
+        Left _ -> pure defaultUserConfig
 
 handleCommand :: ResolvedConfig -> Methods -> Command -> IO ()
 handleCommand config methods = \case

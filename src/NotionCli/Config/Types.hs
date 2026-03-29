@@ -15,12 +15,14 @@ module NotionCli.Config.Types (
 
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
+import Data.Maybe (listToMaybe)
 import KDL qualified
 import NotionCli.Prelude
 
 data UserConfig = UserConfig
     { defaultWorkspace :: !(Maybe Text)
     , workspaces :: !(Map Text WorkspaceConfig)
+    , commandAliases :: !(Map Text Text)
     }
     deriving stock (Show, Eq)
 
@@ -76,7 +78,7 @@ defaultBaseUrl :: Text
 defaultBaseUrl = "https://api.notion.com/v1"
 
 defaultUserConfig :: UserConfig
-defaultUserConfig = UserConfig Nothing Map.empty
+defaultUserConfig = UserConfig Nothing Map.empty Map.empty
 
 {- | Decoder for the user-level config file.
 
@@ -93,16 +95,27 @@ workspace "work" {
     token "ntn_yyy"
     base-url "https://api.notion.com/v1"
 }
+
+command-alias {
+    pl "page list"
+    cs "comment show"
+}
 @
 -}
 userConfigDecoder :: KDL.DocumentDecoder UserConfig
 userConfigDecoder = KDL.document $ do
     defWs <- KDL.optional $ KDL.argAt @Text "default-workspace"
     wsList <- KDL.many $ KDL.nodeWith "workspace" workspaceEntryDecoder
+    cmdAliases <- KDL.option Map.empty $
+        KDL.nodeWith "command-alias" $
+            KDL.children $ do
+                rawMap <- KDL.remainingNodesWith (KDL.arg @Text)
+                pure $ Map.mapMaybe listToMaybe rawMap
     pure
         UserConfig
             { defaultWorkspace = defWs
             , workspaces = Map.fromList wsList
+            , commandAliases = cmdAliases
             }
   where
     workspaceEntryDecoder :: KDL.NodeDecoder (Text, WorkspaceConfig)

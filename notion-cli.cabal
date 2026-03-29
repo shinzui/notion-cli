@@ -28,6 +28,7 @@ library
     NotionCli.Alias.Resolve
     NotionCli.Alias.Types
     NotionCli.Cli
+    NotionCli.CommandAlias
     NotionCli.Commands.Alias
     NotionCli.Commands.Alias.Handler
     NotionCli.Commands.Alias.Parser

@@ -15,6 +15,7 @@ import NotionCli.Pretty (bold, dim)
 
 handleConfigCommand :: Maybe Text -> ConfigCommand -> IO ()
 handleConfigCommand mWorkspace ConfigShow = showConfig mWorkspace
+handleConfigCommand _mWorkspace ConfigAliases = showCommandAliases
 
 showConfig :: Maybe Text -> IO ()
 showConfig mWorkspace = do
@@ -79,13 +80,31 @@ showConfig mWorkspace = do
             <> Text.pack resolvedDataDir
             <> " "
             <> dim ("(" <> showDdSource resolvedDdSource <> ")")
-  where
-    loadUserConfigSafe :: IO (Maybe UserConfig)
-    loadUserConfigSafe = do
-        result <- loadUserConfig
-        case result of
-            Right cfg -> pure $ Just cfg
-            Left _ -> pure Nothing
+
+showCommandAliases :: IO ()
+showCommandAliases = do
+    mUserConf <- loadUserConfigSafe
+    case mUserConf of
+        Nothing -> TIO.putStrLn "No command aliases configured."
+        Just userConf ->
+            let aliases = commandAliases userConf
+             in if Map.null aliases
+                    then TIO.putStrLn "No command aliases configured."
+                    else do
+                        let maxKeyLen = maximum $ map Text.length $ Map.keys aliases
+                        mapM_
+                            ( \(name, expansion) ->
+                                TIO.putStrLn $
+                                    Text.justifyLeft (maxKeyLen + 2) ' ' name <> "= " <> expansion
+                            )
+                            (Map.toAscList aliases)
+
+loadUserConfigSafe :: IO (Maybe UserConfig)
+loadUserConfigSafe = do
+    result <- loadUserConfig
+    case result of
+        Right cfg -> pure $ Just cfg
+        Left _ -> pure Nothing
 
 showSource :: ConfigSource -> Text
 showSource ConfigFromEnv = "NOTION_CLI_CONFIG"
