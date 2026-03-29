@@ -21,9 +21,13 @@ pagesTopicContent = $(embedStringFile "help/pages.md")
 aliasesTopicContent :: Text
 aliasesTopicContent = $(embedStringFile "help/aliases.md")
 
+commandAliasesTopicContent :: Text
+commandAliasesTopicContent = $(embedStringFile "help/command-aliases.md")
+
 helpTopics :: [HelpTopic]
 helpTopics =
     [ HelpTopic "aliases" "Managing aliases for resource IDs" aliasesTopicContent
+    , HelpTopic "command-aliases" "Config-defined command shortcuts" commandAliasesTopicContent
     , HelpTopic "config" "Configuration reference" configTopicContent
     , HelpTopic "pages" "Working with Notion pages" pagesTopicContent
     ]
@@ -37,7 +41,7 @@ listTopics :: IO ()
 listTopics = do
     Text.putStrLn "HELP TOPICS\n"
     forM_ helpTopics $ \HelpTopic{topicName, topicDescription} ->
-        Text.putStrLn $ "  " <> padRight 12 topicName <> topicDescription
+        Text.putStrLn $ "  " <> padRight 18 topicName <> topicDescription
     Text.putStrLn "\nUse 'notion-cli help <topic>' for details."
 
 showTopic :: Text -> IO ()
