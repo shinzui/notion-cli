@@ -23,7 +23,15 @@ library
   import:          common
   hs-source-dirs:  src
   exposed-modules:
+    NotionCli.Alias
+    NotionCli.Alias.Db
+    NotionCli.Alias.Resolve
+    NotionCli.Alias.Types
     NotionCli.Cli
+    NotionCli.Commands.Alias
+    NotionCli.Commands.Alias.Handler
+    NotionCli.Commands.Alias.Parser
+    NotionCli.Commands.Alias.Types
     NotionCli.Commands.Comment
     NotionCli.Commands.Comment.Handler
     NotionCli.Commands.Comment.Parser
@@ -65,6 +73,7 @@ library
     , lens                  >=5.2     && <5.4
     , notion-client         >=0.1.0.1 && <0.2
     , optparse-applicative  >=0.18    && <0.20
+    , sqlite-simple         >=0.4.18  && <0.5
     , text                  >=2.0     && <2.2
     , time                  >=1.12    && <1.15
     , vector                >=0.13    && <0.14

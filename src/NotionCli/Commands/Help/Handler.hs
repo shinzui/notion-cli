@@ -18,9 +18,13 @@ configTopicContent = $(embedStringFile "help/config.md")
 pagesTopicContent :: Text
 pagesTopicContent = $(embedStringFile "help/pages.md")
 
+aliasesTopicContent :: Text
+aliasesTopicContent = $(embedStringFile "help/aliases.md")
+
 helpTopics :: [HelpTopic]
 helpTopics =
-    [ HelpTopic "config" "Configuration reference" configTopicContent
+    [ HelpTopic "aliases" "Managing aliases for resource IDs" aliasesTopicContent
+    , HelpTopic "config" "Configuration reference" configTopicContent
     , HelpTopic "pages" "Working with Notion pages" pagesTopicContent
     ]
 
