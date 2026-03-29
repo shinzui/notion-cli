@@ -6,6 +6,7 @@ module NotionCli.Config.Types (
     ConfigSource (..),
     TokenSource (..),
     WorkspaceSource (..),
+    DataDirSource (..),
     defaultBaseUrl,
     defaultUserConfig,
     userConfigDecoder,
@@ -26,11 +27,13 @@ data UserConfig = UserConfig
 data WorkspaceConfig = WorkspaceConfig
     { token :: !Text
     , baseUrl :: !Text
+    , dataDir :: !(Maybe Text)
     }
     deriving stock (Show, Eq)
 
 data ProjectConfig = ProjectConfig
     { workspace :: !Text
+    , dataDir :: !(Maybe Text)
     }
     deriving stock (Show, Eq)
 
@@ -40,6 +43,8 @@ data ResolvedConfig = ResolvedConfig
     , baseUrl :: !Text
     , tokenSource :: !TokenSource
     , workspaceSource :: !WorkspaceSource
+    , dataDir :: !FilePath
+    , dataDirSource :: !DataDirSource
     }
     deriving stock (Show, Eq)
 
@@ -58,6 +63,13 @@ data WorkspaceSource
     | WsFromProject
     | WsFromDefault
     | WsFromFallback
+    deriving stock (Eq, Show)
+
+data DataDirSource
+    = DataDirFromProject
+    | DataDirFromWorkspace
+    | DataDirFromEnv
+    | DataDirFromXDG
     deriving stock (Eq, Show)
 
 defaultBaseUrl :: Text
@@ -99,10 +111,12 @@ userConfigDecoder = KDL.document $ do
         config <- KDL.children $ do
             tok <- KDL.argAt @Text "token"
             url <- KDL.option defaultBaseUrl $ KDL.argAt @Text "base-url"
+            ddir <- KDL.optional $ KDL.argAt @Text "data-dir"
             pure
                 WorkspaceConfig
                     { token = tok
                     , baseUrl = url
+                    , dataDir = ddir
                     }
         pure (name, config)
 
@@ -112,9 +126,11 @@ Expected KDL format:
 
 @
 workspace "work"
+data-dir ".notion-cli"
 @
 -}
 projectConfigDecoder :: KDL.DocumentDecoder ProjectConfig
 projectConfigDecoder = KDL.document $ do
     ws <- KDL.argAt @Text "workspace"
-    pure ProjectConfig{workspace = ws}
+    ddir <- KDL.optional $ KDL.argAt @Text "data-dir"
+    pure ProjectConfig{workspace = ws, dataDir = ddir}

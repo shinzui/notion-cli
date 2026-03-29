@@ -19,7 +19,8 @@ import NotionCli.Pagination (fetchAll)
 handlePageCommand :: ResolvedConfig -> Methods -> PageCommand -> IO ()
 handlePageCommand config methods = \case
     PageGet PageGetOpts{pageId, jsonOutput} -> do
-        resolvedId <- resolveIdOrAlias (workspaceName config) (Just PageResource) pageId
+        let ResolvedConfig{dataDir = dir} = config
+        resolvedId <- resolveIdOrAlias dir (workspaceName config) (Just PageResource) pageId
         let uuid = UUID resolvedId
         page <- retrievePage methods uuid
         blocks <- fetchAll (\cursor -> listBlockChildren methods uuid Nothing cursor)
@@ -27,12 +28,13 @@ handlePageCommand config methods = \case
             then printPageJson page blocks
             else printPage page blocks
     PageCreate PageCreateOpts{parentRef, title} -> do
+        let ResolvedConfig{dataDir = dir} = config
         parent <- case parentRef of
             DatabaseRef idOrAlias -> do
-                rid <- resolveIdOrAlias (workspaceName config) (Just DatabaseResource) idOrAlias
+                rid <- resolveIdOrAlias dir (workspaceName config) (Just DatabaseResource) idOrAlias
                 pure $ DatabaseParent{databaseId = UUID rid}
             DataSourceRef idOrAlias -> do
-                rid <- resolveIdOrAlias (workspaceName config) (Just DataSourceResource) idOrAlias
+                rid <- resolveIdOrAlias dir (workspaceName config) (Just DataSourceResource) idOrAlias
                 pure $ DataSourceParent{dataSourceId = UUID rid}
         let titleRichText =
                 Aeson.Array $

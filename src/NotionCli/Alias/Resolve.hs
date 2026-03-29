@@ -18,11 +18,11 @@ Otherwise, it is looked up in the alias database for the given workspace.
 When @expectedType@ is provided, the alias must point to the matching
 resource type or an error is reported.
 -}
-resolveIdOrAlias :: Text -> Maybe ResourceType -> Text -> IO Text
-resolveIdOrAlias workspace expectedType keyOrId
+resolveIdOrAlias :: FilePath -> Text -> Maybe ResourceType -> Text -> IO Text
+resolveIdOrAlias dir workspace expectedType keyOrId
     | looksLikeUUID keyOrId = pure keyOrId
     | otherwise = do
-        mAlias <- withAliasDb $ \conn -> getAlias conn workspace keyOrId
+        mAlias <- withAliasDb dir $ \conn -> getAlias conn workspace keyOrId
         case mAlias of
             Nothing -> do
                 hPutStrLn stderr $

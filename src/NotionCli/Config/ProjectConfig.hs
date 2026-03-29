@@ -34,10 +34,12 @@ findProjectConfig = do
 {- | Load the project config from disk.
 
 Returns 'Nothing' if no @.notion-cli.kdl@ is found in the directory tree.
-Returns @Just (Left err)@ if the file exists but cannot be parsed.
-Returns @Just (Right config)@ on success.
+Returns @Just (path, Left err)@ if the file exists but cannot be parsed.
+Returns @Just (path, Right config)@ on success. The path is included so
+callers can resolve relative paths (e.g. @data-dir@) against the config
+file's parent directory.
 -}
-loadProjectConfig :: IO (Maybe (Either Text ProjectConfig))
+loadProjectConfig :: IO (Maybe (FilePath, Either Text ProjectConfig))
 loadProjectConfig = do
     mPath <- findProjectConfig
     case mPath of
@@ -45,5 +47,5 @@ loadProjectConfig = do
         Just path -> do
             result <- KDL.decodeFileWith projectConfigDecoder path
             case result of
-                Left err -> pure $ Just $ Left $ KDL.renderDecodeError err
-                Right config -> pure $ Just $ Right config
+                Left err -> pure $ Just (path, Left $ KDL.renderDecodeError err)
+                Right config -> pure $ Just (path, Right config)

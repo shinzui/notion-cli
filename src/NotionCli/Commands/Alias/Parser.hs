@@ -13,6 +13,7 @@ aliasCommandParser =
             <> command "get" (info (AliasGet <$> aliasGetParser <**> helper) (progDesc "Show an alias"))
             <> command "list" (info (pure AliasList <**> helper) (progDesc "List all aliases for the current workspace"))
             <> command "remove" (info (AliasRemove <$> aliasRemoveParser <**> helper) (progDesc "Remove an alias"))
+            <> command "status" (info (pure AliasStatus <**> helper) (progDesc "Show alias database status and current configuration"))
         )
 
 aliasSetParser :: Parser AliasSetOpts

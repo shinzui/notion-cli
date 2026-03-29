@@ -14,7 +14,8 @@ import NotionCli.Pagination (fetchAll)
 handleCommentCommand :: ResolvedConfig -> Methods -> CommentCommand -> IO ()
 handleCommentCommand config methods = \case
     CommentList CommentListOpts{pageId, jsonOutput} -> do
-        resolvedId <- resolveIdOrAlias (workspaceName config) (Just PageResource) pageId
+        let ResolvedConfig{dataDir = dir} = config
+        resolvedId <- resolveIdOrAlias dir (workspaceName config) (Just PageResource) pageId
         let uuid = UUID resolvedId
         comments <- fetchAll (\cursor -> listComments methods (Just uuid) cursor (Just 100))
         if jsonOutput

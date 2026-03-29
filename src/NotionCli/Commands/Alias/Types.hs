@@ -13,6 +13,7 @@ data AliasCommand
     | AliasGet !AliasGetOpts
     | AliasList
     | AliasRemove !AliasRemoveOpts
+    | AliasStatus
     deriving stock (Show)
 
 data AliasSetOpts = AliasSetOpts

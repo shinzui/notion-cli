@@ -58,11 +58,39 @@ WORKSPACE SCOPING
   These are two separate aliases. When you run a command, the alias
   is resolved using the active workspace.
 
-STORAGE
+DATA DIRECTORY
 
-  Aliases are stored in a SQLite database at:
+  By default, the alias database is stored at:
 
     ~/.local/share/notion-cli/aliases.db
 
-  Override the location with the NOTION_CLI_DATA environment variable.
-  Delete this file to reset all aliases.
+  You can override this per workspace or per project.
+
+  In your user config (~/.config/notion-cli/config.kdl), add data-dir
+  to a workspace:
+
+    workspace "test" {
+        token "ntn_xxx"
+        data-dir "/tmp/notion-test"
+    }
+
+  In a project config (.notion-cli.kdl), add data-dir to use a
+  project-local database:
+
+    workspace "dev"
+    data-dir ".notion-cli"
+
+  Resolution priority:
+    project config > workspace config > NOTION_CLI_DATA env > XDG default
+
+  Relative paths are resolved against the config file's directory.
+
+STATUS
+
+  Use the status command to see which database is active and the
+  current configuration:
+
+    notion-cli alias status
+
+  This shows config file paths, workspace, token source, data
+  directory, database path, file size, and alias count.

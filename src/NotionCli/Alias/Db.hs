@@ -1,36 +1,28 @@
 module NotionCli.Alias.Db (
     withAliasDb,
+    dbFilePath,
     setAlias,
     getAlias,
     listAliases,
     removeAlias,
+    countAliases,
 ) where
 
 import Database.SQLite.Simple
 import NotionCli.Alias.Types
 import NotionCli.Prelude
-import System.Directory (XdgDirectory (..), createDirectoryIfMissing, getXdgDirectory)
-import System.Environment (lookupEnv)
+import System.Directory (createDirectoryIfMissing)
 import System.FilePath ((</>))
 
-{- | Get the path to the aliases database file.
-
-Checks @NOTION_CLI_DATA@ environment variable first, then falls back
-to the XDG data directory (@~\/.local\/share\/notion-cli\/@).
--}
-getDbPath :: IO FilePath
-getDbPath = do
-    mEnvPath <- lookupEnv "NOTION_CLI_DATA"
-    dataDir <- case mEnvPath of
-        Just envPath -> pure envPath
-        Nothing -> getXdgDirectory XdgData "notion-cli"
-    createDirectoryIfMissing True dataDir
-    pure $ dataDir </> "aliases.db"
+-- | Compute the database file path from a data directory.
+dbFilePath :: FilePath -> FilePath
+dbFilePath dir = dir </> "aliases.db"
 
 -- | Open the alias database, initialize the schema, and run the callback.
-withAliasDb :: (Connection -> IO a) -> IO a
-withAliasDb action = do
-    dbPath <- getDbPath
+withAliasDb :: FilePath -> (Connection -> IO a) -> IO a
+withAliasDb dir action = do
+    let dbPath = dbFilePath dir
+    createDirectoryIfMissing True dir
     withConnection dbPath $ \conn -> do
         execute_ conn "PRAGMA journal_mode=WAL"
         execute_
@@ -80,6 +72,12 @@ removeAlias :: Connection -> Text -> Text -> IO Bool
 removeAlias conn workspace key = do
     execute conn "DELETE FROM aliases WHERE workspace = ? AND key = ?" (workspace, key)
     changes conn >>= \n -> pure (n > 0)
+
+-- | Count aliases for a workspace.
+countAliases :: Connection -> Text -> IO Int
+countAliases conn workspace = do
+    [Only n] <- query conn "SELECT COUNT(*) FROM aliases WHERE workspace = ?" (Only workspace)
+    pure n
 
 rowToAlias :: (Text, Text, Text, Text, Maybe Text, Text) -> Alias
 rowToAlias (k, ws, rt, rid, desc, ca) =

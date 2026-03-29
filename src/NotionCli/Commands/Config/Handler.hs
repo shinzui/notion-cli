@@ -6,7 +6,7 @@ import Data.Map.Strict qualified as Map
 import Data.Text qualified as Text
 import Data.Text.IO qualified as TIO
 import NotionCli.Commands.Config.Types
-import NotionCli.Config.ProjectConfig (findProjectConfig, loadProjectConfig)
+import NotionCli.Config.ProjectConfig (findProjectConfig)
 import NotionCli.Config.Resolve (resolveConfig)
 import NotionCli.Config.Types
 import NotionCli.Config.UserConfig (findConfigFile, loadUserConfig)
@@ -54,6 +54,8 @@ showConfig mWorkspace = do
             , token = resolvedToken
             , tokenSource = tokSource
             , workspaceSource = wsSource
+            , dataDir = resolvedDataDir
+            , dataDirSource = resolvedDdSource
             } = resolved
     TIO.putStrLn $ bold "Active workspace:"
     TIO.putStrLn $
@@ -70,12 +72,13 @@ showConfig mWorkspace = do
             <> " "
             <> dim ("(" <> showTokenSource tokSource <> ")")
 
-    -- Show project config workspace if present
-    mProjConf <- loadProjectConfig
-    case mProjConf of
-        Just (Right _pc) -> pure ()
-        Just (Left _err) -> pure ()
-        Nothing -> pure ()
+    TIO.putStrLn ""
+    TIO.putStrLn $ bold "Data directory:"
+    TIO.putStrLn $
+        "  "
+            <> Text.pack resolvedDataDir
+            <> " "
+            <> dim ("(" <> showDdSource resolvedDdSource <> ")")
   where
     loadUserConfigSafe :: IO (Maybe UserConfig)
     loadUserConfigSafe = do
@@ -102,3 +105,9 @@ maskToken :: Text -> Text
 maskToken t
     | Text.length t <= 8 = Text.replicate (Text.length t) "*"
     | otherwise = Text.take 8 t <> "..."
+
+showDdSource :: DataDirSource -> Text
+showDdSource DataDirFromProject = "from project config"
+showDdSource DataDirFromWorkspace = "from workspace config"
+showDdSource DataDirFromEnv = "from NOTION_CLI_DATA env var"
+showDdSource DataDirFromXDG = "XDG default"
