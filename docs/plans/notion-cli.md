@@ -44,18 +44,18 @@ and see all comments on that page with author names, timestamps, and text.
 - [x] Milestone 2: Create `NotionCli.Commands.Page.Handler` implementing page retrieval (2026-03-28)
 - [x] Milestone 2: Create `NotionCli.Commands.Page` re-export module (2026-03-28)
 - [x] Milestone 2: Wire page command into `NotionCli.Cli` (2026-03-28)
-- [ ] Milestone 2: Verify `notion-cli page get <id>` retrieves and renders a page
+- [x] Milestone 2: Verify `notion-cli page get <id>` retrieves and renders a page (2026-03-29)
 - [x] Milestone 3: Add `PageCreateOpts` to `NotionCli.Commands.Page.Types` (2026-03-28)
 - [x] Milestone 3: Add `create` subcommand parser to `NotionCli.Commands.Page.Parser` (2026-03-28)
 - [x] Milestone 3: Implement `handlePageCreate` in `NotionCli.Commands.Page.Handler` (2026-03-28)
-- [ ] Milestone 3: Verify `notion-cli page create --database <id> --title "Test"` creates a page
+- [x] Milestone 3: Verify `notion-cli page create --database <id> --title "Test"` creates a page (2026-03-29)
 - [x] Milestone 4: Create `NotionCli.Commands.Comment.Types` with `CommentCommand` and `CommentListOpts` (2026-03-28)
 - [x] Milestone 4: Create `NotionCli.Commands.Comment.Parser` with optparse-applicative parsers (2026-03-28)
 - [x] Milestone 4: Create `NotionCli.Commands.Comment.Print` with comment rendering (2026-03-28)
 - [x] Milestone 4: Create `NotionCli.Commands.Comment.Handler` implementing comment listing (2026-03-28)
 - [x] Milestone 4: Create `NotionCli.Commands.Comment` re-export module (2026-03-28)
 - [x] Milestone 4: Wire comment command into `NotionCli.Cli` (2026-03-28)
-- [ ] Milestone 4: Verify `notion-cli comment list <id>` lists comments
+- [x] Milestone 4: Verify `notion-cli comment list <id>` lists comments (2026-03-29)
 
 
 ## Surprises & Discoveries
