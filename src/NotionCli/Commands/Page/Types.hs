@@ -15,7 +15,7 @@ data PageCommand
 
 data PageGetOpts = PageGetOpts
     { pageId :: !Text
-    , jsonOutput :: !Bool
+    , outputFormat :: !OutputFormat
     }
     deriving stock (Show, Generic)
 
@@ -30,5 +30,5 @@ data ParentRef
     | DataSourceRef !Text
     deriving stock (Show)
 
-data OutputFormat = Human | Json
+data OutputFormat = Human | Json | Markdown
     deriving stock (Show)

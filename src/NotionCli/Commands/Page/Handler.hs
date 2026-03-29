@@ -8,25 +8,32 @@ import Data.Text.IO qualified as Text
 import Data.Vector qualified as Vector
 import Notion.V1 (Methods (..))
 import Notion.V1.Common (Parent (..), UUID (..))
-import Notion.V1.Pages (PageObject (..), PropertyValue (..), PropertyValueType (..), mkCreatePage)
+import Notion.V1.Pages (PageMarkdown (..), PageObject (..), PropertyValue (..), PropertyValueType (..), mkCreatePage)
 import NotionCli.Alias.Resolve (resolveIdOrAlias)
 import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Commands.Page.Print (printPage, printPageJson)
-import NotionCli.Commands.Page.Types (PageCommand (..), PageCreateOpts (..), PageGetOpts (..), ParentRef (..))
+import NotionCli.Commands.Page.Types (OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageGetOpts (..), ParentRef (..))
 import NotionCli.Config.Types (ResolvedConfig (..))
 import NotionCli.Pagination (fetchAll)
 
 handlePageCommand :: ResolvedConfig -> Methods -> PageCommand -> IO ()
 handlePageCommand config methods = \case
-    PageGet PageGetOpts{pageId, jsonOutput} -> do
+    PageGet PageGetOpts{pageId, outputFormat} -> do
         let ResolvedConfig{dataDir = dir} = config
         resolvedId <- resolveIdOrAlias dir (workspaceName config) (Just PageResource) pageId
         let uuid = UUID resolvedId
-        page <- retrievePage methods uuid
-        blocks <- fetchAll (\cursor -> listBlockChildren methods uuid Nothing cursor)
-        if jsonOutput
-            then printPageJson page blocks
-            else printPage page blocks
+        case outputFormat of
+            Markdown -> do
+                PageMarkdown{markdown = md} <- retrievePageMarkdown methods uuid Nothing
+                Text.putStr md
+            Json -> do
+                page <- retrievePage methods uuid
+                blocks <- fetchAll (\cursor -> listBlockChildren methods uuid Nothing cursor)
+                printPageJson page blocks
+            Human -> do
+                page <- retrievePage methods uuid
+                blocks <- fetchAll (\cursor -> listBlockChildren methods uuid Nothing cursor)
+                printPage page blocks
     PageCreate PageCreateOpts{parentRef, title} -> do
         let ResolvedConfig{dataDir = dir} = config
         parent <- case parentRef of

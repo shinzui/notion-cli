@@ -3,7 +3,7 @@ module NotionCli.Commands.Page.Parser (
 ) where
 
 import Data.Text qualified as Text
-import NotionCli.Commands.Page.Types (PageCommand (..), PageCreateOpts (..), PageGetOpts (..), ParentRef (..))
+import NotionCli.Commands.Page.Types (OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageGetOpts (..), ParentRef (..))
 import Options.Applicative
 
 pageCommandParser :: Parser PageCommand
@@ -17,7 +17,13 @@ pageGetParser :: Parser PageGetOpts
 pageGetParser =
     PageGetOpts
         <$> (Text.pack <$> strArgument (metavar "PAGE_ID_OR_ALIAS" <> help "The Notion page ID or alias"))
-        <*> switch (long "json" <> help "Output raw JSON instead of formatted text")
+        <*> outputFormatParser
+
+outputFormatParser :: Parser OutputFormat
+outputFormatParser =
+    flag' Json (long "json" <> help "Output raw JSON instead of formatted text")
+        <|> flag' Markdown (long "markdown" <> help "Output page content as markdown")
+        <|> pure Human
 
 pageCreateParser :: Parser PageCreateOpts
 pageCreateParser =
