@@ -79,8 +79,8 @@ PARENT REFERENCES
     --page PAGE_ID_OR_ALIAS               Existing page (creates a child page)
 
   All parent options accept either a raw UUID or an alias. You can
-  find IDs in the Notion URL or via the Notion API. To set up aliases,
-  see "notion-cli help aliases".
+  create aliases from a known ID or by searching for a resource by
+  name. See "notion-cli help aliases" for details.
 
 WORKSPACE SELECTION
 

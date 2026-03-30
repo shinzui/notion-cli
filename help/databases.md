@@ -93,10 +93,14 @@ SEARCHING FOR DATA SOURCES
 ALIASES
 
   All database and data source commands accept aliases in place of
-  UUIDs. Create aliases with:
+  UUIDs. Create aliases with a known ID:
 
-    notion-cli alias set my-tasks database 1a2b3c4d-...
-    notion-cli alias set my-source data-source 5e6f7a8b-...
+    notion-cli alias set my-tasks --database 1a2b3c4d-...
+    notion-cli alias set my-source --data-source 5e6f7a8b-...
+
+  Or search for a resource by name:
+
+    notion-cli alias set my-tasks --search "Team Tasks"
 
   See "notion-cli help aliases" for details on alias management.
 

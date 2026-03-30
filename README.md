@@ -97,17 +97,26 @@ notion-cli page create --parent PARENT_ID --title "Notes" --markdown notes.md
 Aliases let you use short names instead of UUIDs. They are scoped per workspace.
 
 ```sh
-# Create aliases
+# Create an alias from a known ID
 notion-cli alias set weekly --page 1234abcd-5678-efgh-ijkl-9012mnop3456
-notion-cli alias set tasks --database abcd1234-5678-efgh-ijkl-9012mnop3456
 
-# Now use them anywhere an ID is expected
+# Or search by name -- no UUID needed
+notion-cli alias set tasks --search "Team Tasks"
+
+# Auto-derive the alias key from the resource title
+notion-cli alias set --search "Weekly Planning"
+# -> creates alias 'weekly-planning'
+
+# Use aliases anywhere an ID is expected
 notion-cli page get weekly
 notion-cli page create --database tasks --title "New task"
 notion-cli comment list weekly
 
-# List all aliases
+# Manage aliases
 notion-cli alias list
+notion-cli alias rename old-name new-name
+notion-cli alias export > aliases.json
+notion-cli alias import aliases.json
 ```
 
 ### Comments
