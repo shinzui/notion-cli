@@ -30,19 +30,20 @@ resolveConfig mFlagWorkspace = do
     (mProjectPath, mProjectWorkspace, mProjectDataDir) <- do
         result <- loadProjectConfig
         case result of
-            Just (path, Right ProjectConfig{workspace = ws, dataDir = dd}) ->
-                pure (Just path, Just ws, dd)
+            Just (path, Right ProjectConfig{defaultWorkspace = mWs, dataDir = dd}) ->
+                pure (Just path, mWs, dd)
             Just (_path, Left err) -> do
                 hPutStrLn stderr $ "Warning: " <> Text.unpack err
                 pure (Nothing, Nothing, Nothing)
             Nothing -> pure (Nothing, Nothing, Nothing)
 
     -- Determine active workspace: flag > project > user default > "default"
-    let (activeWorkspace, wsSource) = case mFlagWorkspace of
+    let UserConfig{defaultWorkspace = mUserDefault} = userConf
+        (activeWorkspace, wsSource) = case mFlagWorkspace of
             Just ws -> (ws, WsFromFlag)
             Nothing -> case mProjectWorkspace of
                 Just ws -> (ws, WsFromProject)
-                Nothing -> case defaultWorkspace userConf of
+                Nothing -> case mUserDefault of
                     Just ws -> (ws, WsFromDefault)
                     Nothing -> ("default", WsFromFallback)
 

@@ -31,12 +31,17 @@ USER CONFIG FORMAT
 
 PROJECT CONFIG FORMAT
 
-  A project config file pins the workspace for a directory tree:
+  A project config file overrides the default workspace for a directory
+  tree:
 
-    workspace "work"
+    default-workspace "work"
 
   Place a .notion-cli.kdl file in your project root. notion-cli walks
-  up from the current directory to find it.
+  up from the current directory to find it. The field is optional — a
+  project config may also contain only a "data-dir" setting.
+
+  The legacy field name "workspace" is also accepted for backward
+  compatibility.
 
 RESOLUTION ORDER
 

@@ -13,6 +13,7 @@ module NotionCli.Config.Types (
     projectConfigDecoder,
 ) where
 
+import Control.Applicative ((<|>))
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (listToMaybe)
@@ -34,7 +35,7 @@ data WorkspaceConfig = WorkspaceConfig
     deriving stock (Show, Eq)
 
 data ProjectConfig = ProjectConfig
-    { workspace :: !Text
+    { defaultWorkspace :: !(Maybe Text)
     , dataDir :: !(Maybe Text)
     }
     deriving stock (Show, Eq)
@@ -138,12 +139,16 @@ userConfigDecoder = KDL.document $ do
 Expected KDL format:
 
 @
-workspace "work"
+default-workspace "work"
 data-dir ".notion-cli"
 @
+
+The legacy field name @workspace@ is also accepted. If both are present,
+@default-workspace@ takes precedence. Both fields are optional.
 -}
 projectConfigDecoder :: KDL.DocumentDecoder ProjectConfig
 projectConfigDecoder = KDL.document $ do
-    ws <- KDL.argAt @Text "workspace"
+    mDefWs <- KDL.optional $ KDL.argAt @Text "default-workspace"
+    mLegacyWs <- KDL.optional $ KDL.argAt @Text "workspace"
     ddir <- KDL.optional $ KDL.argAt @Text "data-dir"
-    pure ProjectConfig{workspace = ws, dataDir = ddir}
+    pure ProjectConfig{defaultWorkspace = mDefWs <|> mLegacyWs, dataDir = ddir}
