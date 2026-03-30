@@ -1,19 +1,36 @@
 {
   description = "CLI to interact with notion";
 
-  inputs.nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
-  inputs.flake-utils.url = "github:numtide/flake-utils";
-  inputs.treefmt-nix.url = "github:numtide/treefmt-nix";
-  inputs.pre-commit-hooks.url = "github:cachix/git-hooks.nix";
+  inputs = {
+    nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
+    flake-utils.url = "github:numtide/flake-utils";
+    treefmt-nix.url = "github:numtide/treefmt-nix";
+    pre-commit-hooks.url = "github:cachix/git-hooks.nix";
 
-  outputs = { self, nixpkgs, flake-utils, treefmt-nix, pre-commit-hooks }:
+    # Shared Haskell patch management
+    haskell-nix.url = "github:shinzui/haskell-nix";
+
+    # On Hackage but not in nixpkgs — fetch source for callCabal2nix
+    notion-client-src = { url = "github:shinzui/notion-client/6b7c1c255b201a0f3611c83bc9299fe790efd330"; flake = false; };
+  };
+
+  outputs = { self, nixpkgs, flake-utils, treefmt-nix, pre-commit-hooks, ... }@inputs:
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = import nixpkgs { inherit system; };
-        ghcVersion = "ghc912";
-        haskellPackages = pkgs.haskell.packages."${ghcVersion}";
-        treefmtEval = treefmt-nix.lib.evalModule pkgs ./treefmt.nix;
+        lib = pkgs.lib;
+        ghcVersion = "ghc9122";
+        treefmtEval = treefmt-nix.lib.evalModule pkgs (import ./treefmt.nix { inherit pkgs ghcVersion; });
         formatter = treefmtEval.config.build.wrapper;
+
+        haskellPackages = pkgs.haskell.packages.${ghcVersion}.override {
+          overrides = lib.composeExtensions
+            (inputs.haskell-nix.lib.haskellExtension pkgs.haskell.lib.compose pkgs)
+            (import ./nix/haskell-overlay.nix {
+              inherit pkgs;
+              inherit (inputs) notion-client-src;
+            });
+        };
 
         # Feature flags
         withProcessCompose = false;
