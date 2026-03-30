@@ -28,6 +28,8 @@ common common
 library
   import: common
   hs-source-dirs: src
+  autogen-modules: Paths_notion_cli
+  other-modules: Paths_notion_cli
   exposed-modules:
     NotionCli.Alias
     NotionCli.Alias.Db
@@ -69,6 +71,7 @@ library
     NotionCli.Pagination
     NotionCli.Prelude
     NotionCli.Pretty
+    NotionCli.Version
 
   build-depends:
     aeson >=2.2 && <2.3,
@@ -80,6 +83,7 @@ library
     file-embed >=0.0.15 && <0.1,
     filepath >=1.4 && <1.6,
     generic-lens >=2.2 && <2.3,
+    githash ^>=0.1,
     kdl-hs >=1.0 && <1.1,
     lens >=5.2 && <5.4,
     notion-client >=0.3.1.0 && <0.4,

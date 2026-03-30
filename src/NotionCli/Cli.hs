@@ -15,6 +15,7 @@ import NotionCli.Config (resolveConfig, withNotionClient)
 import NotionCli.Config.Types (ResolvedConfig, UserConfig (..), defaultUserConfig)
 import NotionCli.Config.UserConfig (loadUserConfig)
 import NotionCli.Prelude
+import NotionCli.Version (appVersionWithGit)
 import Options.Applicative
 import System.Environment (getArgs)
 
@@ -68,10 +69,16 @@ fullCommandParser =
         <$> globalOptsParser
         <*> commandsParser
 
+versionOpt :: Parser (a -> a)
+versionOpt =
+    infoOption
+        (Text.unpack appVersionWithGit)
+        (long "version" <> help "Show version information")
+
 opts :: ParserInfo FullCommand
 opts =
     info
-        (fullCommandParser <**> helper)
+        (fullCommandParser <**> helper <**> versionOpt)
         (fullDesc <> header "notion-cli - CLI for interacting with a Notion workspace")
 
 runCli :: IO ()

@@ -20,6 +20,7 @@
         pkgs = import nixpkgs { inherit system; };
         lib = pkgs.lib;
         ghcVersion = "ghc9122";
+        gitRev = self.shortRev or "dirty";
         treefmtEval = treefmt-nix.lib.evalModule pkgs (import ./treefmt.nix { inherit pkgs ghcVersion; });
         formatter = treefmtEval.config.build.wrapper;
 
@@ -27,7 +28,7 @@
           overrides = lib.composeExtensions
             (inputs.haskell-nix.lib.haskellExtension pkgs.haskell.lib.compose pkgs)
             (import ./nix/haskell-overlay.nix {
-              inherit pkgs;
+              inherit pkgs gitRev;
               inherit (inputs) notion-client-src;
             });
         };
