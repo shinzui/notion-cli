@@ -62,6 +62,22 @@ USING ALIASES
   Raw UUIDs continue to work as before. The CLI distinguishes aliases
   from UUIDs by format (UUIDs are 32 or 36 hex characters).
 
+INTERACTIVE SELECTION WITH FZF
+
+  If fzf is installed (https://github.com/junegunn/fzf), you can omit
+  the resource ID argument entirely. An interactive picker appears
+  showing aliases of the relevant type:
+
+    notion-cli page get            # picks from page aliases
+    notion-cli database get        # picks from database aliases
+    notion-cli datasource query    # picks from data-source aliases
+    notion-cli alias get           # picks from all aliases
+
+  Type to fuzzy search, use arrow keys to navigate, and press Enter
+  to select. Press Escape or Ctrl-C to cancel.
+
+  Run 'notion-cli help fzf' for more details.
+
 VIEWING ALIASES
 
   Show a single alias:

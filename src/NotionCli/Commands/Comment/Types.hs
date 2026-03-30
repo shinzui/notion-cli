@@ -10,7 +10,7 @@ data CommentCommand
     deriving stock (Show)
 
 data CommentListOpts = CommentListOpts
-    { pageId :: !Text
+    { pageId :: !(Maybe Text)
     , jsonOutput :: !Bool
     }
     deriving stock (Show, Generic)

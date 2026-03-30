@@ -10,25 +10,26 @@ import Notion.V1.Filter (Filter (..), PropertyCondition (..), SelectCondition (.
 import Notion.V1.ListOf (ListOf (..))
 import Notion.V1.Pagination (paginateAll)
 import Notion.V1.Search (SearchRequest (..), dataSourceFilter, parseSearchResults, _SearchRequest)
-import NotionCli.Alias.Resolve (resolveIdOrAlias)
 import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Commands.DataSource.Print (printDataSource, printDataSourceJson, printQueryResults, printQueryResultsJson, printSearchResults, printSearchResultsJson, printViews, printViewsJson)
 import NotionCli.Commands.DataSource.Types (DSGetOpts (..), DSQueryOpts (..), DSSearchOpts (..), DSViewsOpts (..), DataSourceCommand (..))
 import NotionCli.Commands.Page.Types (OutputFormat (..))
 import NotionCli.Config.Types (ResolvedConfig (..))
+import NotionCli.Fzf (FzfConfig)
+import NotionCli.Fzf.AliasSelector (resolveWithFzf)
 
-handleDataSourceCommand :: ResolvedConfig -> Methods -> DataSourceCommand -> IO ()
-handleDataSourceCommand config methods = \case
-    DSGet DSGetOpts{dataSourceId, outputFormat} -> do
+handleDataSourceCommand :: FzfConfig -> ResolvedConfig -> Methods -> DataSourceCommand -> IO ()
+handleDataSourceCommand fzfConfig config methods = \case
+    DSGet DSGetOpts{dataSourceId = mDataSourceId, outputFormat} -> do
         let ResolvedConfig{dataDir = dir} = config
-        resolvedId <- resolveIdOrAlias dir (workspaceName config) (Just DataSourceResource) dataSourceId
+        resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just DataSourceResource) mDataSourceId
         ds <- retrieveDataSource methods (UUID resolvedId)
         case outputFormat of
             Json -> printDataSourceJson ds
             _ -> printDataSource ds
-    DSQuery DSQueryOpts{dataSourceId, outputFormat, filterStatus, filterSelect} -> do
+    DSQuery DSQueryOpts{dataSourceId = mDataSourceId, outputFormat, filterStatus, filterSelect} -> do
         let ResolvedConfig{dataDir = dir} = config
-        resolvedId <- resolveIdOrAlias dir (workspaceName config) (Just DataSourceResource) dataSourceId
+        resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just DataSourceResource) mDataSourceId
         let statusFilters = case filterStatus of
                 Nothing -> []
                 Just val -> [PropertyFilter "Status" (StatusCondition (StatusEquals val))]
@@ -54,9 +55,9 @@ handleDataSourceCommand config methods = \case
         case outputFormat of
             Json -> printQueryResultsJson pages
             _ -> printQueryResults pages
-    DSViews DSViewsOpts{dataSourceId, jsonOutput} -> do
+    DSViews DSViewsOpts{dataSourceId = mDataSourceId, jsonOutput} -> do
         let ResolvedConfig{dataDir = dir} = config
-        resolvedId <- resolveIdOrAlias dir (workspaceName config) (Just DataSourceResource) dataSourceId
+        resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just DataSourceResource) mDataSourceId
         views <-
             paginateAll $ \cursor ->
                 listViews methods Nothing (Just (UUID resolvedId)) cursor Nothing

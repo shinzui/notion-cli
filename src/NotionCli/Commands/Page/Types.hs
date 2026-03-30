@@ -14,7 +14,7 @@ data PageCommand
     deriving stock (Show)
 
 data PageGetOpts = PageGetOpts
-    { pageId :: !Text
+    { pageId :: !(Maybe Text)
     , outputFormat :: !OutputFormat
     }
     deriving stock (Show, Generic)

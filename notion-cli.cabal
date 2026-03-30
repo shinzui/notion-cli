@@ -79,6 +79,8 @@ library
     NotionCli.Config.Resolve
     NotionCli.Config.Types
     NotionCli.Config.UserConfig
+    NotionCli.Fzf
+    NotionCli.Fzf.AliasSelector
     NotionCli.Pagination
     NotionCli.Prelude
     NotionCli.Pretty
@@ -100,6 +102,7 @@ library
     lens >=5.2 && <5.4,
     notion-client >=0.5.0.0 && <0.6,
     optparse-applicative >=0.18 && <0.20,
+    process >=1.6 && <1.8,
     sqlite-simple >=0.4.18 && <0.5,
     text >=2.0 && <2.2,
     time >=1.12 && <1.15,

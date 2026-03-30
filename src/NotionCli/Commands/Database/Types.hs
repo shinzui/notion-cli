@@ -13,12 +13,12 @@ data DatabaseCommand
     deriving stock (Show)
 
 data DatabaseGetOpts = DatabaseGetOpts
-    { databaseId :: !Text
+    { databaseId :: !(Maybe Text)
     , outputFormat :: !OutputFormat
     }
     deriving stock (Show, Generic)
 
 data DatabaseListDSOpts = DatabaseListDSOpts
-    { databaseId :: !Text
+    { databaseId :: !(Maybe Text)
     }
     deriving stock (Show, Generic)

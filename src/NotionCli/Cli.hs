@@ -16,6 +16,7 @@ import NotionCli.Commands.Page (PageCommand, handlePageCommand, pageCommandParse
 import NotionCli.Config (resolveConfig, withNotionClient)
 import NotionCli.Config.Types (ResolvedConfig, UserConfig (..), defaultUserConfig)
 import NotionCli.Config.UserConfig (loadUserConfig)
+import NotionCli.Fzf (FzfConfig, detectFzfConfig)
 import NotionCli.Prelude
 import NotionCli.Version (appVersionWithGit)
 import Options.Applicative
@@ -90,6 +91,7 @@ opts =
 runCli :: IO ()
 runCli = do
     userConf <- loadUserConfigForAliases
+    fzfConfig <- detectFzfConfig
     rawArgs <- getArgs
     let expandedArgs = expandAlias (commandAliases userConf) rawArgs
     FullCommand{globalOpts, cmd} <-
@@ -102,11 +104,11 @@ runCli = do
         Help helpCmd -> handleHelpCommand helpCmd
         Alias aliasCmd -> do
             config <- resolveConfig mWorkspace
-            handleAliasCommand config aliasCmd
+            handleAliasCommand fzfConfig config aliasCmd
         _ -> do
             config <- resolveConfig mWorkspace
             withNotionClient config $ \methods ->
-                handleCommand config methods cmd
+                handleCommand fzfConfig config methods cmd
 
 loadUserConfigForAliases :: IO UserConfig
 loadUserConfigForAliases = do
@@ -115,12 +117,12 @@ loadUserConfigForAliases = do
         Right cfg -> pure cfg
         Left _ -> pure defaultUserConfig
 
-handleCommand :: ResolvedConfig -> Methods -> Command -> IO ()
-handleCommand config methods = \case
-    Page pageCmd -> handlePageCommand config methods pageCmd
-    Comment commentCmd -> handleCommentCommand config methods commentCmd
-    Database dbCmd -> handleDatabaseCommand config methods dbCmd
-    DataSource dsCmd -> handleDataSourceCommand config methods dsCmd
+handleCommand :: FzfConfig -> ResolvedConfig -> Methods -> Command -> IO ()
+handleCommand fzfConfig config methods = \case
+    Page pageCmd -> handlePageCommand fzfConfig config methods pageCmd
+    Comment commentCmd -> handleCommentCommand fzfConfig config methods commentCmd
+    Database dbCmd -> handleDatabaseCommand fzfConfig config methods dbCmd
+    DataSource dsCmd -> handleDataSourceCommand fzfConfig config methods dsCmd
     Completions _ -> error "unreachable: completions commands handled before client creation"
     Config _ -> error "unreachable: config commands handled before client creation"
     Help _ -> error "unreachable: help commands handled before client creation"

@@ -16,7 +16,7 @@ pageCommandParser =
 pageGetParser :: Parser PageGetOpts
 pageGetParser =
     PageGetOpts
-        <$> (Text.pack <$> strArgument (metavar "PAGE_ID_OR_ALIAS" <> help "The Notion page ID or alias"))
+        <$> optional (Text.pack <$> strArgument (metavar "PAGE_ID_OR_ALIAS" <> help "The Notion page ID or alias (uses FZF if not provided)"))
         <*> outputFormatParser
 
 outputFormatParser :: Parser OutputFormat

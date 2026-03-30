@@ -24,11 +24,14 @@ import Notion.V1.Search qualified as Search
 import NotionCli.Alias.Db (RenameResult (..), countAliases, dbFilePath, getAlias, listAliases, removeAlias, renameAlias, setAlias, withAliasDb)
 import NotionCli.Alias.Slug (toSlug)
 import NotionCli.Alias.Types (Alias (..), ResourceType (..), resourceTypeFromText, resourceTypeToText)
+import NotionCli.Alias.Types qualified as Alias
 import NotionCli.Commands.Alias.Types
 import NotionCli.Config (withNotionClient)
 import NotionCli.Config.ProjectConfig (findProjectConfig)
 import NotionCli.Config.Types (ConfigSource (..), DataDirSource (..), ResolvedConfig (..), TokenSource (..), WorkspaceSource (..))
 import NotionCli.Config.UserConfig (findConfigFile)
+import NotionCli.Fzf (FzfConfig, FzfResult (..), isFzfAvailable)
+import NotionCli.Fzf.AliasSelector (selectAlias)
 import NotionCli.Prelude
 import NotionCli.Pretty (bold, dim, sectionHeader)
 import NotionCli.RichText (extractPlainText, extractTitle)
@@ -36,12 +39,12 @@ import System.Directory (doesFileExist, getFileSize)
 import System.Exit (exitFailure)
 import System.IO (hPutStrLn, stderr)
 
-handleAliasCommand :: ResolvedConfig -> AliasCommand -> IO ()
-handleAliasCommand config = \case
+handleAliasCommand :: FzfConfig -> ResolvedConfig -> AliasCommand -> IO ()
+handleAliasCommand fzfConfig config = \case
     AliasSet opts -> handleSet config opts
-    AliasGet opts -> handleGet config opts
+    AliasGet opts -> handleGet fzfConfig config opts
     AliasList -> handleList config
-    AliasRemove opts -> handleRemove config opts
+    AliasRemove opts -> handleRemove fzfConfig config opts
     AliasRename opts -> handleRename config opts
     AliasExport opts -> handleExport config opts
     AliasImport opts -> handleImport config opts
@@ -231,15 +234,16 @@ parseTsvLine line =
             Right AliasEntry{entryKey = k, entryType = rt, entryId = rid, entryDescription = if Text.null desc then Nothing else Just desc}
         _ -> Left $ "Invalid TSV line: " <> Text.unpack line
 
-handleGet :: ResolvedConfig -> AliasGetOpts -> IO ()
-handleGet config AliasGetOpts{key} = do
+handleGet :: FzfConfig -> ResolvedConfig -> AliasGetOpts -> IO ()
+handleGet fzfConfig config AliasGetOpts{key = mKey} = do
     let ws = workspaceName config
         ResolvedConfig{dataDir = dir} = config
-    mAlias <- withAliasDb dir $ \conn -> getAlias conn ws key
+    k <- resolveAliasKey fzfConfig dir ws Nothing mKey
+    mAlias <- withAliasDb dir $ \conn -> getAlias conn ws k
     case mAlias of
         Nothing -> do
             hPutStrLn stderr $
-                "Alias '" <> Text.unpack key <> "' not found in workspace '" <> Text.unpack ws <> "'."
+                "Alias '" <> Text.unpack k <> "' not found in workspace '" <> Text.unpack ws <> "'."
             exitFailure
         Just alias -> printAlias alias
 
@@ -263,16 +267,17 @@ handleList config = do
                         <> rid
                         <> maybe "" (\d -> "  " <> dim d) desc
 
-handleRemove :: ResolvedConfig -> AliasRemoveOpts -> IO ()
-handleRemove config AliasRemoveOpts{key} = do
+handleRemove :: FzfConfig -> ResolvedConfig -> AliasRemoveOpts -> IO ()
+handleRemove fzfConfig config AliasRemoveOpts{key = mKey} = do
     let ws = workspaceName config
         ResolvedConfig{dataDir = dir} = config
-    removed <- withAliasDb dir $ \conn -> removeAlias conn ws key
+    k <- resolveAliasKey fzfConfig dir ws Nothing mKey
+    removed <- withAliasDb dir $ \conn -> removeAlias conn ws k
     if removed
-        then Text.putStrLn $ "Alias " <> bold ("'" <> key <> "'") <> " removed."
+        then Text.putStrLn $ "Alias " <> bold ("'" <> k <> "'") <> " removed."
         else do
             hPutStrLn stderr $
-                "Alias '" <> Text.unpack key <> "' not found in workspace '" <> Text.unpack ws <> "'."
+                "Alias '" <> Text.unpack k <> "' not found in workspace '" <> Text.unpack ws <> "'."
             exitFailure
 
 handleRename :: ResolvedConfig -> AliasRenameOpts -> IO ()
@@ -373,6 +378,25 @@ formatBytes n
     | n < 1024 = Text.pack (show n) <> " B"
     | n < 1024 * 1024 = Text.pack (show (n `div` 1024)) <> " KB"
     | otherwise = Text.pack (show (n `div` (1024 * 1024))) <> " MB"
+
+-- | Resolve an alias key, falling back to FZF selection when no key is provided.
+resolveAliasKey :: FzfConfig -> FilePath -> Text -> Maybe ResourceType -> Maybe Text -> IO Text
+resolveAliasKey _ _ _ _ (Just k) = pure k
+resolveAliasKey fzfConfig dir ws mResourceType Nothing
+    | isFzfAvailable fzfConfig = do
+        result <- selectAlias fzfConfig dir ws mResourceType
+        case result of
+            FzfSelected alias -> pure $ Alias.key alias
+            FzfNoMatch -> do
+                hPutStrLn stderr "No aliases configured."
+                exitFailure
+            FzfCancelled -> exitFailure
+            FzfError msg -> do
+                hPutStrLn stderr $ "Error: " <> Text.unpack msg
+                exitFailure
+    | otherwise = do
+        hPutStrLn stderr "Alias key is required. Install fzf for interactive selection: https://github.com/junegunn/fzf"
+        exitFailure
 
 refToTypeAndId :: ResourceRef -> (ResourceType, Text)
 refToTypeAndId = \case

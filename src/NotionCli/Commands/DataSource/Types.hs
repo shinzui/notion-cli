@@ -18,13 +18,13 @@ data DataSourceCommand
     deriving stock (Show)
 
 data DSGetOpts = DSGetOpts
-    { dataSourceId :: !Text
+    { dataSourceId :: !(Maybe Text)
     , outputFormat :: !OutputFormat
     }
     deriving stock (Show, Generic)
 
 data DSQueryOpts = DSQueryOpts
-    { dataSourceId :: !Text
+    { dataSourceId :: !(Maybe Text)
     , outputFormat :: !OutputFormat
     , filterStatus :: !(Maybe Text)
     , filterSelect :: !(Map Text Text)
@@ -32,7 +32,7 @@ data DSQueryOpts = DSQueryOpts
     deriving stock (Show, Generic)
 
 data DSViewsOpts = DSViewsOpts
-    { dataSourceId :: !Text
+    { dataSourceId :: !(Maybe Text)
     , jsonOutput :: !Bool
     }
     deriving stock (Show, Generic)

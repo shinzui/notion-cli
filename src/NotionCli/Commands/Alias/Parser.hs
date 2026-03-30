@@ -46,12 +46,12 @@ searchSourceParser =
 aliasGetParser :: Parser AliasGetOpts
 aliasGetParser =
     AliasGetOpts
-        <$> (Text.pack <$> strArgument (metavar "KEY" <> help "The alias key to look up"))
+        <$> optional (Text.pack <$> strArgument (metavar "KEY" <> help "The alias key to look up (uses FZF if not provided)"))
 
 aliasRemoveParser :: Parser AliasRemoveOpts
 aliasRemoveParser =
     AliasRemoveOpts
-        <$> (Text.pack <$> strArgument (metavar "KEY" <> help "The alias key to remove"))
+        <$> optional (Text.pack <$> strArgument (metavar "KEY" <> help "The alias key to remove (uses FZF if not provided)"))
 
 aliasRenameParser :: Parser AliasRenameOpts
 aliasRenameParser =

@@ -46,12 +46,12 @@ data ResourceRef
     deriving stock (Show)
 
 data AliasGetOpts = AliasGetOpts
-    { key :: !Text
+    { key :: !(Maybe Text)
     }
     deriving stock (Show, Generic)
 
 data AliasRemoveOpts = AliasRemoveOpts
-    { key :: !Text
+    { key :: !(Maybe Text)
     }
     deriving stock (Show, Generic)
 

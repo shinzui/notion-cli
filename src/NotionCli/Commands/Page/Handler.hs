@@ -18,13 +18,15 @@ import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Commands.Page.Print (printPage, printPageJson)
 import NotionCli.Commands.Page.Types (OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageGetOpts (..), ParentRef (..))
 import NotionCli.Config.Types (ResolvedConfig (..))
+import NotionCli.Fzf (FzfConfig)
+import NotionCli.Fzf.AliasSelector (resolveWithFzf)
 import NotionCli.Pagination (fetchAll)
 
-handlePageCommand :: ResolvedConfig -> Methods -> PageCommand -> IO ()
-handlePageCommand config methods = \case
-    PageGet PageGetOpts{pageId, outputFormat} -> do
+handlePageCommand :: FzfConfig -> ResolvedConfig -> Methods -> PageCommand -> IO ()
+handlePageCommand fzfConfig config methods = \case
+    PageGet PageGetOpts{pageId = mPageId, outputFormat} -> do
         let ResolvedConfig{dataDir = dir} = config
-        resolvedId <- resolveIdOrAlias dir (workspaceName config) (Just PageResource) pageId
+        resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just PageResource) mPageId
         let uuid = UUID resolvedId
         case outputFormat of
             Markdown -> do
