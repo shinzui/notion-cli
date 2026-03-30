@@ -3,15 +3,16 @@ module NotionCli.Commands.Page.Handler (
 ) where
 
 import Control.Lens ((&), (.~))
-import Data.Aeson qualified as Aeson
 import Data.Generics.Labels ()
 import Data.Map.Strict qualified as Map
 import Data.Text.IO qualified as Text
 import Data.Vector qualified as Vector
 import Notion.V1 (Methods (..))
 import Notion.V1.Common (Parent (..), UUID (..))
-import Notion.V1.Pages (PageObject (..), PropertyValue (..), PropertyValueType (..), mkCreatePage)
+import Notion.V1.Pages (PageObject (..), mkCreatePage)
 import Notion.V1.Pages qualified as Pages
+import Notion.V1.PropertyValue (titleValue)
+import Notion.V1.RichText (RichText (..), RichTextContent (..), TextContent (..), defaultAnnotations)
 import NotionCli.Alias.Resolve (resolveIdOrAlias)
 import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Commands.Page.Print (printPage, printPageJson)
@@ -50,10 +51,15 @@ handlePageCommand config methods = \case
                 rid <- resolveIdOrAlias dir (workspaceName config) (Just PageResource) idOrAlias
                 pure $ PageParent{pageId = UUID rid}
         let titleRichText =
-                Aeson.Array $
-                    Vector.singleton $
-                        Aeson.object [("text", Aeson.object [("content", Aeson.String title)])]
-            props = Map.fromList [("title", PropertyValue{type_ = Title, value = Just titleRichText})]
+                Vector.singleton $
+                    RichText
+                        { plainText = title
+                        , href = Nothing
+                        , annotations = defaultAnnotations
+                        , type_ = "text"
+                        , content = TextContentWrapper TextContent{content = title, link = Nothing}
+                        }
+            props = Map.fromList [("title", titleValue titleRichText)]
         mMarkdown <- case markdownFile of
             Nothing -> pure Nothing
             Just path -> Just <$> Text.readFile path

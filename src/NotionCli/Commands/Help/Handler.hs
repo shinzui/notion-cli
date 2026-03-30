@@ -24,11 +24,15 @@ aliasesTopicContent = $(embedStringFile "help/aliases.md")
 commandAliasesTopicContent :: Text
 commandAliasesTopicContent = $(embedStringFile "help/command-aliases.md")
 
+databasesTopicContent :: Text
+databasesTopicContent = $(embedStringFile "help/databases.md")
+
 helpTopics :: [HelpTopic]
 helpTopics =
     [ HelpTopic "aliases" "Managing aliases for resource IDs" aliasesTopicContent
     , HelpTopic "command-aliases" "Config-defined command shortcuts" commandAliasesTopicContent
     , HelpTopic "config" "Configuration reference" configTopicContent
+    , HelpTopic "databases" "Working with databases and data sources" databasesTopicContent
     , HelpTopic "pages" "Working with Notion pages" pagesTopicContent
     ]
 

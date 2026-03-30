@@ -15,7 +15,9 @@ import Data.Text.IO qualified as Text
 import Data.Vector (Vector)
 import Data.Vector qualified as Vector
 import Notion.V1.Blocks (BlockObject (..))
-import Notion.V1.Pages (PageObject (..), PropertyItem (..), PropertyValueType (..))
+import Notion.V1.Pages (PageObject (..))
+import Notion.V1.PropertyValue (PropertyValue (..))
+import Notion.V1.RichText (RichText (..))
 import NotionCli.Pretty (bold, dim)
 
 printPage :: PageObject -> Vector BlockObject -> IO ()
@@ -39,13 +41,20 @@ printPageJson page blocks =
                 ]
 
 -- | Extract the page title from properties.
-extractTitle :: Map.Map Text PropertyItem -> Text
+extractTitle :: Map.Map Text PropertyValue -> Text
 extractTitle props =
-    case filter (\(_, PropertyItem{type_}) -> type_ == Title) (Map.toList props) of
-        ((_, PropertyItem{value = Just v}) : _) ->
-            let title = extractRichTextArray v
+    case filter isTitleProp (Map.elems props) of
+        (TitleValue _ richTexts : _) ->
+            let title = richTextsToPlainText richTexts
              in if Text.null title then "(untitled)" else title
         _ -> "(untitled)"
+  where
+    isTitleProp (TitleValue _ _) = True
+    isTitleProp _ = False
+
+-- | Concatenate plain text from a vector of RichText values.
+richTextsToPlainText :: Vector RichText -> Text
+richTextsToPlainText = Text.concat . Vector.toList . fmap plainText
 
 renderBlock :: BlockObject -> Text
 renderBlock BlockObject{type_, content} = case type_ of

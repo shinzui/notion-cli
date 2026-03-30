@@ -1,2 +1,5 @@
 packages:
   .
+
+optional-packages:
+  ../libraries/haskell/notion-client/notion-client.cabal

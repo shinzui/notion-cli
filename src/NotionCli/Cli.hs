@@ -9,6 +9,8 @@ import NotionCli.Commands.Alias (AliasCommand, aliasCommandParser, handleAliasCo
 import NotionCli.Commands.Comment (CommentCommand, commentCommandParser, handleCommentCommand)
 import NotionCli.Commands.Completions (CompletionsCommand, completionsCommandParser, handleCompletionsCommand)
 import NotionCli.Commands.Config (ConfigCommand, configCommandParser, handleConfigCommand)
+import NotionCli.Commands.DataSource (DataSourceCommand, dataSourceCommandParser, handleDataSourceCommand)
+import NotionCli.Commands.Database (DatabaseCommand, databaseCommandParser, handleDatabaseCommand)
 import NotionCli.Commands.Help (HelpCommand, handleHelpCommand, helpCommandParser)
 import NotionCli.Commands.Page (PageCommand, handlePageCommand, pageCommandParser)
 import NotionCli.Config (resolveConfig, withNotionClient)
@@ -27,6 +29,8 @@ data GlobalOpts = GlobalOpts
 data Command
     = Page !PageCommand
     | Comment !CommentCommand
+    | Database !DatabaseCommand
+    | DataSource !DataSourceCommand
     | Completions !CompletionsCommand
     | Config !ConfigCommand
     | Help !HelpCommand
@@ -57,6 +61,8 @@ commandsParser =
     subparser
         ( command "page" (info (Page <$> pageCommandParser <**> helper) (progDesc "Manage Notion pages"))
             <> command "comment" (info (Comment <$> commentCommandParser <**> helper) (progDesc "Manage Notion comments"))
+            <> command "database" (info (Database <$> databaseCommandParser <**> helper) (progDesc "Manage Notion databases"))
+            <> command "datasource" (info (DataSource <$> dataSourceCommandParser <**> helper) (progDesc "Manage Notion data sources"))
             <> command "alias" (info (Alias <$> aliasCommandParser <**> helper) (progDesc "Manage aliases for Notion resource IDs"))
             <> command "completions" (info (Completions <$> completionsCommandParser <**> helper) (progDesc "Generate shell completion scripts"))
             <> command "config" (info (Config <$> configCommandParser <**> helper) (progDesc "Manage configuration"))
@@ -113,6 +119,8 @@ handleCommand :: ResolvedConfig -> Methods -> Command -> IO ()
 handleCommand config methods = \case
     Page pageCmd -> handlePageCommand config methods pageCmd
     Comment commentCmd -> handleCommentCommand config methods commentCmd
+    Database dbCmd -> handleDatabaseCommand config methods dbCmd
+    DataSource dsCmd -> handleDataSourceCommand config methods dsCmd
     Completions _ -> error "unreachable: completions commands handled before client creation"
     Config _ -> error "unreachable: config commands handled before client creation"
     Help _ -> error "unreachable: help commands handled before client creation"
