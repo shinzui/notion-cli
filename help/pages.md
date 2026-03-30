@@ -5,41 +5,48 @@ PAGES
 
 FETCHING A PAGE
 
-  notion-cli page get PAGE_ID
+  notion-cli page get PAGE_ID_OR_ALIAS
 
-  Retrieves a page and all its block content. The PAGE_ID is the UUID
-  of the Notion page (found in the page URL).
+  Retrieves a page and all its block content. You can use a full UUID
+  or an alias (see "notion-cli help aliases"):
+
+    notion-cli page get weekly
+    notion-cli page get 33299d8a-8dd8-8145-99ba-f6670eaf100d
 
   By default, output is human-readable with ANSI formatting for
   headings, lists, code blocks, and other block types.
 
   Use --json to get the raw API response as pretty-printed JSON:
 
-    notion-cli page get PAGE_ID --json
+    notion-cli page get weekly --json
 
   The JSON output includes the full page object and all blocks.
 
   Use --markdown to get the page content as Notion-flavored markdown:
 
-    notion-cli page get PAGE_ID --markdown
+    notion-cli page get weekly --markdown
 
   This calls the Notion markdown API directly and is useful for
   piping into other tools or saving to .md files.
 
 CREATING A PAGE
 
-  notion-cli page create --database DATABASE_ID --title "My Page"
+  notion-cli page create --database DATABASE_ID_OR_ALIAS --title "My Page"
 
   Creates a new page in the specified Notion database with the given
   title. On success, prints the page URL and ID.
 
+  All parent references accept aliases (see "notion-cli help aliases"):
+
+    notion-cli page create --database tasks --title "New task"
+
   For multi-source databases, use --data-source instead of --database:
 
-    notion-cli page create --data-source DATA_SOURCE_ID --title "My Page"
+    notion-cli page create --data-source my-source --title "My Page"
 
   To create a child page under an existing page, use --page:
 
-    notion-cli page create --page PARENT_PAGE_ID --title "Child Page"
+    notion-cli page create --page notes --title "Child Page"
 
   Exactly one of --database, --data-source, or --page must be provided.
 
@@ -48,7 +55,7 @@ CREATING A PAGE FROM MARKDOWN
   Use the --markdown flag to populate the page body from a local
   markdown file:
 
-    notion-cli page create --database DATABASE_ID --title "My Page" --markdown notes.md
+    notion-cli page create --database tasks --title "My Page" --markdown notes.md
 
   The file contents are sent directly to the Notion API, which
   supports headings, lists, code blocks, blockquotes, bold, italic,
@@ -60,19 +67,20 @@ CREATING A PAGE FROM MARKDOWN
 
   This works with any parent type:
 
-    notion-cli page create --page PAGE_ID --title "Sub-page" --markdown doc.md
+    notion-cli page create --page notes --title "Sub-page" --markdown doc.md
 
 PARENT REFERENCES
 
   Pages are created inside a parent container. notion-cli supports
   three types of parent:
 
-    --database DATABASE_ID       Standard Notion database
-    --data-source DATA_SOURCE_ID Multi-source database
-    --page PAGE_ID               Existing page (creates a child page)
+    --database DATABASE_ID_OR_ALIAS       Standard Notion database
+    --data-source DATA_SOURCE_ID_OR_ALIAS Multi-source database
+    --page PAGE_ID_OR_ALIAS               Existing page (creates a child page)
 
-  You can find database, data source, and page IDs in the Notion URL
-  or via the Notion API.
+  All parent options accept either a raw UUID or an alias. You can
+  find IDs in the Notion URL or via the Notion API. To set up aliases,
+  see "notion-cli help aliases".
 
 WORKSPACE SELECTION
 
@@ -82,4 +90,4 @@ WORKSPACE SELECTION
 
   Override the workspace for a single command with the -w flag:
 
-    notion-cli -w work page get PAGE_ID
+    notion-cli -w work page get weekly
