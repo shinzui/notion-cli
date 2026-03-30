@@ -34,6 +34,7 @@ library
     NotionCli.Alias
     NotionCli.Alias.Db
     NotionCli.Alias.Resolve
+    NotionCli.Alias.Slug
     NotionCli.Alias.Types
     NotionCli.Cli
     NotionCli.CommandAlias
@@ -81,6 +82,7 @@ library
     NotionCli.Pagination
     NotionCli.Prelude
     NotionCli.Pretty
+    NotionCli.RichText
     NotionCli.Version
 
   build-depends:

@@ -9,6 +9,8 @@ ALIASES
 
 CREATING AN ALIAS
 
+  With a known resource ID:
+
   notion-cli alias set KEY --page PAGE_ID
   notion-cli alias set KEY --database DATABASE_ID
   notion-cli alias set KEY --data-source DATA_SOURCE_ID
@@ -20,6 +22,33 @@ CREATING AN ALIAS
     notion-cli alias set tasks --database abc123 -d "Team tasks board"
 
   Setting an alias that already exists updates it.
+
+CREATING AN ALIAS BY SEARCH
+
+  You can search for a resource by name instead of providing a UUID:
+
+    notion-cli alias set tasks --search "Team Tasks"
+
+  If exactly one resource matches, the alias is created automatically.
+  If multiple resources match, a numbered list is displayed:
+
+    notion-cli alias set tasks --search "Tasks"
+    Multiple matches for 'Tasks':
+
+      1. Team Tasks Board  data-source  abc123def456...
+      2. Personal Tasks    data-source  789012345678...
+
+    Re-run with --pick N to select a result.
+
+  To select from multiple results:
+
+    notion-cli alias set tasks --search "Tasks" --pick 1
+
+  When KEY is omitted, an alias key is auto-derived from the resource
+  title by slugifying it (lowercasing and replacing spaces with hyphens):
+
+    notion-cli alias set --search "Team Tasks Board"
+    Alias 'team-tasks-board' set -> data-source abc123... (Team Tasks Board)
 
 USING ALIASES
 
@@ -46,6 +75,45 @@ VIEWING ALIASES
 REMOVING AN ALIAS
 
   notion-cli alias remove KEY
+
+RENAMING AN ALIAS
+
+  Rename an alias while preserving its resource binding and metadata:
+
+    notion-cli alias rename OLD_KEY NEW_KEY
+
+  The old key is removed and the new key is created atomically. The
+  command fails if the old key does not exist or the new key is already
+  taken.
+
+EXPORTING AND IMPORTING ALIASES
+
+  Export all aliases for the current workspace to JSON (default):
+
+    notion-cli alias export > aliases.json
+
+  Export in tab-separated format:
+
+    notion-cli alias export --tsv > aliases.tsv
+
+  Import aliases from a file:
+
+    notion-cli alias import aliases.json
+
+  Import from stdin:
+
+    cat aliases.json | notion-cli alias import -
+
+  Preview what would be imported without writing:
+
+    notion-cli alias import aliases.json --dry-run
+
+  Overwrite existing aliases instead of skipping them:
+
+    notion-cli alias import aliases.json --overwrite
+
+  The import format is auto-detected: JSON if the content starts with
+  [, otherwise tab-separated.
 
 WORKSPACE SCOPING
 

@@ -6,6 +6,8 @@ module NotionCli.Alias.Db (
     listAliases,
     removeAlias,
     countAliases,
+    renameAlias,
+    RenameResult (..),
 ) where
 
 import Database.SQLite.Simple
@@ -78,6 +80,26 @@ countAliases :: Connection -> Text -> IO Int
 countAliases conn workspace = do
     [Only n] <- query conn "SELECT COUNT(*) FROM aliases WHERE workspace = ?" (Only workspace)
     pure n
+
+-- | Result of a rename operation.
+data RenameResult = RenameOk | RenameOldNotFound | RenameNewExists
+    deriving stock (Show, Eq)
+
+-- | Rename an alias atomically within a transaction.
+renameAlias :: Connection -> Text -> Text -> Text -> IO RenameResult
+renameAlias conn workspace oldKey newKey =
+    withTransaction conn $ do
+        mOld <- getAlias conn workspace oldKey
+        case mOld of
+            Nothing -> pure RenameOldNotFound
+            Just Alias{resourceType, resourceId, description} -> do
+                mExisting <- getAlias conn workspace newKey
+                case mExisting of
+                    Just _ -> pure RenameNewExists
+                    Nothing -> do
+                        execute conn "DELETE FROM aliases WHERE workspace = ? AND key = ?" (workspace, oldKey)
+                        setAlias conn workspace newKey resourceType resourceId description
+                        pure RenameOk
 
 rowToAlias :: (Text, Text, Text, Text, Maybe Text, Text) -> Alias
 rowToAlias (k, ws, rt, rid, desc, ca) =

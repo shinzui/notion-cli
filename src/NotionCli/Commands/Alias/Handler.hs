@@ -2,16 +2,36 @@ module NotionCli.Commands.Alias.Handler (
     handleAliasCommand,
 ) where
 
+import Control.Monad (foldM)
+import Data.Aeson qualified as Aeson
+import Data.Aeson.Encode.Pretty qualified as Aeson.Pretty
+import Data.ByteString.Lazy qualified as LBS
+import Data.ByteString.Lazy.Char8 qualified as LBS8
+import Data.Map.Strict qualified
 import Data.Text qualified as Text
+import Data.Text.Encoding qualified as Text
 import Data.Text.IO qualified as Text
-import NotionCli.Alias.Db (countAliases, dbFilePath, getAlias, listAliases, removeAlias, setAlias, withAliasDb)
-import NotionCli.Alias.Types (Alias (..), ResourceType (..), resourceTypeToText)
+import Data.Vector qualified as Vector
+import Notion.V1 (Methods (..))
+import Notion.V1.Common (UUID (..))
+import Notion.V1.DataSources (DataSourceObject (..))
+import Notion.V1.ListOf (ListOf (..))
+import Notion.V1.Pages (PageObject (..))
+import Notion.V1.Pagination (paginateAll)
+import Notion.V1.PropertyValue (PropertyValue (..))
+import Notion.V1.Search (SearchResult (..), parseSearchResults, _SearchRequest)
+import Notion.V1.Search qualified as Search
+import NotionCli.Alias.Db (RenameResult (..), countAliases, dbFilePath, getAlias, listAliases, removeAlias, renameAlias, setAlias, withAliasDb)
+import NotionCli.Alias.Slug (toSlug)
+import NotionCli.Alias.Types (Alias (..), ResourceType (..), resourceTypeFromText, resourceTypeToText)
 import NotionCli.Commands.Alias.Types
+import NotionCli.Config (withNotionClient)
 import NotionCli.Config.ProjectConfig (findProjectConfig)
 import NotionCli.Config.Types (ConfigSource (..), DataDirSource (..), ResolvedConfig (..), TokenSource (..), WorkspaceSource (..))
 import NotionCli.Config.UserConfig (findConfigFile)
 import NotionCli.Prelude
 import NotionCli.Pretty (bold, dim, sectionHeader)
+import NotionCli.RichText (extractPlainText, extractTitle)
 import System.Directory (doesFileExist, getFileSize)
 import System.Exit (exitFailure)
 import System.IO (hPutStrLn, stderr)
@@ -22,17 +42,194 @@ handleAliasCommand config = \case
     AliasGet opts -> handleGet config opts
     AliasList -> handleList config
     AliasRemove opts -> handleRemove config opts
+    AliasRename opts -> handleRename config opts
+    AliasExport opts -> handleExport config opts
+    AliasImport opts -> handleImport config opts
     AliasStatus -> handleStatus config
 
 handleSet :: ResolvedConfig -> AliasSetOpts -> IO ()
-handleSet config AliasSetOpts{key, resourceRef, description} = do
+handleSet config AliasSetOpts{key = mKey, resourceSource, description} =
+    case resourceSource of
+        DirectSource resourceRef -> do
+            k <- case mKey of
+                Just k -> pure k
+                Nothing -> do
+                    hPutStrLn stderr "Error: KEY argument is required when using --page, --database, or --data-source."
+                    exitFailure
+            let ws = workspaceName config
+                ResolvedConfig{dataDir = dir} = config
+                (resType, resId) = refToTypeAndId resourceRef
+            withAliasDb dir $ \conn ->
+                setAlias conn ws k resType resId description
+            Text.putStrLn $
+                "Alias " <> bold ("'" <> k <> "'") <> " set for workspace " <> bold ("'" <> ws <> "'") <> "."
+        SearchSource query mPick -> handleSetFromSearch config mKey query mPick description
+
+handleSetFromSearch :: ResolvedConfig -> Maybe Text -> Text -> Maybe Int -> Maybe Text -> IO ()
+handleSetFromSearch config mKey query mPick description = do
     let ws = workspaceName config
         ResolvedConfig{dataDir = dir} = config
-        (resType, resId) = refToTypeAndId resourceRef
-    withAliasDb dir $ \conn ->
-        setAlias conn ws key resType resId description
-    Text.putStrLn $
-        "Alias " <> bold ("'" <> key <> "'") <> " set for workspace " <> bold ("'" <> ws <> "'") <> "."
+    withNotionClient config $ \methods -> do
+        rawValues <-
+            paginateAll $ \cursor ->
+                search
+                    methods
+                    _SearchRequest
+                        { Search.query = Just query
+                        , Search.filter = Nothing
+                        , Search.startCursor = cursor
+                        , Search.pageSize = Just 100
+                        , Search.sort = Nothing
+                        }
+        let parsed = parseSearchResults List{results = rawValues, hasMore = False, nextCursor = Nothing, type_ = Nothing, object = Nothing}
+        when (Vector.null parsed) $ do
+            hPutStrLn stderr $ "No resources found matching '" <> Text.unpack query <> "'."
+            exitFailure
+        selected <- case mPick of
+            Just n -> do
+                when (n < 1 || n > Vector.length parsed) $ do
+                    hPutStrLn stderr $
+                        "Error: --pick " <> show n <> " is out of range. Found " <> show (Vector.length parsed) <> " result(s)."
+                    exitFailure
+                pure $ parsed Vector.! (n - 1)
+            Nothing ->
+                if Vector.length parsed == 1
+                    then pure $ Vector.head parsed
+                    else do
+                        Text.putStrLn $ "Multiple matches for " <> bold ("'" <> query <> "'") <> ":"
+                        Text.putStrLn ""
+                        Vector.iforM_ parsed $ \i result -> do
+                            let (rTitle, rType, UUID rId) = searchResultInfo result
+                                idx = Text.pack (show (i + 1))
+                                truncId = Text.take 12 rId <> "..."
+                            Text.putStrLn $
+                                "  " <> bold idx <> ". " <> rTitle <> "  " <> dim (resourceTypeToText rType) <> "  " <> dim truncId
+                        Text.putStrLn ""
+                        Text.putStrLn $ "Re-run with " <> bold "--pick N" <> " to select a result."
+                        exitFailure
+        let (title, resType, UUID resId) = searchResultInfo selected
+            k = case mKey of
+                Just key -> key
+                Nothing -> toSlug title
+        withAliasDb dir $ \conn ->
+            setAlias conn ws k resType resId description
+        Text.putStrLn $
+            "Alias "
+                <> bold ("'" <> k <> "'")
+                <> " set -> "
+                <> resourceTypeToText resType
+                <> " "
+                <> dim (Text.take 12 resId <> "...")
+                <> " ("
+                <> title
+                <> ")"
+
+searchResultInfo :: SearchResult -> (Text, ResourceType, UUID)
+searchResultInfo (PageResult PageObject{id = pid, properties = props}) =
+    let title = extractPageTitleFromProps props
+     in (title, PageResource, pid)
+searchResultInfo (DataSourceResult DataSourceObject{id = dsId, title = dsTitle}) =
+    (extractTitle dsTitle, DataSourceResource, dsId)
+
+extractPageTitleFromProps :: Data.Map.Strict.Map Text PropertyValue -> Text
+extractPageTitleFromProps props =
+    case filter isTitleProp (Data.Map.Strict.elems props) of
+        (TitleValue _ rts : _) ->
+            let t = extractPlainText rts
+             in if Text.null t then "(untitled)" else t
+        _ -> "(untitled)"
+  where
+    isTitleProp (TitleValue _ _) = True
+    isTitleProp _ = False
+
+handleExport :: ResolvedConfig -> AliasExportOpts -> IO ()
+handleExport config AliasExportOpts{exportFormat} = do
+    let ws = workspaceName config
+        ResolvedConfig{dataDir = dir} = config
+    aliases <- withAliasDb dir $ \conn -> listAliases conn ws
+    case exportFormat of
+        JsonFormat -> do
+            let entries = map aliasToEntry aliases
+            LBS8.putStrLn $ Aeson.Pretty.encodePretty entries
+        TsvFormat ->
+            forM_ aliases $ \Alias{key = k, resourceType = rt, resourceId = rid, description = desc} ->
+                Text.putStrLn $
+                    k <> "\t" <> resourceTypeToText rt <> "\t" <> rid <> "\t" <> fromMaybe "" desc
+
+handleImport :: ResolvedConfig -> AliasImportOpts -> IO ()
+handleImport config AliasImportOpts{importFile = file, dryRun, overwrite} = do
+    let ws = workspaceName config
+        ResolvedConfig{dataDir = dir} = config
+    content <- if file == "-" then LBS.getContents else LBS.readFile file
+    entries <- case parseImportData content of
+        Left err -> do
+            hPutStrLn stderr $ "Error parsing import file: " <> err
+            exitFailure
+        Right es -> pure es
+    when (null entries) $ do
+        hPutStrLn stderr "No aliases found in import file."
+        exitFailure
+    imported <- withAliasDb dir $ \conn ->
+        foldM
+            ( \acc AliasEntry{entryKey = k, entryType = rt, entryId = rid, entryDescription = desc} ->
+                case resourceTypeFromText rt of
+                    Nothing -> do
+                        hPutStrLn stderr $ "Warning: skipping alias '" <> Text.unpack k <> "' with unknown type '" <> Text.unpack rt <> "'."
+                        pure acc
+                    Just resType -> do
+                        mExisting <- getAlias conn ws k
+                        case mExisting of
+                            Just _ | not overwrite -> do
+                                Text.putStrLn $ dim $ "  Skipping '" <> k <> "' (already exists)"
+                                pure acc
+                            _ ->
+                                if dryRun
+                                    then do
+                                        Text.putStrLn $ "  Would import: " <> bold k <> "  " <> dim rt <> "  " <> rid
+                                        pure (acc + 1)
+                                    else do
+                                        setAlias conn ws k resType rid desc
+                                        pure (acc + 1)
+            )
+            (0 :: Int)
+            entries
+    if dryRun
+        then Text.putStrLn $ "\n" <> Text.pack (show imported) <> " alias(es) would be imported."
+        else Text.putStrLn $ Text.pack (show imported) <> " alias(es) imported for workspace " <> bold ("'" <> ws <> "'") <> "."
+
+aliasToEntry :: Alias -> AliasEntry
+aliasToEntry Alias{key = k, resourceType = rt, resourceId = rid, description = desc} =
+    AliasEntry
+        { entryKey = k
+        , entryType = resourceTypeToText rt
+        , entryId = rid
+        , entryDescription = desc
+        }
+
+parseImportData :: LBS.ByteString -> Either String [AliasEntry]
+parseImportData content
+    | LBS.null stripped = Right []
+    | isJsonArray stripped = case Aeson.eitherDecode content of
+        Left err -> Left err
+        Right entries -> Right entries
+    | otherwise = parseTsv (Text.decodeUtf8 (LBS.toStrict content))
+  where
+    stripped = LBS.dropWhile (\b -> b == 0x20 || b == 0x0A || b == 0x0D || b == 0x09) content
+    isJsonArray bs = not (LBS.null bs) && LBS.head bs == 0x5B -- '['
+
+parseTsv :: Text -> Either String [AliasEntry]
+parseTsv t =
+    let ls = filter (not . Text.null) (Text.lines t)
+     in mapM parseTsvLine ls
+
+parseTsvLine :: Text -> Either String AliasEntry
+parseTsvLine line =
+    case Text.splitOn "\t" line of
+        [k, rt, rid] ->
+            Right AliasEntry{entryKey = k, entryType = rt, entryId = rid, entryDescription = Nothing}
+        [k, rt, rid, desc] ->
+            Right AliasEntry{entryKey = k, entryType = rt, entryId = rid, entryDescription = if Text.null desc then Nothing else Just desc}
+        _ -> Left $ "Invalid TSV line: " <> Text.unpack line
 
 handleGet :: ResolvedConfig -> AliasGetOpts -> IO ()
 handleGet config AliasGetOpts{key} = do
@@ -76,6 +273,24 @@ handleRemove config AliasRemoveOpts{key} = do
         else do
             hPutStrLn stderr $
                 "Alias '" <> Text.unpack key <> "' not found in workspace '" <> Text.unpack ws <> "'."
+            exitFailure
+
+handleRename :: ResolvedConfig -> AliasRenameOpts -> IO ()
+handleRename config AliasRenameOpts{oldKey, newKey} = do
+    let ws = workspaceName config
+        ResolvedConfig{dataDir = dir} = config
+    result <- withAliasDb dir $ \conn -> renameAlias conn ws oldKey newKey
+    case result of
+        RenameOk ->
+            Text.putStrLn $
+                "Alias " <> bold ("'" <> oldKey <> "'") <> " renamed to " <> bold ("'" <> newKey <> "'") <> "."
+        RenameOldNotFound -> do
+            hPutStrLn stderr $
+                "Alias '" <> Text.unpack oldKey <> "' not found in workspace '" <> Text.unpack ws <> "'."
+            exitFailure
+        RenameNewExists -> do
+            hPutStrLn stderr $
+                "Alias '" <> Text.unpack newKey <> "' already exists in workspace '" <> Text.unpack ws <> "'."
             exitFailure
 
 printAlias :: Alias -> IO ()
