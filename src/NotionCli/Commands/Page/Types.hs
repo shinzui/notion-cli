@@ -23,6 +23,8 @@ data PageCreateOpts = PageCreateOpts
     { parentRef :: !ParentRef
     , title :: !Text
     , markdownFile :: !(Maybe FilePath)
+    , aliasKey :: !(Maybe Text)
+    , autoAlias :: !Bool
     }
     deriving stock (Show, Generic)
 

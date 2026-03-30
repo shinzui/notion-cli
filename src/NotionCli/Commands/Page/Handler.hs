@@ -3,6 +3,7 @@ module NotionCli.Commands.Page.Handler (
 ) where
 
 import Control.Lens ((&), (.~))
+import Data.Foldable (for_)
 import Data.Generics.Labels ()
 import Data.Map.Strict qualified as Map
 import Data.Text.IO qualified as Text
@@ -13,7 +14,9 @@ import Notion.V1.Pages (PageObject (..), mkCreatePage)
 import Notion.V1.Pages qualified as Pages
 import Notion.V1.PropertyValue (titleValue)
 import Notion.V1.RichText (RichText (..), RichTextContent (..), TextContent (..), defaultAnnotations)
+import NotionCli.Alias (setAlias, withAliasDb)
 import NotionCli.Alias.Resolve (resolveIdOrAlias)
+import NotionCli.Alias.Slug (toSlug)
 import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Commands.Page.Print (printPage, printPageJson)
 import NotionCli.Commands.Page.Types (OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageGetOpts (..), ParentRef (..))
@@ -21,6 +24,7 @@ import NotionCli.Config.Types (ResolvedConfig (..))
 import NotionCli.Fzf (FzfConfig)
 import NotionCli.Fzf.AliasSelector (resolveWithFzf)
 import NotionCli.Pagination (fetchAll)
+import NotionCli.Pretty (bold)
 
 handlePageCommand :: FzfConfig -> ResolvedConfig -> Methods -> PageCommand -> IO ()
 handlePageCommand fzfConfig config methods = \case
@@ -40,7 +44,7 @@ handlePageCommand fzfConfig config methods = \case
                 page <- retrievePage methods uuid
                 blocks <- fetchAll (\cursor -> listBlockChildren methods uuid Nothing cursor)
                 printPage page blocks
-    PageCreate PageCreateOpts{parentRef, title, markdownFile} -> do
+    PageCreate PageCreateOpts{parentRef, title, markdownFile, aliasKey, autoAlias} -> do
         let ResolvedConfig{dataDir = dir} = config
         parent <- case parentRef of
             DatabaseRef idOrAlias -> do
@@ -70,3 +74,11 @@ handlePageCommand fzfConfig config methods = \case
         Text.putStrLn $ "Created page: " <> url
         let UUID pageIdText = pageId
         Text.putStrLn $ "Page ID: " <> pageIdText
+        let mAliasKey = case (aliasKey, autoAlias) of
+                (Just k, _) -> Just k
+                (Nothing, True) -> Just (toSlug title)
+                (Nothing, False) -> Nothing
+        for_ mAliasKey $ \k -> do
+            withAliasDb dir $ \conn ->
+                setAlias conn (workspaceName config) k PageResource pageIdText Nothing
+            Text.putStrLn $ "Alias " <> bold ("'" <> k <> "'") <> " created."

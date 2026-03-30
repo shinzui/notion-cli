@@ -31,6 +31,8 @@ pageCreateParser =
         <$> parentRefParser
         <*> (Text.pack <$> strOption (long "title" <> metavar "TITLE" <> help "The title for the new page"))
         <*> optional (strOption (long "markdown" <> metavar "FILE" <> help "Path to a markdown file for the page body"))
+        <*> optional (Text.pack <$> strOption (long "alias" <> metavar "KEY" <> help "Create an alias for the new page with this key"))
+        <*> switch (long "auto-alias" <> help "Automatically create an alias derived from the page title")
 
 parentRefParser :: Parser ParentRef
 parentRefParser =
