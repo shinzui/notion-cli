@@ -44,6 +44,10 @@ library
     NotionCli.Commands.Comment.Parser
     NotionCli.Commands.Comment.Print
     NotionCli.Commands.Comment.Types
+    NotionCli.Commands.Completions
+    NotionCli.Commands.Completions.Handler
+    NotionCli.Commands.Completions.Parser
+    NotionCli.Commands.Completions.Types
     NotionCli.Commands.Config
     NotionCli.Commands.Config.Handler
     NotionCli.Commands.Config.Parser

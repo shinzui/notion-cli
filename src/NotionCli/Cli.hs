@@ -7,6 +7,7 @@ import Notion.V1 (Methods)
 import NotionCli.CommandAlias (expandAlias)
 import NotionCli.Commands.Alias (AliasCommand, aliasCommandParser, handleAliasCommand)
 import NotionCli.Commands.Comment (CommentCommand, commentCommandParser, handleCommentCommand)
+import NotionCli.Commands.Completions (CompletionsCommand, completionsCommandParser, handleCompletionsCommand)
 import NotionCli.Commands.Config (ConfigCommand, configCommandParser, handleConfigCommand)
 import NotionCli.Commands.Help (HelpCommand, handleHelpCommand, helpCommandParser)
 import NotionCli.Commands.Page (PageCommand, handlePageCommand, pageCommandParser)
@@ -25,6 +26,7 @@ data GlobalOpts = GlobalOpts
 data Command
     = Page !PageCommand
     | Comment !CommentCommand
+    | Completions !CompletionsCommand
     | Config !ConfigCommand
     | Help !HelpCommand
     | Alias !AliasCommand
@@ -55,6 +57,7 @@ commandsParser =
         ( command "page" (info (Page <$> pageCommandParser <**> helper) (progDesc "Manage Notion pages"))
             <> command "comment" (info (Comment <$> commentCommandParser <**> helper) (progDesc "Manage Notion comments"))
             <> command "alias" (info (Alias <$> aliasCommandParser <**> helper) (progDesc "Manage aliases for Notion resource IDs"))
+            <> command "completions" (info (Completions <$> completionsCommandParser <**> helper) (progDesc "Generate shell completion scripts"))
             <> command "config" (info (Config <$> configCommandParser <**> helper) (progDesc "Manage configuration"))
             <> command "help" (info (Help <$> helpCommandParser <**> helper) (progDesc "Show help for commands and topics"))
         )
@@ -81,6 +84,7 @@ runCli = do
             execParserPure (prefs showHelpOnEmpty) opts expandedArgs
     let mWorkspace = workspace globalOpts
     case cmd of
+        Completions completionsCmd -> handleCompletionsCommand completionsCmd
         Config configCmd -> handleConfigCommand mWorkspace configCmd
         Help helpCmd -> handleHelpCommand helpCmd
         Alias aliasCmd -> do
@@ -102,6 +106,7 @@ handleCommand :: ResolvedConfig -> Methods -> Command -> IO ()
 handleCommand config methods = \case
     Page pageCmd -> handlePageCommand config methods pageCmd
     Comment commentCmd -> handleCommentCommand config methods commentCmd
+    Completions _ -> error "unreachable: completions commands handled before client creation"
     Config _ -> error "unreachable: config commands handled before client creation"
     Help _ -> error "unreachable: help commands handled before client creation"
     Alias _ -> error "unreachable: alias commands handled before client creation"
