@@ -17,13 +17,13 @@ databaseCommandParser =
 databaseGetParser :: Parser DatabaseGetOpts
 databaseGetParser =
     DatabaseGetOpts
-        <$> optional (Text.pack <$> strArgument (metavar "DATABASE_ID_OR_ALIAS" <> help "The Notion database ID or alias (uses FZF if not provided)"))
+        <$> optional (Text.pack <$> strArgument (metavar "DATABASE_ID_OR_ALIAS" <> help "A Notion database ID, alias, or share URL (uses FZF if not provided)"))
         <*> outputFormatParser
 
 databaseListDSParser :: Parser DatabaseListDSOpts
 databaseListDSParser =
     DatabaseListDSOpts
-        <$> optional (Text.pack <$> strArgument (metavar "DATABASE_ID_OR_ALIAS" <> help "The Notion database ID or alias (uses FZF if not provided)"))
+        <$> optional (Text.pack <$> strArgument (metavar "DATABASE_ID_OR_ALIAS" <> help "A Notion database ID, alias, or share URL (uses FZF if not provided)"))
 
 outputFormatParser :: Parser OutputFormat
 outputFormatParser =

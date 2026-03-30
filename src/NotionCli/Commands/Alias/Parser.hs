@@ -33,9 +33,9 @@ resourceSourceParser =
 
 resourceRefParser :: Parser ResourceRef
 resourceRefParser =
-    (PageRef . Text.pack <$> strOption (long "page" <> metavar "PAGE_ID" <> help "The Notion page ID to alias"))
-        <|> (DbRef . Text.pack <$> strOption (long "database" <> metavar "DATABASE_ID" <> help "The Notion database ID to alias"))
-        <|> (DsRef . Text.pack <$> strOption (long "data-source" <> metavar "DATA_SOURCE_ID" <> help "The Notion data source ID to alias"))
+    (PageRef . Text.pack <$> strOption (long "page" <> metavar "PAGE_ID" <> help "A Notion page ID or share URL to alias"))
+        <|> (DbRef . Text.pack <$> strOption (long "database" <> metavar "DATABASE_ID" <> help "A Notion database ID or share URL to alias"))
+        <|> (DsRef . Text.pack <$> strOption (long "data-source" <> metavar "DATA_SOURCE_ID" <> help "A Notion data source ID or share URL to alias"))
 
 searchSourceParser :: Parser ResourceSource
 searchSourceParser =

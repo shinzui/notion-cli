@@ -16,7 +16,7 @@ pageCommandParser =
 pageGetParser :: Parser PageGetOpts
 pageGetParser =
     PageGetOpts
-        <$> optional (Text.pack <$> strArgument (metavar "PAGE_ID_OR_ALIAS" <> help "The Notion page ID or alias (uses FZF if not provided)"))
+        <$> optional (Text.pack <$> strArgument (metavar "PAGE_ID_OR_ALIAS" <> help "A Notion page ID, alias, or share URL (uses FZF if not provided)"))
         <*> outputFormatParser
 
 outputFormatParser :: Parser OutputFormat
@@ -36,6 +36,6 @@ pageCreateParser =
 
 parentRefParser :: Parser ParentRef
 parentRefParser =
-    (DatabaseRef . Text.pack <$> strOption (long "database" <> metavar "DATABASE_ID_OR_ALIAS" <> help "The target Notion database ID or alias"))
-        <|> (DataSourceRef . Text.pack <$> strOption (long "data-source" <> metavar "DATA_SOURCE_ID_OR_ALIAS" <> help "The target Notion data source ID or alias"))
-        <|> (PageRef . Text.pack <$> strOption (long "page" <> metavar "PAGE_ID_OR_ALIAS" <> help "The target Notion page ID or alias (creates a child page)"))
+    (DatabaseRef . Text.pack <$> strOption (long "database" <> metavar "DATABASE_ID_OR_ALIAS" <> help "The target Notion database ID, alias, or share URL"))
+        <|> (DataSourceRef . Text.pack <$> strOption (long "data-source" <> metavar "DATA_SOURCE_ID_OR_ALIAS" <> help "The target Notion data source ID, alias, or share URL"))
+        <|> (PageRef . Text.pack <$> strOption (long "page" <> metavar "PAGE_ID_OR_ALIAS" <> help "The target Notion page ID, alias, or share URL (creates a child page)"))

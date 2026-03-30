@@ -85,6 +85,7 @@ library
     NotionCli.Prelude
     NotionCli.Pretty
     NotionCli.RichText
+    NotionCli.Url
     NotionCli.Version
 
   build-depends:
@@ -107,6 +108,26 @@ library
     text >=2.0 && <2.2,
     time >=1.12 && <1.15,
     vector >=0.13 && <0.14,
+
+test-suite notion-cli-test
+  import: common
+  type: exitcode-stdio-1.0
+  main-is: Spec.hs
+  hs-source-dirs:
+    test
+    src
+
+  other-modules:
+    NotionCli.Prelude
+    NotionCli.Url
+    NotionCli.UrlTest
+
+  build-depends:
+    aeson >=2.2 && <2.3,
+    base >=4.18 && <5,
+    tasty >=1.5 && <1.6,
+    tasty-hunit >=0.10 && <0.11,
+    text >=2.0 && <2.2,
 
 executable notion-cli
   import: common

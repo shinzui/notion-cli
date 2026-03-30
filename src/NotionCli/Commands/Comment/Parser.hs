@@ -14,5 +14,5 @@ commentCommandParser =
 commentListParser :: Parser CommentListOpts
 commentListParser =
     CommentListOpts
-        <$> optional (Text.pack <$> strArgument (metavar "PAGE_ID_OR_ALIAS" <> help "The Notion page ID or alias (uses FZF if not provided)"))
+        <$> optional (Text.pack <$> strArgument (metavar "PAGE_ID_OR_ALIAS" <> help "A Notion page ID, alias, or share URL (uses FZF if not provided)"))
         <*> switch (long "json" <> help "Output raw JSON instead of formatted text")

@@ -20,13 +20,13 @@ dataSourceCommandParser =
 dsGetParser :: Parser DSGetOpts
 dsGetParser =
     DSGetOpts
-        <$> optional (Text.pack <$> strArgument (metavar "DATA_SOURCE_ID_OR_ALIAS" <> help "The Notion data source ID or alias (uses FZF if not provided)"))
+        <$> optional (Text.pack <$> strArgument (metavar "DATA_SOURCE_ID_OR_ALIAS" <> help "A Notion data source ID, alias, or share URL (uses FZF if not provided)"))
         <*> outputFormatParser
 
 dsQueryParser :: Parser DSQueryOpts
 dsQueryParser =
     DSQueryOpts
-        <$> optional (Text.pack <$> strArgument (metavar "DATA_SOURCE_ID_OR_ALIAS" <> help "The Notion data source ID or alias (uses FZF if not provided)"))
+        <$> optional (Text.pack <$> strArgument (metavar "DATA_SOURCE_ID_OR_ALIAS" <> help "A Notion data source ID, alias, or share URL (uses FZF if not provided)"))
         <*> outputFormatParser
         <*> optional (Text.pack <$> strOption (long "filter-status" <> metavar "VALUE" <> help "Filter by Status property value"))
         <*> filterSelectParser
@@ -44,7 +44,7 @@ filterSelectParser =
 dsViewsParser :: Parser DSViewsOpts
 dsViewsParser =
     DSViewsOpts
-        <$> optional (Text.pack <$> strArgument (metavar "DATA_SOURCE_ID_OR_ALIAS" <> help "The Notion data source ID or alias (uses FZF if not provided)"))
+        <$> optional (Text.pack <$> strArgument (metavar "DATA_SOURCE_ID_OR_ALIAS" <> help "A Notion data source ID, alias, or share URL (uses FZF if not provided)"))
         <*> switch (long "json" <> help "Output raw JSON")
 
 dsSearchParser :: Parser DSSearchOpts
