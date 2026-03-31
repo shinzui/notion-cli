@@ -20,7 +20,7 @@ import Notion.V1.Blocks (BlockObject (..))
 import Notion.V1.Common (ExternalFile (..), File (..), Icon (..), UUID (..))
 import Notion.V1.Pages (PageObject (..))
 import Notion.V1.Properties (PropertySchema (..), SelectOption (..))
-import Notion.V1.PropertyValue (FormulaResult (..), PropertyValue (..), RollupResult (..), SelectOptionValue (..), UniqueIdResult (..), VerificationResult (..))
+import Notion.V1.PropertyValue (FileValue (..), FormulaResult (..), PropertyValue (..), RollupResult (..), SelectOptionValue (..), UniqueIdResult (..), VerificationResult (..))
 import Notion.V1.RichText (Date (..), RichText (..))
 import Notion.V1.Users (UserReference (..))
 import NotionCli.Pretty (bold, dim, sectionHeader)
@@ -72,6 +72,9 @@ printPageProps props mSchema = do
 printPropEntry :: Maybe (Map.Map Text PropertySchema) -> (Text, PropertyValue) -> IO ()
 printPropEntry mSchema (propName, pv) = do
     Text.putStrLn $ "  " <> bold propName <> "  " <> dim (propValueTypeName pv) <> "  " <> formatPropertyValue pv
+    case pv of
+        FilesValue _ files | not (Vector.null files) -> printFileValues files
+        _ -> pure ()
     case mSchema of
         Just schemaMap -> case Map.lookup propName schemaMap of
             Just (SelectSchema{selectOptions})
@@ -82,6 +85,13 @@ printPropEntry mSchema (propName, pv) = do
                     Text.putStrLn $ "    " <> dim ("options: " <> Text.intercalate ", " (Vector.toList (fmap (\SelectOption{name = n} -> n) statusOptions)))
             _ -> pure ()
         Nothing -> pure ()
+
+printFileValues :: Vector FileValue -> IO ()
+printFileValues = Vector.mapM_ $ \fv -> case fv of
+    InternalFileValue{name, file = File{url}} ->
+        Text.putStrLn $ "    " <> name <> "  " <> dim "[internal]" <> "  " <> url
+    ExternalFileValue{name, external = ExternalFile{url}} ->
+        Text.putStrLn $ "    " <> name <> "  " <> dim "[external]" <> "  " <> url
 
 propValueTypeName :: PropertyValue -> Text
 propValueTypeName = \case
@@ -126,7 +136,9 @@ formatPropertyValue = \case
         s <> maybe "" (\e -> " -> " <> e) mEnd
     DateValue _ Nothing -> dim "(empty)"
     PeopleValue _ refs -> Text.pack (show (Vector.length refs)) <> " people"
-    FilesValue _ files -> Text.pack (show (Vector.length files)) <> " files"
+    FilesValue _ files
+        | Vector.null files -> dim "(empty)"
+        | otherwise -> Text.pack (show (Vector.length files)) <> " files"
     CheckboxValue _ b -> if b then "true" else "false"
     UrlValue _ (Just u) -> u
     UrlValue _ Nothing -> dim "(empty)"
