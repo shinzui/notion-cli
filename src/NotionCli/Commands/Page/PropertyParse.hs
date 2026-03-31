@@ -13,6 +13,7 @@ import Notion.V1.PropertyValue (
     checkboxValue,
     dateValue,
     emailValue,
+    filesValue,
     multiSelectValue,
     numberValue,
     peopleValue,
@@ -79,7 +80,14 @@ parsePropertyValue schema rawValue = case schema of
         let ids = map (UUID . Text.strip) (Text.splitOn "," rawValue)
          in Right $ peopleValue ids
     FilesSchema{} ->
-        Left "Property type 'files' cannot be set from the CLI"
+        if Text.null rawValue
+            then Right $ filesValue []
+            else
+                let urls = map Text.strip (Text.splitOn "," rawValue)
+                    invalid = filter (\u -> not (Text.isPrefixOf "http://" u || Text.isPrefixOf "https://" u)) urls
+                 in if null invalid
+                        then Right $ filesValue urls
+                        else Left $ "Invalid URL(s): " <> Text.intercalate ", " invalid <> ". File URLs must start with http:// or https://"
     FormulaSchema{} ->
         Left "Property type 'formula' is read-only"
     RollupSchema{} ->
