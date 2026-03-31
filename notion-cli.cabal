@@ -65,6 +65,7 @@ library
     NotionCli.Commands.DataSource.Handler
     NotionCli.Commands.DataSource.Parser
     NotionCli.Commands.DataSource.Print
+    NotionCli.Commands.DataSource.SchemaParse
     NotionCli.Commands.DataSource.Types
     NotionCli.Commands.Database
     NotionCli.Commands.Database.Handler

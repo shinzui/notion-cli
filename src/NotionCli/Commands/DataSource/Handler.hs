@@ -3,6 +3,7 @@ module NotionCli.Commands.DataSource.Handler (
 ) where
 
 import Data.Map.Strict qualified as Map
+import Data.Text qualified as Text
 import Data.Text.IO qualified as TextIO
 import Notion.V1 (Methods (..))
 import Notion.V1.Common (UUID (..))
@@ -15,8 +16,9 @@ import Notion.V1.Pagination (paginateAll)
 import Notion.V1.Search (SearchRequest (..), dataSourceFilter, parseSearchResults, _SearchRequest)
 import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Commands.DataSource.Filter (buildFilters)
-import NotionCli.Commands.DataSource.Print (printDataSource, printDataSourceJson, printQueryResults, printQueryResultsJson, printSearchResults, printSearchResultsJson, printViews, printViewsJson)
-import NotionCli.Commands.DataSource.Types (DSGetOpts (..), DSQueryOpts (..), DSSearchOpts (..), DSViewsOpts (..), DataSourceCommand (..), FilterLogic (..), SortDir (..), SortSpec (..))
+import NotionCli.Commands.DataSource.Print (printDataSource, printDataSourceJson, printQueryResults, printQueryResultsJson, printSchemaUpdateResult, printSearchResults, printSearchResultsJson, printViews, printViewsJson)
+import NotionCli.Commands.DataSource.SchemaParse (buildPropertySchema, renameSchema)
+import NotionCli.Commands.DataSource.Types (DSAddPropOpts (..), DSGetOpts (..), DSQueryOpts (..), DSRemovePropOpts (..), DSRenamePropOpts (..), DSSearchOpts (..), DSViewsOpts (..), DataSourceCommand (..), FilterLogic (..), SortDir (..), SortSpec (..))
 import NotionCli.Commands.Page.Types (OutputFormat (..))
 import NotionCli.Config.Types (ResolvedConfig (..))
 import NotionCli.Fzf (FzfConfig)
@@ -105,6 +107,73 @@ handleDataSourceCommand fzfConfig config methods = \case
         if jsonOutput
             then printSearchResultsJson parsed
             else printSearchResults parsed
+    DSAddProp DSAddPropOpts{dataSourceId = mDataSourceId, propName, propType, options = mOptions, numberFormat = mNumFmt, formula = mFormula, relatedDs = mRelatedDs} -> do
+        let ResolvedConfig{dataDir = dir} = config
+        resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just DataSourceResource) mDataSourceId
+        case buildPropertySchema propType mOptions mNumFmt mFormula mRelatedDs of
+            Left err -> do
+                TextIO.hPutStrLn stderr ("Error: " <> err)
+                exitFailure
+            Right schema -> do
+                updatedDs <-
+                    updateDataSource
+                        methods
+                        (UUID resolvedId)
+                        DataSources.UpdateDataSource
+                            { title = Nothing
+                            , icon = Nothing
+                            , properties = Just (Map.singleton propName (Just schema))
+                            , inTrash = Nothing
+                            , parent = Nothing
+                            }
+                printSchemaUpdateResult "added" propName updatedDs
+    DSRemoveProp DSRemovePropOpts{dataSourceId = mDataSourceId, propName} -> do
+        let ResolvedConfig{dataDir = dir} = config
+        resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just DataSourceResource) mDataSourceId
+        ds <- retrieveDataSource methods (UUID resolvedId)
+        let DataSourceObject{properties = schemaMap} = ds
+        case Map.lookup propName schemaMap of
+            Nothing -> do
+                let available = Map.keys schemaMap
+                TextIO.hPutStrLn stderr $ "Error: Property '" <> propName <> "' not found. Available properties: " <> Text.intercalate ", " available
+                exitFailure
+            Just _ -> do
+                updatedDs <-
+                    updateDataSource
+                        methods
+                        (UUID resolvedId)
+                        DataSources.UpdateDataSource
+                            { title = Nothing
+                            , icon = Nothing
+                            , properties = Just (Map.singleton propName Nothing)
+                            , inTrash = Nothing
+                            , parent = Nothing
+                            }
+                printSchemaUpdateResult "removed" propName updatedDs
+    DSRenameProp DSRenamePropOpts{dataSourceId = mDataSourceId, propName, newName} -> do
+        let ResolvedConfig{dataDir = dir} = config
+        resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just DataSourceResource) mDataSourceId
+        ds <- retrieveDataSource methods (UUID resolvedId)
+        let DataSourceObject{properties = schemaMap} = ds
+        case Map.lookup propName schemaMap of
+            Nothing -> do
+                let available = Map.keys schemaMap
+                TextIO.hPutStrLn stderr $ "Error: Property '" <> propName <> "' not found. Available properties: " <> Text.intercalate ", " available
+                exitFailure
+            Just existingSchema -> do
+                let updatedSchema = renameSchema newName existingSchema
+                updatedDs <-
+                    updateDataSource
+                        methods
+                        (UUID resolvedId)
+                        DataSources.UpdateDataSource
+                            { title = Nothing
+                            , icon = Nothing
+                            , properties = Just (Map.singleton propName (Just updatedSchema))
+                            , inTrash = Nothing
+                            , parent = Nothing
+                            }
+                printSchemaUpdateResult "renamed" newName updatedDs
 
 convertSort :: SortSpec -> Sort
 convertSort SortSpec{sortProperty, sortDirection} =

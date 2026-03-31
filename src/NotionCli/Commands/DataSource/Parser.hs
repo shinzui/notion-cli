@@ -4,7 +4,7 @@ module NotionCli.Commands.DataSource.Parser (
 
 import Data.Map.Strict qualified as Map
 import Data.Text qualified as Text
-import NotionCli.Commands.DataSource.Types (DSGetOpts (..), DSQueryOpts (..), DSSearchOpts (..), DSViewsOpts (..), DataSourceCommand (..), FilterExpr (..), FilterLogic (..), FilterOp (..), SortDir (..), SortSpec (..))
+import NotionCli.Commands.DataSource.Types (DSAddPropOpts (..), DSGetOpts (..), DSQueryOpts (..), DSRemovePropOpts (..), DSRenamePropOpts (..), DSSearchOpts (..), DSViewsOpts (..), DataSourceCommand (..), FilterExpr (..), FilterLogic (..), FilterOp (..), SortDir (..), SortSpec (..))
 import NotionCli.Commands.Page.Types (OutputFormat (..))
 import Options.Applicative
 import Options.Applicative qualified as Opt
@@ -16,6 +16,9 @@ dataSourceCommandParser =
             <> command "query" (info (DSQuery <$> dsQueryParser <**> helper) (progDesc "Query pages in a data source"))
             <> command "views" (info (DSViews <$> dsViewsParser <**> helper) (progDesc "List views on a data source"))
             <> command "search" (info (DSSearch <$> dsSearchParser <**> helper) (progDesc "Search for data sources by name"))
+            <> command "add-prop" (info (DSAddProp <$> dsAddPropParser <**> helper) (progDesc "Add a new property to the schema"))
+            <> command "remove-prop" (info (DSRemoveProp <$> dsRemovePropParser <**> helper) (progDesc "Remove a property from the schema"))
+            <> command "rename-prop" (info (DSRenameProp <$> dsRenamePropParser <**> helper) (progDesc "Rename a property in the schema"))
         )
 
 dsGetParser :: Parser DSGetOpts
@@ -135,6 +138,30 @@ dsSearchParser =
     DSSearchOpts
         <$> (Text.pack <$> strArgument (metavar "QUERY" <> help "Search query text"))
         <*> switch (long "json" <> help "Output raw JSON")
+
+dsAddPropParser :: Parser DSAddPropOpts
+dsAddPropParser =
+    DSAddPropOpts
+        <$> optional (Text.pack <$> strArgument (metavar "DATA_SOURCE_ID_OR_ALIAS" <> help "A Notion data source ID, alias, or share URL (uses FZF if not provided)"))
+        <*> (Text.pack <$> strOption (long "name" <> metavar "NAME" <> help "Name of the new property"))
+        <*> (Text.pack <$> strOption (long "type" <> metavar "TYPE" <> help "Property type (e.g. rich_text, number, select, checkbox, date, url, email, phone_number, people, files, formula, relation, status)"))
+        <*> optional (Text.pack <$> strOption (long "options" <> metavar "OPT1,OPT2,..." <> help "Comma-separated options for select, multi_select, or status types"))
+        <*> optional (Text.pack <$> strOption (long "number-format" <> metavar "FORMAT" <> help "Number format (e.g. number, percent, dollar, euro)"))
+        <*> optional (Text.pack <$> strOption (long "formula" <> metavar "EXPRESSION" <> help "Formula expression"))
+        <*> optional (Text.pack <$> strOption (long "related-ds" <> metavar "DS_ID" <> help "Related data source ID for relation type"))
+
+dsRemovePropParser :: Parser DSRemovePropOpts
+dsRemovePropParser =
+    DSRemovePropOpts
+        <$> optional (Text.pack <$> strArgument (metavar "DATA_SOURCE_ID_OR_ALIAS" <> help "A Notion data source ID, alias, or share URL (uses FZF if not provided)"))
+        <*> (Text.pack <$> strOption (long "name" <> metavar "NAME" <> help "Name of the property to remove"))
+
+dsRenamePropParser :: Parser DSRenamePropOpts
+dsRenamePropParser =
+    DSRenamePropOpts
+        <$> optional (Text.pack <$> strArgument (metavar "DATA_SOURCE_ID_OR_ALIAS" <> help "A Notion data source ID, alias, or share URL (uses FZF if not provided)"))
+        <*> (Text.pack <$> strOption (long "name" <> metavar "NAME" <> help "Current name of the property"))
+        <*> (Text.pack <$> strOption (long "to" <> metavar "NEW_NAME" <> help "New name for the property"))
 
 outputFormatParser :: Parser OutputFormat
 outputFormatParser =

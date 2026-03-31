@@ -7,6 +7,7 @@ module NotionCli.Commands.DataSource.Print (
     printViewsJson,
     printSearchResults,
     printSearchResultsJson,
+    printSchemaUpdateResult,
 ) where
 
 import Data.Aeson ((.=))
@@ -213,3 +214,14 @@ extractRichTextTitle rts
 
 extractRichTextPlain :: Vector RichText -> Text
 extractRichTextPlain = Text.concat . Vector.toList . fmap plainText
+
+-- Schema update result
+
+printSchemaUpdateResult :: Text -> Text -> DataSourceObject -> IO ()
+printSchemaUpdateResult action propName DataSourceObject{title = dsTitle, properties = dsProps} = do
+    Text.putStrLn $ "\ESC[32m✓\ESC[0m Property " <> bold ("\"" <> propName <> "\"") <> " " <> action <> " in " <> bold (extractRichTextTitle dsTitle)
+    Text.putStrLn ""
+    sectionHeader "Properties"
+    if Map.null dsProps
+        then Text.putStrLn $ dim "  (none)"
+        else mapM_ printSchemaEntry (Map.toList dsProps)

@@ -4,6 +4,9 @@ module NotionCli.Commands.DataSource.Types (
     DSQueryOpts (..),
     DSViewsOpts (..),
     DSSearchOpts (..),
+    DSAddPropOpts (..),
+    DSRemovePropOpts (..),
+    DSRenamePropOpts (..),
     SortSpec (..),
     SortDir (..),
     FilterExpr (..),
@@ -20,6 +23,9 @@ data DataSourceCommand
     | DSQuery !DSQueryOpts
     | DSViews !DSViewsOpts
     | DSSearch !DSSearchOpts
+    | DSAddProp !DSAddPropOpts
+    | DSRemoveProp !DSRemovePropOpts
+    | DSRenameProp !DSRenamePropOpts
     deriving stock (Show)
 
 data DSGetOpts = DSGetOpts
@@ -48,6 +54,30 @@ data DSViewsOpts = DSViewsOpts
 data DSSearchOpts = DSSearchOpts
     { queryText :: !Text
     , jsonOutput :: !Bool
+    }
+    deriving stock (Show, Generic)
+
+data DSAddPropOpts = DSAddPropOpts
+    { dataSourceId :: !(Maybe Text)
+    , propName :: !Text
+    , propType :: !Text
+    , options :: !(Maybe Text)
+    , numberFormat :: !(Maybe Text)
+    , formula :: !(Maybe Text)
+    , relatedDs :: !(Maybe Text)
+    }
+    deriving stock (Show, Generic)
+
+data DSRemovePropOpts = DSRemovePropOpts
+    { dataSourceId :: !(Maybe Text)
+    , propName :: !Text
+    }
+    deriving stock (Show, Generic)
+
+data DSRenamePropOpts = DSRenamePropOpts
+    { dataSourceId :: !(Maybe Text)
+    , propName :: !Text
+    , newName :: !Text
     }
     deriving stock (Show, Generic)
 
