@@ -1,13 +1,14 @@
 module NotionCli.RichText (
     extractPlainText,
     extractTitle,
+    mkPlainRichText,
 ) where
 
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Vector (Vector)
 import Data.Vector qualified as Vector
-import Notion.V1.RichText (RichText (..))
+import Notion.V1.RichText (RichText (..), RichTextContent (..), TextContent (..), defaultAnnotations)
 
 -- | Extract plain text from a vector of RichText segments.
 extractPlainText :: Vector RichText -> Text
@@ -20,3 +21,13 @@ extractTitle rts
     | otherwise =
         let t = extractPlainText rts
          in if Text.null t then "(untitled)" else t
+
+mkPlainRichText :: Text -> RichText
+mkPlainRichText t =
+    RichText
+        { plainText = t
+        , href = Nothing
+        , annotations = defaultAnnotations
+        , type_ = "text"
+        , content = TextContentWrapper TextContent{content = t, link = Nothing}
+        }

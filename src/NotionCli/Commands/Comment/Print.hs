@@ -1,6 +1,8 @@
 module NotionCli.Commands.Comment.Print (
     printComments,
     printCommentsJson,
+    printCreatedComment,
+    printCreatedCommentJson,
 ) where
 
 import Data.Aeson (Value (..))
@@ -55,6 +57,15 @@ commentToJson CommentObject{id = commentId, createdTime, createdBy, richText, di
 
 extractCommentText :: Vector RichText -> Text
 extractCommentText = Text.concat . Vector.toList . Vector.map (\RichText{plainText} -> plainText)
+
+printCreatedComment :: CommentObject -> IO ()
+printCreatedComment CommentObject{id = UUID commentId, richText} = do
+    let body = extractCommentText richText
+    Text.putStrLn $ "Created comment " <> commentId <> ": " <> body
+
+printCreatedCommentJson :: CommentObject -> IO ()
+printCreatedCommentJson comment =
+    LBS.putStrLn $ Aeson.Pretty.encodePretty $ commentToJson comment
 
 formatTimestamp :: POSIXTime -> Text
 formatTimestamp t = Text.pack $ formatTime defaultTimeLocale "%Y-%m-%d %H:%M" (posixSecondsToUTCTime t)
