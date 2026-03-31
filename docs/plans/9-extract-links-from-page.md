@@ -43,7 +43,8 @@ type or "property"), and `text` (the anchor text, if any).
 - [x] Export `extractTitle` from `Print.hs` for use by handler (2026-03-30)
 - [x] Build with `cabal build` (2026-03-30)
 - [x] Verify help output for `page links` and `page --help` (2026-03-30)
-- [ ] Manually test against a real Notion page with various link types
+- [x] Manually test against a real Notion page with various link types (2026-03-30)
+- [x] Verify `page get` still works after Print.hs typed block changes (2026-03-30)
 
 
 ## Surprises & Discoveries
@@ -98,7 +99,21 @@ type or "property"), and `text` (the anchor text, if any).
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+**Build and help output verified.** `cabal build` succeeds cleanly, and `page links`
+appears in `page --help` alongside `get` and `create`. The `--help` for `page links`
+shows the expected usage with optional `PAGE_ID_OR_ALIAS` and `--json` flag.
+
+**Print.hs upgraded as a side effect.** The `notion-client` 0.6.0.0 upgrade broke
+`Print.hs` which was using `Value`-based JSON traversal. It was rewritten to use typed
+`BlockContent` pattern matching, which is cleaner and safer. This was unanticipated
+scope but necessary for compilation.
+
+**Manual testing passed.** Created a test page (ID `33499d8a-8dd8-8129-8b49-ffa0aab1b750`)
+with links in paragraphs, headings, bulleted/numbered lists, quotes, and a duplicate
+link. Human output correctly extracted 7 unique URLs with source labels. JSON output
+included all 8 occurrences with anchor text. Deduplication in human mode works (the
+duplicate `github.com` link appeared only once). `page get` continues to work correctly
+after the Print.hs typed block migration.
 
 
 ## Context and Orientation
