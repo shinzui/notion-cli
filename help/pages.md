@@ -82,6 +82,51 @@ PARENT REFERENCES
   create aliases from a known ID or by searching for a resource by
   name. See "notion-cli help aliases" for details.
 
+VIEWING PAGE PROPERTIES
+
+  notion-cli page props PAGE_ID_OR_ALIAS
+
+  Displays all properties on a page with their names, types, and
+  current values. For select and status properties, also shows the
+  valid options when the parent database schema is available:
+
+    notion-cli page props my-task
+
+  Use --json for raw JSON output of the properties:
+
+    notion-cli page props my-task --json
+
+SETTING PAGE PROPERTIES
+
+  notion-cli page set PAGE_ID_OR_ALIAS --prop NAME=VALUE
+
+  Updates one or more properties on a page. Use --prop for each
+  property to set. The value is parsed according to the property's
+  type in the parent database schema:
+
+    notion-cli page set my-task --prop 'Status=Done'
+    notion-cli page set my-task --prop 'Priority=High' --prop 'Status=In Progress'
+
+  Supported property types:
+
+    select / status    Value must match a valid option name
+    checkbox           true, false, yes, no, 1, 0
+    number             Any numeric value (integer or decimal)
+    date               ISO 8601 date (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS)
+    url / email        Any text value
+    phone_number       Any text value
+    title / rich_text  Any text value
+    multi_select       Comma-separated option names
+    relation / people  Comma-separated UUIDs
+
+  Read-only properties (formula, rollup, created_time, created_by,
+  last_edited_time, last_edited_by, unique_id, verification) cannot
+  be set and will produce an error message.
+
+  If an invalid property name is provided, the error message lists
+  all available properties. If an invalid value is provided for a
+  select or status property, the error lists valid options.
+
 WORKSPACE SELECTION
 
   All page commands use the resolved workspace configuration to

@@ -41,23 +41,24 @@ The `page set` command takes one or more `--prop NAME=VALUE` flags, parses each 
   - [x] Verify build compiles: `cabal build`
   - [ ] Verify `notion-cli page props <id>` displays properties
   - [ ] Verify `notion-cli page props <id> --json` outputs JSON
-- [ ] Milestone 2: Add `page set` subcommand
-  - [ ] Add `PageSet` constructor and `PageSetOpts` to `src/NotionCli/Commands/Page/Types.hs`
-  - [ ] Add `setParser` and wire into `pageCommandParser` in `src/NotionCli/Commands/Page/Parser.hs`
-  - [ ] Add property value parsing module `src/NotionCli/Commands/Page/PropertyParse.hs`
-  - [ ] Add handler logic for `PageSet` in `src/NotionCli/Commands/Page/Handler.hs`
-  - [ ] Register new module in `notion-cli.cabal`
-  - [ ] Verify build compiles: `cabal build`
+- [x] Milestone 2: Add `page set` subcommand (2026-03-30)
+  - [x] Add `PageSet` constructor and `PageSetOpts` to `src/NotionCli/Commands/Page/Types.hs`
+  - [x] Add `setParser` and wire into `pageCommandParser` in `src/NotionCli/Commands/Page/Parser.hs`
+  - [x] Add property value parsing module `src/NotionCli/Commands/Page/PropertyParse.hs`
+  - [x] Add handler logic for `PageSet` in `src/NotionCli/Commands/Page/Handler.hs`
+  - [x] Register new module in `notion-cli.cabal`
+  - [x] Verify build compiles: `cabal build`
   - [ ] Verify `notion-cli page set <id> --prop 'Status=Done'` works
   - [ ] Verify multi-property updates work
-- [ ] Milestone 3: Update help topic and final validation
-  - [ ] Update `help/pages.md` with documentation for `page props` and `page set`
+- [x] Milestone 3: Update help topic and final validation (2026-03-30)
+  - [x] Update `help/pages.md` with documentation for `page props` and `page set`
   - [ ] Run end-to-end validation against a live workspace
 
 
 ## Surprises & Discoveries
 
-(None yet.)
+- `DuplicateRecordFields` caused ambiguity for `properties` and `parent` field accessors in the Page Handler since `PageObject`, `DataSourceObject`, and `DatabaseObject` all share those field names. Resolved by using record pattern matching at binding sites (e.g., `PageObject{properties = pageProps, parent = pageParent}`), consistent with the approach documented in plan 5.
+- Needed to split `Data.Text.IO` into a separate qualified import (`TextIO`) from `Data.Text` (`Text`) in the Handler to use both `Text.intercalate` (pure text operations) and `TextIO.putStrLn` (IO operations) without import conflicts.
 
 
 ## Decision Log
