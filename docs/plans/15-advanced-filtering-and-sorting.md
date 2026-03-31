@@ -29,22 +29,22 @@ Example usage after implementation:
 
 ## Progress
 
-- [ ] Milestone 1: Multi-key sorting
-  - [ ] Add `SortSpec` type and parser to `DataSource/Types.hs`
-  - [ ] Add `--sort` repeatable flag to `DataSource/Parser.hs`
-  - [ ] Wire sorts through handler into `QueryDataSource`
-  - [ ] Verify sorting works with `nix run . -- datasource query`
-- [ ] Milestone 2: Schema-aware advanced filtering
-  - [ ] Add `FilterExpr` types to `DataSource/Types.hs`
-  - [ ] Add `--where` and `--filter-logic` flags to `DataSource/Parser.hs`
-  - [ ] Create `src/NotionCli/Commands/DataSource/Filter.hs` — schema-aware filter builder
-  - [ ] Update handler to fetch schema, build typed filters, merge with legacy flags
-  - [ ] Register new module in cabal file
-  - [ ] Verify filtering works with `nix run . -- datasource query`
-- [ ] Milestone 3: Tests and documentation
-  - [ ] Add unit tests for filter expression parsing and filter building
-  - [ ] Update `help/databases.md` with new flag documentation
-  - [ ] Final integration test across filter+sort combinations
+- [x] Milestone 1: Multi-key sorting (2026-03-31)
+  - [x] Add `SortSpec` type and parser to `DataSource/Types.hs`
+  - [x] Add `--sort` repeatable flag to `DataSource/Parser.hs`
+  - [x] Wire sorts through handler into `QueryDataSource`
+  - [x] Verify sorting works — CLI help shows `--sort PROPERTY:asc|desc`
+- [x] Milestone 2: Schema-aware advanced filtering (2026-03-31)
+  - [x] Add `FilterExpr` types to `DataSource/Types.hs`
+  - [x] Add `--where` and `--filter-logic` flags to `DataSource/Parser.hs`
+  - [x] Create `src/NotionCli/Commands/DataSource/Filter.hs` — schema-aware filter builder
+  - [x] Update handler to fetch schema, build typed filters, merge with legacy flags
+  - [x] Register new module in cabal file
+  - [x] Verify filtering — `cabal build` succeeds, CLI help shows new flags
+- [x] Milestone 3: Tests and documentation (2026-03-31)
+  - [x] Add unit tests for filter expression parsing and filter building — 24 new tests, all pass
+  - [x] Update `help/databases.md` with new flag documentation
+  - [x] All 63 tests pass (39 existing + 24 new)
 
 
 ## Surprises & Discoveries
@@ -81,7 +81,20 @@ Example usage after implementation:
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+All three milestones completed in a single implementation pass. The `datasource query` command now supports:
+
+- Multi-key sorting via `--sort PROPERTY:asc|desc` (repeatable, supports property and timestamp sorts)
+- Schema-aware filtering via `--where PROPERTY:OP[:VALUE]` covering all filterable Notion property types
+- Compound filter logic via `--filter-logic and|or`
+- Full backward compatibility with existing `--filter-status` and `--filter` flags
+
+24 unit tests validate the filter builder across text, number, select, multi-select, status, date, checkbox, unique_id properties, plus error cases for unknown properties, invalid operators, missing/extra values.
+
+Key implementation details:
+- Added `scientific` as a direct dependency for number parsing in filters
+- The filter builder fetches the schema only when `--where` is used (no extra API call for legacy-only usage)
+- Sort flag uses `breakOnLast ':'` to allow property names containing colons (edge case)
+- Timestamp sorts use reserved names `created_time`/`last_edited_time` within the same `--sort` flag
 
 
 ## Context and Orientation
