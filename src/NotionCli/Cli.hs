@@ -6,6 +6,7 @@ import Data.Text qualified as Text
 import Notion.V1 (Methods)
 import NotionCli.CommandAlias (expandAlias)
 import NotionCli.Commands.Alias (AliasCommand, aliasCommandParser, handleAliasCommand)
+import NotionCli.Commands.Block (BlockCommand, blockCommandParser, handleBlockCommand)
 import NotionCli.Commands.Comment (CommentCommand, commentCommandParser, handleCommentCommand)
 import NotionCli.Commands.Completions (CompletionsCommand, completionsCommandParser, handleCompletionsCommand)
 import NotionCli.Commands.Config (ConfigCommand, configCommandParser, handleConfigCommand)
@@ -30,6 +31,7 @@ data GlobalOpts = GlobalOpts
 
 data Command
     = Page !PageCommand
+    | Block !BlockCommand
     | Comment !CommentCommand
     | Database !DatabaseCommand
     | DataSource !DataSourceCommand
@@ -63,6 +65,7 @@ commandsParser :: Parser Command
 commandsParser =
     subparser
         ( command "page" (info (Page <$> pageCommandParser <**> helper) (progDesc "Manage Notion pages"))
+            <> command "block" (info (Block <$> blockCommandParser <**> helper) (progDesc "Manage Notion blocks"))
             <> command "comment" (info (Comment <$> commentCommandParser <**> helper) (progDesc "Manage Notion comments"))
             <> command "database" (info (Database <$> databaseCommandParser <**> helper) (progDesc "Manage Notion databases"))
             <> command "datasource" (info (DataSource <$> dataSourceCommandParser <**> helper) (progDesc "Manage Notion data sources"))
@@ -123,6 +126,7 @@ loadUserConfigForAliases = do
 handleCommand :: FzfConfig -> ResolvedConfig -> Methods -> Command -> IO ()
 handleCommand fzfConfig config methods = \case
     Page pageCmd -> handlePageCommand fzfConfig config methods pageCmd
+    Block blockCmd -> handleBlockCommand fzfConfig config methods blockCmd
     Comment commentCmd -> handleCommentCommand fzfConfig config methods commentCmd
     Database dbCmd -> handleDatabaseCommand fzfConfig config methods dbCmd
     DataSource dsCmd -> handleDataSourceCommand fzfConfig config methods dsCmd

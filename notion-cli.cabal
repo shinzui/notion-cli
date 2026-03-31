@@ -42,6 +42,11 @@ library
     NotionCli.Commands.Alias.Handler
     NotionCli.Commands.Alias.Parser
     NotionCli.Commands.Alias.Types
+    NotionCli.Commands.Block
+    NotionCli.Commands.Block.Handler
+    NotionCli.Commands.Block.Parser
+    NotionCli.Commands.Block.Print
+    NotionCli.Commands.Block.Types
     NotionCli.Commands.Comment
     NotionCli.Commands.Comment.Handler
     NotionCli.Commands.Comment.Parser
