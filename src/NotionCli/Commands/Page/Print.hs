@@ -1,12 +1,11 @@
 module NotionCli.Commands.Page.Print (
     printPage,
     printPageJson,
+    extractTitle,
 ) where
 
-import Data.Aeson (Value (..))
 import Data.Aeson qualified as Aeson
 import Data.Aeson.Encode.Pretty qualified as Aeson.Pretty
-import Data.Aeson.KeyMap qualified as KeyMap
 import Data.ByteString.Lazy.Char8 qualified as LBS
 import Data.Map.Strict qualified as Map
 import Data.Text (Text)
@@ -14,7 +13,9 @@ import Data.Text qualified as Text
 import Data.Text.IO qualified as Text
 import Data.Vector (Vector)
 import Data.Vector qualified as Vector
+import Notion.V1.BlockContent (BlockContent (..), CodeLanguage (..), FileSource (..))
 import Notion.V1.Blocks (BlockObject (..))
+import Notion.V1.Common (ExternalFile (..), File (..), Icon (..))
 import Notion.V1.Pages (PageObject (..))
 import Notion.V1.PropertyValue (PropertyValue (..))
 import Notion.V1.RichText (RichText (..))
@@ -57,73 +58,110 @@ richTextsToPlainText :: Vector RichText -> Text
 richTextsToPlainText = Text.concat . Vector.toList . fmap plainText
 
 renderBlock :: BlockObject -> Text
-renderBlock BlockObject{type_, content} = case type_ of
-    "paragraph" -> extractBlockText content
-    "heading_1" -> "\n" <> bold (extractBlockText content)
-    "heading_2" -> "\n" <> bold (extractBlockText content)
-    "heading_3" -> "\n" <> bold (extractBlockText content)
-    "bulleted_list_item" -> "  * " <> extractBlockText content
-    "numbered_list_item" -> "  1. " <> extractBlockText content
-    "to_do" -> "  " <> todoCheckbox content <> " " <> extractBlockText content
-    "code" -> renderCodeBlock content
-    "quote" -> "  > " <> extractBlockText content
-    "callout" -> renderCallout content
-    "divider" -> "────────────────────────"
-    "image" -> "[Image: " <> extractImageUrl content <> "]"
-    other -> "[" <> other <> " block]"
-
-extractBlockText :: Value -> Text
-extractBlockText (Object obj) = case KeyMap.lookup "rich_text" obj of
-    Just richTextArray -> extractRichTextArray richTextArray
-    _ -> ""
-extractBlockText _ = ""
-
-extractRichTextArray :: Value -> Text
-extractRichTextArray (Array arr) =
-    Text.concat $ Vector.toList $ Vector.mapMaybe getPlainText arr
-extractRichTextArray _ = ""
-
-getPlainText :: Value -> Maybe Text
-getPlainText (Object obj) = case KeyMap.lookup "plain_text" obj of
-    Just (String t) -> Just t
-    _ -> Nothing
-getPlainText _ = Nothing
-
-todoCheckbox :: Value -> Text
-todoCheckbox (Object obj) = case KeyMap.lookup "checked" obj of
-    Just (Aeson.Bool True) -> "[x]"
-    _ -> "[ ]"
-todoCheckbox _ = "[ ]"
-
-renderCodeBlock :: Value -> Text
-renderCodeBlock (Object obj) =
-    let lang = case KeyMap.lookup "language" obj of
-            Just (String l) -> " (" <> l <> ")"
-            _ -> ""
-        code = extractBlockText (Object obj)
-        indented = Text.unlines $ map ("    " <>) (Text.lines code)
-     in "  Code" <> lang <> ":\n" <> indented
-renderCodeBlock _ = ""
-
-renderCallout :: Value -> Text
-renderCallout (Object obj) =
-    let icon = case KeyMap.lookup "icon" obj of
-            Just (Object iconObj) -> case KeyMap.lookup "emoji" iconObj of
-                Just (String emoji) -> emoji <> " "
+renderBlock BlockObject{content} = case content of
+    ParagraphBlock{richText} -> extractBlockText richText
+    Heading1Block{richText} -> "\n" <> bold (extractBlockText richText)
+    Heading2Block{richText} -> "\n" <> bold (extractBlockText richText)
+    Heading3Block{richText} -> "\n" <> bold (extractBlockText richText)
+    BulletedListItemBlock{richText} -> "  * " <> extractBlockText richText
+    NumberedListItemBlock{richText} -> "  1. " <> extractBlockText richText
+    ToDoBlock{richText, checked} ->
+        "  " <> (if checked then "[x]" else "[ ]") <> " " <> extractBlockText richText
+    CodeBlock{richText, language} ->
+        let lang = " (" <> showLanguage language <> ")"
+            code = extractBlockText richText
+            indented = Text.unlines $ map ("    " <>) (Text.lines code)
+         in "  Code" <> lang <> ":\n" <> indented
+    QuoteBlock{richText} -> "  > " <> extractBlockText richText
+    CalloutBlock{richText, calloutIcon} ->
+        let icon = case calloutIcon of
+                Just (EmojiIcon{emoji}) -> emoji <> " "
                 _ -> ""
-            _ -> ""
-     in icon <> extractBlockText (Object obj)
-renderCallout _ = ""
+         in icon <> extractBlockText richText
+    DividerBlock -> "─���──────────────────────"
+    ImageBlock{imageSource} -> "[Image: " <> extractFileSourceUrl imageSource <> "]"
+    _ -> ""
 
-extractImageUrl :: Value -> Text
-extractImageUrl (Object obj) =
-    case KeyMap.lookup "file" obj of
-        Just (Object fileObj) -> case KeyMap.lookup "url" fileObj of
-            Just (String u) -> u
-            _ -> "?"
-        _ -> case KeyMap.lookup "external" obj of
-            Just (Object extObj) -> case KeyMap.lookup "url" extObj of
-                Just (String u) -> u
-                _ -> "?"
-            _ -> "?"
-extractImageUrl _ = "?"
+extractBlockText :: Vector RichText -> Text
+extractBlockText = richTextsToPlainText
+
+extractFileSourceUrl :: FileSource -> Text
+extractFileSourceUrl = \case
+    ExternalSource ExternalFile{url} -> url
+    NotionSource File{url} -> url
+    _ -> "?"
+
+showLanguage :: CodeLanguage -> Text
+showLanguage = \case
+    Abap -> "abap"
+    Arduino -> "arduino"
+    Bash -> "bash"
+    Basic -> "basic"
+    C -> "c"
+    Clojure -> "clojure"
+    CoffeeScript -> "coffeescript"
+    Cpp -> "c++"
+    CSharp -> "c#"
+    Css -> "css"
+    Dart -> "dart"
+    Diff -> "diff"
+    Docker -> "docker"
+    Elixir -> "elixir"
+    Elm -> "elm"
+    Erlang -> "erlang"
+    Flow -> "flow"
+    Fortran -> "fortran"
+    FSharp -> "f#"
+    Gherkin -> "gherkin"
+    Glsl -> "glsl"
+    Go -> "go"
+    GraphQL -> "graphql"
+    Groovy -> "groovy"
+    Haskell -> "haskell"
+    Html -> "html"
+    Java -> "java"
+    JavaScript -> "javascript"
+    Json -> "json"
+    Julia -> "julia"
+    Kotlin -> "kotlin"
+    LaTeX -> "latex"
+    Less -> "less"
+    Lisp -> "lisp"
+    LiveScript -> "livescript"
+    Lua -> "lua"
+    Makefile -> "makefile"
+    Markdown -> "markdown"
+    Markup -> "markup"
+    Matlab -> "matlab"
+    Mermaid -> "mermaid"
+    Nix -> "nix"
+    ObjectiveC -> "objective-c"
+    OCaml -> "ocaml"
+    Pascal -> "pascal"
+    Perl -> "perl"
+    Php -> "php"
+    PlainText -> "plain text"
+    PowerShell -> "powershell"
+    Prolog -> "prolog"
+    Protobuf -> "protobuf"
+    Python -> "python"
+    R -> "r"
+    Reason -> "reason"
+    Ruby -> "ruby"
+    Rust -> "rust"
+    Sass -> "sass"
+    Scala -> "scala"
+    Scheme -> "scheme"
+    Scss -> "scss"
+    Shell -> "shell"
+    Sql -> "sql"
+    Swift -> "swift"
+    TypeScript -> "typescript"
+    VbNet -> "vb.net"
+    Verilog -> "verilog"
+    Vhdl -> "vhdl"
+    VisualBasic -> "visual basic"
+    WebAssembly -> "webassembly"
+    Xml -> "xml"
+    Yaml -> "yaml"
+    JavaCCppCSharp -> "java/c/c++/c#"

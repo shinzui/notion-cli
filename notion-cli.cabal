@@ -71,6 +71,7 @@ library
     NotionCli.Commands.Help.Types
     NotionCli.Commands.Page
     NotionCli.Commands.Page.Handler
+    NotionCli.Commands.Page.Links
     NotionCli.Commands.Page.Parser
     NotionCli.Commands.Page.Print
     NotionCli.Commands.Page.Types
@@ -101,7 +102,7 @@ library
     githash ^>=0.1,
     kdl-hs >=1.0 && <1.1,
     lens >=5.2 && <5.4,
-    notion-client >=0.5.0.0 && <0.6,
+    notion-client >=0.6.0.0 && <0.7,
     optparse-applicative >=0.18 && <0.20,
     process >=1.6 && <1.8,
     sqlite-simple >=0.4.18 && <0.5,

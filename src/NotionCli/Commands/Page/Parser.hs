@@ -3,7 +3,7 @@ module NotionCli.Commands.Page.Parser (
 ) where
 
 import Data.Text qualified as Text
-import NotionCli.Commands.Page.Types (OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageGetOpts (..), ParentRef (..))
+import NotionCli.Commands.Page.Types (OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageGetOpts (..), PageLinksOpts (..), ParentRef (..))
 import Options.Applicative
 
 pageCommandParser :: Parser PageCommand
@@ -11,6 +11,7 @@ pageCommandParser =
     subparser
         ( command "get" (info (PageGet <$> pageGetParser <**> helper) (progDesc "Get a page and its content"))
             <> command "create" (info (PageCreate <$> pageCreateParser <**> helper) (progDesc "Create a new page in a database"))
+            <> command "links" (info (PageLinks <$> pageLinksParser <**> helper) (progDesc "Extract links from a page"))
         )
 
 pageGetParser :: Parser PageGetOpts
@@ -33,6 +34,12 @@ pageCreateParser =
         <*> optional (strOption (long "markdown" <> metavar "FILE" <> help "Path to a markdown file for the page body"))
         <*> optional (Text.pack <$> strOption (long "alias" <> metavar "KEY" <> help "Create an alias for the new page with this key"))
         <*> switch (long "auto-alias" <> help "Automatically create an alias derived from the page title")
+
+pageLinksParser :: Parser PageLinksOpts
+pageLinksParser =
+    PageLinksOpts
+        <$> optional (Text.pack <$> strArgument (metavar "PAGE_ID_OR_ALIAS" <> help "A Notion page ID, alias, or share URL (uses FZF if not provided)"))
+        <*> switch (long "json" <> help "Output links as JSON")
 
 parentRefParser :: Parser ParentRef
 parentRefParser =

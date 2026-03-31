@@ -18,8 +18,9 @@ import NotionCli.Alias (setAlias, withAliasDb)
 import NotionCli.Alias.Resolve (resolveIdOrAlias)
 import NotionCli.Alias.Slug (toSlug)
 import NotionCli.Alias.Types (ResourceType (..))
-import NotionCli.Commands.Page.Print (printPage, printPageJson)
-import NotionCli.Commands.Page.Types (OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageGetOpts (..), ParentRef (..))
+import NotionCli.Commands.Page.Links (extractLinks, printLinks, printLinksJson)
+import NotionCli.Commands.Page.Print (extractTitle, printPage, printPageJson)
+import NotionCli.Commands.Page.Types (OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageGetOpts (..), PageLinksOpts (..), ParentRef (..))
 import NotionCli.Config.Types (ResolvedConfig (..))
 import NotionCli.Fzf (FzfConfig)
 import NotionCli.Fzf.AliasSelector (resolveWithFzf)
@@ -44,6 +45,16 @@ handlePageCommand fzfConfig config methods = \case
                 page <- retrievePage methods uuid
                 blocks <- fetchAll (\cursor -> listBlockChildren methods uuid Nothing cursor)
                 printPage page blocks
+    PageLinks PageLinksOpts{pageId = mPageId, jsonOutput} -> do
+        let ResolvedConfig{dataDir = dir} = config
+        resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just PageResource) mPageId
+        let uuid = UUID resolvedId
+        page <- retrievePage methods uuid
+        blocks <- fetchAll (\cursor -> listBlockChildren methods uuid Nothing cursor)
+        let links = extractLinks page blocks
+        if jsonOutput
+            then printLinksJson links
+            else printLinks (extractTitle (properties page)) links
     PageCreate PageCreateOpts{parentRef, title, markdownFile, aliasKey, autoAlias} -> do
         let ResolvedConfig{dataDir = dir} = config
         parent <- case parentRef of

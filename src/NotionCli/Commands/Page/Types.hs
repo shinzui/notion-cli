@@ -2,6 +2,7 @@ module NotionCli.Commands.Page.Types (
     PageCommand (..),
     PageGetOpts (..),
     PageCreateOpts (..),
+    PageLinksOpts (..),
     ParentRef (..),
     OutputFormat (..),
 ) where
@@ -11,6 +12,7 @@ import NotionCli.Prelude
 data PageCommand
     = PageGet !PageGetOpts
     | PageCreate !PageCreateOpts
+    | PageLinks !PageLinksOpts
     deriving stock (Show)
 
 data PageGetOpts = PageGetOpts
@@ -33,6 +35,12 @@ data ParentRef
     | DataSourceRef !Text
     | PageRef !Text
     deriving stock (Show)
+
+data PageLinksOpts = PageLinksOpts
+    { pageId :: !(Maybe Text)
+    , jsonOutput :: !Bool
+    }
+    deriving stock (Show, Generic)
 
 data OutputFormat = Human | Json | Markdown
     deriving stock (Show)
