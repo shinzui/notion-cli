@@ -13,6 +13,7 @@ import NotionCli.Commands.DataSource (DataSourceCommand, dataSourceCommandParser
 import NotionCli.Commands.Database (DatabaseCommand, databaseCommandParser, handleDatabaseCommand)
 import NotionCli.Commands.Help (HelpCommand, handleHelpCommand, helpCommandParser)
 import NotionCli.Commands.Page (PageCommand, handlePageCommand, pageCommandParser)
+import NotionCli.Commands.Search (SearchCommand, handleSearchCommand, searchCommandParser)
 import NotionCli.Config (resolveConfig, withNotionClient)
 import NotionCli.Config.Types (ResolvedConfig, UserConfig (..), defaultUserConfig)
 import NotionCli.Config.UserConfig (loadUserConfig)
@@ -35,6 +36,7 @@ data Command
     | Completions !CompletionsCommand
     | Config !ConfigCommand
     | Help !HelpCommand
+    | Search !SearchCommand
     | Alias !AliasCommand
     deriving stock (Show)
 
@@ -64,6 +66,7 @@ commandsParser =
             <> command "comment" (info (Comment <$> commentCommandParser <**> helper) (progDesc "Manage Notion comments"))
             <> command "database" (info (Database <$> databaseCommandParser <**> helper) (progDesc "Manage Notion databases"))
             <> command "datasource" (info (DataSource <$> dataSourceCommandParser <**> helper) (progDesc "Manage Notion data sources"))
+            <> command "search" (info (Search <$> searchCommandParser <**> helper) (progDesc "Search across the workspace"))
             <> command "alias" (info (Alias <$> aliasCommandParser <**> helper) (progDesc "Manage aliases for Notion resource IDs"))
             <> command "completions" (info (Completions <$> completionsCommandParser <**> helper) (progDesc "Generate shell completion scripts"))
             <> command "config" (info (Config <$> configCommandParser <**> helper) (progDesc "Manage configuration"))
@@ -123,6 +126,7 @@ handleCommand fzfConfig config methods = \case
     Comment commentCmd -> handleCommentCommand fzfConfig config methods commentCmd
     Database dbCmd -> handleDatabaseCommand fzfConfig config methods dbCmd
     DataSource dsCmd -> handleDataSourceCommand fzfConfig config methods dsCmd
+    Search searchCmd -> handleSearchCommand methods searchCmd
     Completions _ -> error "unreachable: completions commands handled before client creation"
     Config _ -> error "unreachable: config commands handled before client creation"
     Help _ -> error "unreachable: help commands handled before client creation"

@@ -76,6 +76,11 @@ library
     NotionCli.Commands.Page.Print
     NotionCli.Commands.Page.PropertyParse
     NotionCli.Commands.Page.Types
+    NotionCli.Commands.Search
+    NotionCli.Commands.Search.Handler
+    NotionCli.Commands.Search.Parser
+    NotionCli.Commands.Search.Print
+    NotionCli.Commands.Search.Types
     NotionCli.Config
     NotionCli.Config.ProjectConfig
     NotionCli.Config.Resolve
