@@ -11,6 +11,7 @@ data ResourceType
     = PageResource
     | DatabaseResource
     | DataSourceResource
+    | ViewResource
     deriving stock (Show, Eq)
 
 data Alias = Alias
@@ -28,10 +29,12 @@ resourceTypeToText = \case
     PageResource -> "page"
     DatabaseResource -> "database"
     DataSourceResource -> "data-source"
+    ViewResource -> "view"
 
 resourceTypeFromText :: Text -> Maybe ResourceType
 resourceTypeFromText = \case
     "page" -> Just PageResource
     "database" -> Just DatabaseResource
     "data-source" -> Just DataSourceResource
+    "view" -> Just ViewResource
     _ -> Nothing

@@ -88,6 +88,11 @@ library
     NotionCli.Commands.Search.Parser
     NotionCli.Commands.Search.Print
     NotionCli.Commands.Search.Types
+    NotionCli.Commands.View
+    NotionCli.Commands.View.Handler
+    NotionCli.Commands.View.Parser
+    NotionCli.Commands.View.Print
+    NotionCli.Commands.View.Types
     NotionCli.Config
     NotionCli.Config.ProjectConfig
     NotionCli.Config.Resolve

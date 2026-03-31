@@ -42,6 +42,7 @@ defaultAliasOpts mResourceType =
         Just PageResource -> "page alias> "
         Just DatabaseResource -> "database alias> "
         Just DataSourceResource -> "data-source alias> "
+        Just ViewResource -> "view alias> "
         Nothing -> "alias> "
 
 -- | Show an FZF picker with aliases, optionally filtered by resource type.
@@ -87,6 +88,7 @@ noAliasesMessage mResourceType =
             Just PageResource -> "page "
             Just DatabaseResource -> "database "
             Just DataSourceResource -> "data-source "
+            Just ViewResource -> "view "
             Nothing -> ""
      in "No "
             <> typeStr
@@ -100,6 +102,7 @@ noIdMessage mResourceType =
             Just PageResource -> "page ID or alias"
             Just DatabaseResource -> "database ID or alias"
             Just DataSourceResource -> "data source ID or alias"
+            Just ViewResource -> "view ID or alias"
             Nothing -> "ID or alias"
      in typeStr <> " is required. Install fzf for interactive selection: https://github.com/junegunn/fzf"
 
@@ -107,4 +110,5 @@ flagForType :: Maybe ResourceType -> String
 flagForType (Just PageResource) = "page"
 flagForType (Just DatabaseResource) = "database"
 flagForType (Just DataSourceResource) = "data-source"
+flagForType (Just ViewResource) = "view"
 flagForType Nothing = "page"
