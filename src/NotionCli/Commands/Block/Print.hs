@@ -20,9 +20,9 @@ import Data.Time.Clock.POSIX (POSIXTime, posixSecondsToUTCTime)
 import Data.Time.Format (defaultTimeLocale, formatTime)
 import Data.Vector (Vector)
 import Data.Vector qualified as Vector
-import Notion.V1.BlockContent (BlockContent (..), blockContentType)
+import Notion.V1.BlockContent (BlockContent (..), FileSource (..), blockContentType)
 import Notion.V1.Blocks (BlockObject (..))
-import Notion.V1.Common (UUID (..))
+import Notion.V1.Common (ExternalFile (..), File (..), UUID (..))
 import Notion.V1.RichText (RichText (..))
 import NotionCli.Pretty (bold, dim)
 
@@ -94,11 +94,22 @@ renderBlockContent = \case
     CodeBlock{richText} -> extractText richText
     EquationBlock{expression} -> expression
     BookmarkBlock{url} -> url
+    ImageBlock{imageSource} -> "[image] " <> extractFileSourceUrl imageSource
+    VideoBlock{videoSource} -> "[video] " <> extractFileSourceUrl videoSource
+    AudioBlock{audioSource} -> "[audio] " <> extractFileSourceUrl audioSource
+    FileBlock{fileSource} -> "[file] " <> extractFileSourceUrl fileSource
+    PdfBlock{pdfSource} -> "[pdf] " <> extractFileSourceUrl pdfSource
     EmbedBlock{url} -> url
     DividerBlock -> "---"
     ChildPageBlock{title} -> title
     ChildDatabaseBlock{title} -> title
     _ -> ""
+
+extractFileSourceUrl :: FileSource -> Text
+extractFileSourceUrl = \case
+    ExternalSource ExternalFile{url} -> url
+    NotionSource File{url} -> url
+    _ -> "?"
 
 extractText :: Vector RichText -> Text
 extractText = Text.concat . Vector.toList . fmap plainText

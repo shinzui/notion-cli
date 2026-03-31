@@ -40,6 +40,9 @@ data BlockAddOpts = BlockAddOpts
     , insertAtStart :: !Bool
     , checked :: !Bool
     , language :: !(Maybe Text)
+    , urlSource :: !(Maybe Text)
+    , captionText :: !(Maybe Text)
+    , fileName :: !(Maybe Text)
     , jsonOutput :: !Bool
     }
     deriving stock (Show, Generic)

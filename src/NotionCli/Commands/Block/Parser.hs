@@ -40,6 +40,9 @@ blockAddParser =
         <*> switch (long "start" <> help "Insert at the beginning of the parent")
         <*> switch (long "checked" <> help "Mark to-do as checked")
         <*> optional (Text.pack <$> strOption (long "language" <> metavar "LANG" <> help "Programming language for code blocks"))
+        <*> optional (Text.pack <$> strOption (long "url" <> metavar "URL" <> help "External URL for media blocks (image, video, audio, file, pdf)"))
+        <*> optional (Text.pack <$> strOption (long "caption" <> metavar "TEXT" <> help "Caption for media blocks"))
+        <*> optional (Text.pack <$> strOption (long "file-name" <> metavar "NAME" <> help "Display name for file blocks"))
         <*> switch (long "json" <> help "Output raw JSON instead of formatted text")
 
 blockUpdateParser :: Parser BlockUpdateOpts

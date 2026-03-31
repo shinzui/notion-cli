@@ -8,10 +8,10 @@ import Data.Text.IO qualified as Text.IO
 import Data.Vector (Vector)
 import Data.Vector qualified as Vector
 import Notion.V1 (Methods (..))
-import Notion.V1.BlockContent (BlockContent (..), CodeLanguage (..), blockContentType, bookmarkBlock, bulletedListItemBlock, calloutBlock, codeBlock, dividerBlock, equationBlock, headingBlock, mkRichText, numberedListItemBlock, quoteBlock, textBlock, toDoBlock, toggleBlock)
+import Notion.V1.BlockContent (BlockContent (..), CodeLanguage (..), FileSource (..), blockContentType, bookmarkBlock, bulletedListItemBlock, calloutBlock, codeBlock, dividerBlock, equationBlock, headingBlock, mkRichText, numberedListItemBlock, quoteBlock, textBlock, toDoBlock, toggleBlock)
 import Notion.V1.Blocks (AppendBlockChildren (..), BlockObject (..), Position (..))
 import Notion.V1.Blocks qualified as Blocks
-import Notion.V1.Common (UUID (..))
+import Notion.V1.Common (ExternalFile (..), UUID (..))
 import Notion.V1.ListOf (ListOf (..))
 import Notion.V1.RichText (RichText)
 import NotionCli.Commands.Block.Print (printBlock, printBlockChildren, printBlockChildrenJson, printBlockJson, printCreatedBlocks, printCreatedBlocksJson, printDeletedBlock, printDeletedBlockJson)
@@ -34,9 +34,9 @@ handleBlockCommand _fzfConfig _config methods = \case
         if jsonOutput
             then printBlockChildrenJson blocks
             else printBlockChildren blocks
-    BlockAdd BlockAddOpts{parentId, blockType, contentText, useStdin, afterBlockId, insertAtStart, checked, language, jsonOutput} -> do
+    BlockAdd BlockAddOpts{parentId, blockType, contentText, useStdin, afterBlockId, insertAtStart, checked, language, urlSource, captionText, fileName = mFileName, jsonOutput} -> do
         body <- resolveContent useStdin contentText
-        case buildBlockContent blockType body language checked of
+        case buildBlockContent blockType body language checked urlSource captionText mFileName of
             Left err -> do
                 hPutStrLn stderr $ "Error: " <> Text.unpack err
                 exitFailure
@@ -89,9 +89,9 @@ resolveContent :: Bool -> Maybe Text -> IO (Maybe Text)
 resolveContent True _ = Just <$> Text.IO.getContents
 resolveContent False t = pure t
 
--- | Build a BlockContent from a type name, optional text, optional language, and checked flag.
-buildBlockContent :: Text -> Maybe Text -> Maybe Text -> Bool -> Either Text BlockContent
-buildBlockContent typeName mBody mLang isChecked = case typeName of
+-- | Build a BlockContent from a type name and options.
+buildBlockContent :: Text -> Maybe Text -> Maybe Text -> Bool -> Maybe Text -> Maybe Text -> Maybe Text -> Either Text BlockContent
+buildBlockContent typeName mBody mLang isChecked mUrl mCaption mFileName = case typeName of
     "paragraph" -> requireText mBody >>= Right . textBlock
     "heading1" -> requireText mBody >>= Right . headingBlock 1 . mkRichText
     "heading2" -> requireText mBody >>= Right . headingBlock 2 . mkRichText
@@ -117,11 +117,38 @@ buildBlockContent typeName mBody mLang isChecked = case typeName of
     "divider" -> Right dividerBlock
     "bookmark" -> requireText mBody >>= Right . bookmarkBlock
     "equation" -> requireText mBody >>= Right . equationBlock
+    "image" -> do
+        u <- requireUrl mUrl
+        Right $ ImageBlock (ExternalSource (ExternalFile u)) (mkCaption mCaption)
+    "video" -> do
+        u <- requireUrl mUrl
+        Right $ VideoBlock (ExternalSource (ExternalFile u)) (mkCaption mCaption)
+    "audio" -> do
+        u <- requireUrl mUrl
+        Right $ AudioBlock (ExternalSource (ExternalFile u))
+    "file" -> do
+        u <- requireUrl mUrl
+        Right $ FileBlock (ExternalSource (ExternalFile u)) (mkCaption mCaption) mFileName
+    "pdf" -> do
+        u <- requireUrl mUrl
+        Right $ PdfBlock (ExternalSource (ExternalFile u)) (mkCaption mCaption)
     _ ->
         Left $
             "Unknown block type: "
                 <> typeName
-                <> ". Supported types: paragraph, heading1, heading2, heading3, bulleted_list_item, numbered_list_item, to_do, toggle, quote, callout, code, divider, bookmark, equation"
+                <> ". Supported types: paragraph, heading1, heading2, heading3, bulleted_list_item, numbered_list_item, to_do, toggle, quote, callout, code, divider, bookmark, equation, image, video, audio, file, pdf"
+
+-- | Require a URL for media blocks.
+requireUrl :: Maybe Text -> Either Text Text
+requireUrl (Just u) | not (Text.null u) = Right u
+requireUrl _ = Left "A --url is required for media block types (image, video, audio, file, pdf)."
+
+-- | Build a caption vector from optional text.
+mkCaption :: Maybe Text -> Vector RichText
+mkCaption Nothing = Vector.empty
+mkCaption (Just t)
+    | Text.null t = Vector.empty
+    | otherwise = mkRichText t
 
 -- | Require non-empty text content.
 requireText :: Maybe Text -> Either Text Text
