@@ -113,6 +113,12 @@ in  { project =
         , description = Some "Configuration reference"
         , location = Schema.DocLocation.LocalFile "help/config.md"
         }
+      , { key = "help-filtering"
+        , kind = Schema.DocKind.Guide
+        , audience = Schema.DocAudience.User
+        , description = Some "Advanced filtering and sorting guide"
+        , location = Schema.DocLocation.LocalFile "help/filtering.md"
+        }
       , { key = "help-fzf"
         , kind = Schema.DocKind.Guide
         , audience = Schema.DocAudience.User

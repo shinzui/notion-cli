@@ -27,6 +27,9 @@ commandAliasesTopicContent = $(embedStringFile "help/command-aliases.md")
 databasesTopicContent :: Text
 databasesTopicContent = $(embedStringFile "help/databases.md")
 
+filteringTopicContent :: Text
+filteringTopicContent = $(embedStringFile "help/filtering.md")
+
 fzfTopicContent :: Text
 fzfTopicContent = $(embedStringFile "help/fzf.md")
 
@@ -36,6 +39,7 @@ helpTopics =
     , HelpTopic "command-aliases" "Config-defined command shortcuts" commandAliasesTopicContent
     , HelpTopic "config" "Configuration reference" configTopicContent
     , HelpTopic "databases" "Working with databases and data sources" databasesTopicContent
+    , HelpTopic "filtering" "Advanced filtering and sorting for queries" filteringTopicContent
     , HelpTopic "fzf" "Interactive selection with fzf" fzfTopicContent
     , HelpTopic "pages" "Working with Notion pages" pagesTopicContent
     ]
