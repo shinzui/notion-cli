@@ -150,6 +150,64 @@ SORTING
     notion-cli datasource query my-source \
       --where 'Status:neq:Done' --sort 'Due:asc'
 
+SCHEMA MANAGEMENT
+
+  notion-cli datasource add-prop DATA_SOURCE_ID_OR_ALIAS --name NAME --type TYPE
+
+  Adds a new property (column) to a data source's schema. The --type
+  flag specifies the property type:
+
+    notion-cli datasource add-prop my-source --name "Notes" --type rich_text
+    notion-cli datasource add-prop my-source --name "Done" --type checkbox
+    notion-cli datasource add-prop my-source --name "Due Date" --type date
+
+  For select and multi-select types, use --options to define initial
+  choices:
+
+    notion-cli datasource add-prop my-source \
+      --name "Priority" --type select --options "High,Medium,Low"
+    notion-cli datasource add-prop my-source \
+      --name "Tags" --type multi_select --options "Frontend,Backend,Infra"
+
+  For number types, use --number-format to set the display format
+  (defaults to plain number):
+
+    notion-cli datasource add-prop my-source \
+      --name "Budget" --type number --number-format dollar
+    notion-cli datasource add-prop my-source \
+      --name "Progress" --type number --number-format percent
+
+  For formula types, use --formula to provide the expression:
+
+    notion-cli datasource add-prop my-source \
+      --name "Full Name" --type formula --formula 'prop("First") + " " + prop("Last")'
+
+  For relation types, use --related-ds to specify the target data
+  source ID:
+
+    notion-cli datasource add-prop my-source \
+      --name "Tasks" --type relation --related-ds 1a2b3c4d-...
+
+  Supported types: title, rich_text, number, select, multi_select,
+  date, people, files, checkbox, url, email, phone_number, formula,
+  relation, status.
+
+  notion-cli datasource remove-prop DATA_SOURCE_ID_OR_ALIAS --name NAME
+
+  Removes a property from the schema. WARNING: this permanently deletes
+  the property's data across all pages and cannot be undone.
+
+    notion-cli datasource remove-prop my-source --name "Notes"
+
+  If the property does not exist, an error is printed listing the
+  available property names.
+
+  notion-cli datasource rename-prop DATA_SOURCE_ID_OR_ALIAS --name NAME --to NEW_NAME
+
+  Renames a property without affecting its data or type:
+
+    notion-cli datasource rename-prop my-source --name "Notes" --to "Description"
+
 LISTING VIEWS
 
   notion-cli datasource views DATA_SOURCE_ID_OR_ALIAS
