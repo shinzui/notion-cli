@@ -4,9 +4,10 @@ module NotionCli.Commands.DataSource.Parser (
 
 import Data.Map.Strict qualified as Map
 import Data.Text qualified as Text
-import NotionCli.Commands.DataSource.Types (DSGetOpts (..), DSQueryOpts (..), DSSearchOpts (..), DSViewsOpts (..), DataSourceCommand (..))
+import NotionCli.Commands.DataSource.Types (DSGetOpts (..), DSQueryOpts (..), DSSearchOpts (..), DSViewsOpts (..), DataSourceCommand (..), FilterExpr (..), FilterLogic (..), FilterOp (..), SortDir (..), SortSpec (..))
 import NotionCli.Commands.Page.Types (OutputFormat (..))
 import Options.Applicative
+import Options.Applicative qualified as Opt
 
 dataSourceCommandParser :: Parser DataSourceCommand
 dataSourceCommandParser =
@@ -30,6 +31,9 @@ dsQueryParser =
         <*> outputFormatParser
         <*> optional (Text.pack <$> strOption (long "filter-status" <> metavar "VALUE" <> help "Filter by Status property value"))
         <*> filterSelectParser
+        <*> many (option parseSortSpec (long "sort" <> metavar "PROPERTY:asc|desc" <> help "Sort by property (repeatable, first is primary)"))
+        <*> many (option parseFilterExpr (long "where" <> metavar "PROPERTY:OP[:VALUE]" <> help "Filter by property (repeatable, schema-aware)"))
+        <*> filterLogicParser
 
 filterSelectParser :: Parser (Map.Map Text.Text Text.Text)
 filterSelectParser =
@@ -40,6 +44,85 @@ filterSelectParser =
         case break (== '=') s of
             (_, []) -> Left "Expected PROPERTY=VALUE format"
             (k, _ : v) -> Right (Text.pack k, Text.pack v)
+
+parseSortSpec :: ReadM SortSpec
+parseSortSpec = eitherReader $ \s ->
+    case breakOnLast ':' s of
+        Nothing -> Left "Expected PROPERTY:asc or PROPERTY:desc"
+        Just (prop, dirStr) ->
+            case dirStr of
+                "asc" -> Right SortSpec{sortProperty = Text.pack prop, sortDirection = SortAsc}
+                "desc" -> Right SortSpec{sortProperty = Text.pack prop, sortDirection = SortDesc}
+                _ -> Left ("Invalid sort direction '" <> dirStr <> "', expected 'asc' or 'desc'")
+
+parseFilterExpr :: ReadM FilterExpr
+parseFilterExpr = eitherReader $ \s ->
+    case breakOnFirst ':' s of
+        Nothing -> Left "Expected PROPERTY:OPERATOR or PROPERTY:OPERATOR:VALUE"
+        Just (prop, rest) ->
+            case breakOnFirst ':' rest of
+                Nothing ->
+                    -- No value segment: PROPERTY:OPERATOR
+                    case parseOp rest of
+                        Nothing -> Left ("Unknown filter operator '" <> rest <> "'")
+                        Just op -> Right FilterExpr{property = Text.pack prop, operator = op, value = Nothing}
+                Just (opStr, val) ->
+                    case parseOp opStr of
+                        Nothing -> Left ("Unknown filter operator '" <> opStr <> "'")
+                        Just op -> Right FilterExpr{property = Text.pack prop, operator = op, value = Just (Text.pack val)}
+
+parseOp :: String -> Maybe FilterOp
+parseOp = \case
+    "eq" -> Just OpEq
+    "neq" -> Just OpNeq
+    "contains" -> Just OpContains
+    "not_contains" -> Just OpNotContains
+    "gt" -> Just OpGt
+    "gte" -> Just OpGte
+    "lt" -> Just OpLt
+    "lte" -> Just OpLte
+    "starts_with" -> Just OpStartsWith
+    "ends_with" -> Just OpEndsWith
+    "empty" -> Just OpEmpty
+    "not_empty" -> Just OpNotEmpty
+    "before" -> Just OpBefore
+    "after" -> Just OpAfter
+    "on_or_before" -> Just OpOnOrBefore
+    "on_or_after" -> Just OpOnOrAfter
+    "past_week" -> Just OpPastWeek
+    "past_month" -> Just OpPastMonth
+    "past_year" -> Just OpPastYear
+    "this_week" -> Just OpThisWeek
+    "next_week" -> Just OpNextWeek
+    "next_month" -> Just OpNextMonth
+    "next_year" -> Just OpNextYear
+    _ -> Nothing
+
+filterLogicParser :: Parser FilterLogic
+filterLogicParser =
+    option readLogic (long "filter-logic" <> metavar "and|or" <> Opt.value LogicAnd <> help "How to combine filters (default: and)")
+  where
+    readLogic :: ReadM FilterLogic
+    readLogic = eitherReader $ \case
+        "and" -> Right LogicAnd
+        "or" -> Right LogicOr
+        other -> Left ("Invalid filter logic '" <> other <> "', expected 'and' or 'or'")
+
+-- | Split a string on the last occurrence of a character.
+breakOnLast :: Char -> String -> Maybe (String, String)
+breakOnLast c s =
+    case reverse (zip [0 :: Int ..] s) of
+        [] -> Nothing
+        xs -> case filter (\(_, ch) -> ch == c) xs of
+            [] -> Nothing
+            ((i, _) : _) -> Just (take i s, drop (i + 1) s)
+
+-- | Split a string on the first occurrence of a character.
+breakOnFirst :: Char -> String -> Maybe (String, String)
+breakOnFirst c s =
+    case break (== c) s of
+        (_, []) -> Nothing
+        (before, _ : after) -> Just (before, after)
 
 dsViewsParser :: Parser DSViewsOpts
 dsViewsParser =

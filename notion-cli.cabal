@@ -61,6 +61,7 @@ library
     NotionCli.Commands.Config.Parser
     NotionCli.Commands.Config.Types
     NotionCli.Commands.DataSource
+    NotionCli.Commands.DataSource.Filter
     NotionCli.Commands.DataSource.Handler
     NotionCli.Commands.DataSource.Parser
     NotionCli.Commands.DataSource.Print
@@ -116,6 +117,7 @@ library
     notion-client >=0.6.0.0 && <0.7,
     optparse-applicative >=0.18 && <0.20,
     process >=1.6 && <1.8,
+    scientific >=0.3 && <0.4,
     sqlite-simple >=0.4.18 && <0.5,
     text >=2.0 && <2.2,
     time >=1.12 && <1.15,
@@ -130,6 +132,10 @@ test-suite notion-cli-test
     src
 
   other-modules:
+    NotionCli.Commands.DataSource.Filter
+    NotionCli.Commands.DataSource.FilterTest
+    NotionCli.Commands.DataSource.Types
+    NotionCli.Commands.Page.Types
     NotionCli.Prelude
     NotionCli.Url
     NotionCli.UrlTest
@@ -137,9 +143,13 @@ test-suite notion-cli-test
   build-depends:
     aeson >=2.2 && <2.3,
     base >=4.18 && <5,
+    containers >=0.6 && <0.8,
+    notion-client >=0.6.0.0 && <0.7,
+    scientific >=0.3 && <0.4,
     tasty >=1.5 && <1.6,
     tasty-hunit >=0.10 && <0.11,
     text >=2.0 && <2.2,
+    vector >=0.13 && <0.14,
 
 executable notion-cli
   import: common

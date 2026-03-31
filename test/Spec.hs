@@ -1,5 +1,6 @@
 module Main (main) where
 
+import NotionCli.Commands.DataSource.FilterTest qualified
 import NotionCli.UrlTest qualified
 import Test.Tasty
 
@@ -11,4 +12,5 @@ tests =
     testGroup
         "notion-cli"
         [ NotionCli.UrlTest.tests
+        , NotionCli.Commands.DataSource.FilterTest.tests
         ]
