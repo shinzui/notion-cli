@@ -92,6 +92,8 @@ printFileValues = Vector.mapM_ $ \fv -> case fv of
         Text.putStrLn $ "    " <> name <> "  " <> dim "[internal]" <> "  " <> url
     ExternalFileValue{name, external = ExternalFile{url}} ->
         Text.putStrLn $ "    " <> name <> "  " <> dim "[external]" <> "  " <> url
+    FileUploadFileValue{name, fileUploadId = UUID uid} ->
+        Text.putStrLn $ "    " <> name <> "  " <> dim "[upload]" <> "  " <> uid
 
 propValueTypeName :: PropertyValue -> Text
 propValueTypeName = \case
