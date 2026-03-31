@@ -55,6 +55,7 @@ data PagePropsOpts = PagePropsOpts
 data PageSetOpts = PageSetOpts
     { pageId :: !(Maybe Text)
     , propAssignments :: ![(Text, Text)]
+    , fileAssignments :: ![(Text, FilePath)]
     }
     deriving stock (Show, Generic)
 

@@ -53,13 +53,19 @@ pageSetParser :: Parser PageSetOpts
 pageSetParser =
     PageSetOpts
         <$> optional (Text.pack <$> strArgument (metavar "PAGE_ID_OR_ALIAS" <> help "A Notion page ID, alias, or share URL (uses FZF if not provided)"))
-        <*> some (option parsePropAssignment (long "prop" <> metavar "NAME=VALUE" <> help "Set a property value (repeatable)"))
+        <*> many (option parsePropAssignment (long "prop" <> metavar "NAME=VALUE" <> help "Set a property value (repeatable)"))
+        <*> many (option parseFileAssignment (long "file" <> metavar "NAME=PATH" <> help "Upload a local file to a file property (repeatable)"))
   where
     parsePropAssignment :: ReadM (Text.Text, Text.Text)
     parsePropAssignment = eitherReader $ \s ->
         case break (== '=') s of
             (_, []) -> Left "Expected NAME=VALUE format"
             (k, _ : v) -> Right (Text.pack k, Text.pack v)
+    parseFileAssignment :: ReadM (Text.Text, FilePath)
+    parseFileAssignment = eitherReader $ \s ->
+        case break (== '=') s of
+            (_, []) -> Left "Expected NAME=PATH format"
+            (k, _ : v) -> Right (Text.pack k, v)
 
 parentRefParser :: Parser ParentRef
 parentRefParser =

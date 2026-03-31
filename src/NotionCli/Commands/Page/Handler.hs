@@ -4,6 +4,7 @@ module NotionCli.Commands.Page.Handler (
 ) where
 
 import Control.Lens ((&), (.~))
+import Control.Monad (unless, when)
 import Data.Foldable (for_)
 import Data.Generics.Labels ()
 import Data.Map.Strict qualified as Map
@@ -18,7 +19,7 @@ import Notion.V1.Databases (DataSource (..), DatabaseObject (..))
 import Notion.V1.Pages (PageObject (..), mkCreatePage, mkUpdatePage)
 import Notion.V1.Pages qualified as Pages
 import Notion.V1.Properties (PropertySchema)
-import Notion.V1.PropertyValue (PropertyValue, titleValue)
+import Notion.V1.PropertyValue (PropertyValue, fileUploadFilesValue, titleValue)
 import Notion.V1.RichText (RichText (..), RichTextContent (..), TextContent (..), defaultAnnotations)
 import NotionCli.Alias (setAlias, withAliasDb)
 import NotionCli.Alias.Resolve (resolveIdOrAlias)
@@ -29,11 +30,15 @@ import NotionCli.Commands.Page.Print (extractTitle, printPage, printPageJson, pr
 import NotionCli.Commands.Page.PropertyParse (parsePropertyValue)
 import NotionCli.Commands.Page.Types (OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageGetOpts (..), PageLinksOpts (..), PagePropsOpts (..), PageSetOpts (..), ParentRef (..))
 import NotionCli.Config.Types (ResolvedConfig (..))
+import NotionCli.FileUpload (uploadFile)
 import NotionCli.Fzf (FzfConfig)
 import NotionCli.Fzf.AliasSelector (resolveWithFzf)
+import NotionCli.MimeType (inferMimeType)
 import NotionCli.Pagination (fetchAll)
 import NotionCli.Pretty (bold)
+import System.Directory (doesFileExist)
 import System.Exit (exitFailure)
+import System.FilePath (takeFileName)
 import System.IO (stderr)
 
 handlePageCommand :: FzfConfig -> ResolvedConfig -> Methods -> PageCommand -> IO ()
@@ -74,8 +79,11 @@ handlePageCommand fzfConfig config methods = \case
             else do
                 mSchema <- fetchParentSchema methods pageParent
                 printPageProps pageProps mSchema
-    PageSet PageSetOpts{pageId = mPageId, propAssignments} -> do
+    PageSet PageSetOpts{pageId = mPageId, propAssignments, fileAssignments} -> do
         let ResolvedConfig{dataDir = dir} = config
+        when (null propAssignments && null fileAssignments) $ do
+            TextIO.hPutStrLn stderr "Error: At least one --prop or --file assignment is required."
+            exitFailure
         resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just PageResource) mPageId
         let uuid = UUID resolvedId
         PageObject{parent = pageParent} <- retrievePage methods uuid
@@ -86,10 +94,12 @@ handlePageCommand fzfConfig config methods = \case
                 exitFailure
             Just schemaMap -> do
                 parsedProps <- mapM (parseAssignment schemaMap) propAssignments
-                let update = mkUpdatePage (Map.fromList parsedProps)
+                fileProps <- mapM (uploadFileAssignment methods) fileAssignments
+                let allProps = parsedProps <> fileProps
+                    update = mkUpdatePage (Map.fromList allProps)
                 PageObject{url = updatedUrl} <- updatePage methods uuid update
                 TextIO.putStrLn $ "Updated page: " <> updatedUrl
-                for_ parsedProps $ \(propName, _) ->
+                for_ allProps $ \(propName, _) ->
                     TextIO.putStrLn $ "  Set " <> bold propName
     PageCreate PageCreateOpts{parentRef, title, markdownFile, aliasKey, autoAlias} -> do
         let ResolvedConfig{dataDir = dir} = config
@@ -144,6 +154,18 @@ parseAssignment schemaMap (propName, rawValue) =
                     TextIO.hPutStrLn stderr $ "Error: " <> err
                     exitFailure
                 Right pv -> pure (propName, pv)
+
+-- | Upload a file and return a property assignment.
+uploadFileAssignment :: Methods -> (Text, FilePath) -> IO (Text, PropertyValue)
+uploadFileAssignment methods (propName, path) = do
+    exists <- doesFileExist path
+    unless exists $ do
+        TextIO.hPutStrLn stderr $ "Error: File not found: " <> Text.pack path
+        exitFailure
+    let fileName = Text.pack (takeFileName path)
+        contentType = inferMimeType path
+    uploadId <- uploadFile methods path fileName contentType
+    pure (propName, fileUploadFilesValue [(fileName, uploadId)])
 
 -- | Resolve the property schema from a page's parent.
 fetchParentSchema :: Methods -> Parent -> IO (Maybe (Map.Map Text PropertySchema))

@@ -43,6 +43,7 @@ blockAddParser =
         <*> optional (Text.pack <$> strOption (long "url" <> metavar "URL" <> help "External URL for media blocks (image, video, audio, file, pdf)"))
         <*> optional (Text.pack <$> strOption (long "caption" <> metavar "TEXT" <> help "Caption for media blocks"))
         <*> optional (Text.pack <$> strOption (long "file-name" <> metavar "NAME" <> help "Display name for file blocks"))
+        <*> optional (strOption (long "file" <> metavar "PATH" <> help "Upload a local file for media blocks"))
         <*> switch (long "json" <> help "Output raw JSON instead of formatted text")
 
 blockUpdateParser :: Parser BlockUpdateOpts

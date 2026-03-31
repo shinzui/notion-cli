@@ -43,6 +43,7 @@ data BlockAddOpts = BlockAddOpts
     , urlSource :: !(Maybe Text)
     , captionText :: !(Maybe Text)
     , fileName :: !(Maybe Text)
+    , filePath :: !(Maybe FilePath)
     , jsonOutput :: !Bool
     }
     deriving stock (Show, Generic)

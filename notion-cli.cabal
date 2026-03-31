@@ -98,8 +98,10 @@ library
     NotionCli.Config.Resolve
     NotionCli.Config.Types
     NotionCli.Config.UserConfig
+    NotionCli.FileUpload
     NotionCli.Fzf
     NotionCli.Fzf.AliasSelector
+    NotionCli.MimeType
     NotionCli.Pagination
     NotionCli.Prelude
     NotionCli.Pretty

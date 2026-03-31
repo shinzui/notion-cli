@@ -2,6 +2,7 @@ module NotionCli.Commands.Block.Handler (
     handleBlockCommand,
 ) where
 
+import Control.Monad (unless)
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.IO qualified as Text.IO
@@ -17,9 +18,13 @@ import Notion.V1.RichText (RichText)
 import NotionCli.Commands.Block.Print (printBlock, printBlockChildren, printBlockChildrenJson, printBlockJson, printCreatedBlocks, printCreatedBlocksJson, printDeletedBlock, printDeletedBlockJson)
 import NotionCli.Commands.Block.Types (BlockAddOpts (..), BlockChildrenOpts (..), BlockCommand (..), BlockDeleteOpts (..), BlockGetOpts (..), BlockMoveOpts (..), BlockUpdateOpts (..))
 import NotionCli.Config.Types (ResolvedConfig)
+import NotionCli.FileUpload (uploadFile)
 import NotionCli.Fzf (FzfConfig)
+import NotionCli.MimeType (inferMimeType)
 import NotionCli.Pagination (fetchAll)
+import System.Directory (doesFileExist)
 import System.Exit (exitFailure)
+import System.FilePath (takeFileName)
 import System.IO (hPutStrLn, stderr)
 
 handleBlockCommand :: FzfConfig -> ResolvedConfig -> Methods -> BlockCommand -> IO ()
@@ -34,22 +39,37 @@ handleBlockCommand _fzfConfig _config methods = \case
         if jsonOutput
             then printBlockChildrenJson blocks
             else printBlockChildren blocks
-    BlockAdd BlockAddOpts{parentId, blockType, contentText, useStdin, afterBlockId, insertAtStart, checked, language, urlSource, captionText, fileName = mFileName, jsonOutput} -> do
+    BlockAdd BlockAddOpts{parentId, blockType, contentText, useStdin, afterBlockId, insertAtStart, checked, language, urlSource, captionText, fileName = mFileName, filePath = mFilePath, jsonOutput} -> do
         body <- resolveContent useStdin contentText
-        case buildBlockContent blockType body language checked urlSource captionText mFileName of
-            Left err -> do
-                hPutStrLn stderr $ "Error: " <> Text.unpack err
-                exitFailure
-            Right blockContent -> do
-                let position = case (afterBlockId, insertAtStart) of
-                        (Just aid, _) -> Just (AfterBlock (UUID aid))
-                        (_, True) -> Just Start
-                        _ -> Nothing
-                    request = AppendBlockChildren{children = Vector.singleton blockContent, position}
-                List{results} <- appendBlockChildren methods (UUID parentId) request
-                if jsonOutput
-                    then printCreatedBlocksJson results
-                    else printCreatedBlocks results
+        blockContent <- case (mFilePath, urlSource) of
+            (Just path, Nothing) -> do
+                exists <- doesFileExist path
+                unless exists $ do
+                    hPutStrLn stderr $ "Error: File not found: " <> path
+                    exitFailure
+                let fName = Text.pack (takeFileName path)
+                    contentType = inferMimeType path
+                uploadId <- uploadFile methods path fName contentType
+                case buildBlockContentWithUpload blockType uploadId captionText mFileName of
+                    Left err -> do
+                        hPutStrLn stderr $ "Error: " <> Text.unpack err
+                        exitFailure
+                    Right bc -> pure bc
+            _ ->
+                case buildBlockContent blockType body language checked urlSource captionText mFileName of
+                    Left err -> do
+                        hPutStrLn stderr $ "Error: " <> Text.unpack err
+                        exitFailure
+                    Right bc -> pure bc
+        let position = case (afterBlockId, insertAtStart) of
+                (Just aid, _) -> Just (AfterBlock (UUID aid))
+                (_, True) -> Just Start
+                _ -> Nothing
+            request = AppendBlockChildren{children = Vector.singleton blockContent, position}
+        List{results} <- appendBlockChildren methods (UUID parentId) request
+        if jsonOutput
+            then printCreatedBlocksJson results
+            else printCreatedBlocks results
     BlockUpdate BlockUpdateOpts{blockId, contentText, useStdin, setChecked, jsonOutput} -> do
         body <- resolveContent useStdin contentText
         currentBlock <- retrieveBlock methods (UUID blockId)
@@ -137,6 +157,16 @@ buildBlockContent typeName mBody mLang isChecked mUrl mCaption mFileName = case 
             "Unknown block type: "
                 <> typeName
                 <> ". Supported types: paragraph, heading1, heading2, heading3, bulleted_list_item, numbered_list_item, to_do, toggle, quote, callout, code, divider, bookmark, equation, image, video, audio, file, pdf"
+
+-- | Build a media BlockContent from an uploaded file's UUID.
+buildBlockContentWithUpload :: Text -> UUID -> Maybe Text -> Maybe Text -> Either Text BlockContent
+buildBlockContentWithUpload typeName uploadId mCaption mFileName = case typeName of
+    "image" -> Right $ ImageBlock (FileUploadSource uploadId) (mkCaption mCaption)
+    "video" -> Right $ VideoBlock (FileUploadSource uploadId) (mkCaption mCaption)
+    "audio" -> Right $ AudioBlock (FileUploadSource uploadId)
+    "file" -> Right $ FileBlock (FileUploadSource uploadId) (mkCaption mCaption) mFileName
+    "pdf" -> Right $ PdfBlock (FileUploadSource uploadId) (mkCaption mCaption)
+    _ -> Left $ "The --file flag is only supported for media block types: image, video, audio, file, pdf"
 
 -- | Require a URL for media blocks.
 requireUrl :: Maybe Text -> Either Text Text
