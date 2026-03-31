@@ -1,17 +1,22 @@
 module NotionCli.Commands.Page.Handler (
     handlePageCommand,
+    fetchParentSchema,
 ) where
 
 import Control.Lens ((&), (.~))
 import Data.Foldable (for_)
 import Data.Generics.Labels ()
 import Data.Map.Strict qualified as Map
+import Data.Text (Text)
 import Data.Text.IO qualified as Text
 import Data.Vector qualified as Vector
 import Notion.V1 (Methods (..))
 import Notion.V1.Common (Parent (..), UUID (..))
+import Notion.V1.DataSources (DataSourceObject (..))
+import Notion.V1.Databases (DataSource (..), DatabaseObject (..))
 import Notion.V1.Pages (PageObject (..), mkCreatePage)
 import Notion.V1.Pages qualified as Pages
+import Notion.V1.Properties (PropertySchema)
 import Notion.V1.PropertyValue (titleValue)
 import Notion.V1.RichText (RichText (..), RichTextContent (..), TextContent (..), defaultAnnotations)
 import NotionCli.Alias (setAlias, withAliasDb)
@@ -19,8 +24,8 @@ import NotionCli.Alias.Resolve (resolveIdOrAlias)
 import NotionCli.Alias.Slug (toSlug)
 import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Commands.Page.Links (extractLinks, printLinks, printLinksJson)
-import NotionCli.Commands.Page.Print (extractTitle, printPage, printPageJson)
-import NotionCli.Commands.Page.Types (OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageGetOpts (..), PageLinksOpts (..), ParentRef (..))
+import NotionCli.Commands.Page.Print (extractTitle, printPage, printPageJson, printPageProps, printPagePropsJson)
+import NotionCli.Commands.Page.Types (OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageGetOpts (..), PageLinksOpts (..), PagePropsOpts (..), ParentRef (..))
 import NotionCli.Config.Types (ResolvedConfig (..))
 import NotionCli.Fzf (FzfConfig)
 import NotionCli.Fzf.AliasSelector (resolveWithFzf)
@@ -49,12 +54,22 @@ handlePageCommand fzfConfig config methods = \case
         let ResolvedConfig{dataDir = dir} = config
         resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just PageResource) mPageId
         let uuid = UUID resolvedId
-        page <- retrievePage methods uuid
+        page@PageObject{properties = pageProps} <- retrievePage methods uuid
         blocks <- fetchAll (\cursor -> listBlockChildren methods uuid Nothing cursor)
         let links = extractLinks page blocks
         if jsonOutput
             then printLinksJson links
-            else printLinks (extractTitle (properties page)) links
+            else printLinks (extractTitle pageProps) links
+    PageProps PagePropsOpts{pageId = mPageId, jsonOutput} -> do
+        let ResolvedConfig{dataDir = dir} = config
+        resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just PageResource) mPageId
+        let uuid = UUID resolvedId
+        PageObject{properties = pageProps, parent = pageParent} <- retrievePage methods uuid
+        if jsonOutput
+            then printPagePropsJson pageProps
+            else do
+                mSchema <- fetchParentSchema methods pageParent
+                printPageProps pageProps mSchema
     PageCreate PageCreateOpts{parentRef, title, markdownFile, aliasKey, autoAlias} -> do
         let ResolvedConfig{dataDir = dir} = config
         parent <- case parentRef of
@@ -93,3 +108,18 @@ handlePageCommand fzfConfig config methods = \case
             withAliasDb dir $ \conn ->
                 setAlias conn (workspaceName config) k PageResource pageIdText Nothing
             Text.putStrLn $ "Alias " <> bold ("'" <> k <> "'") <> " created."
+
+-- | Resolve the property schema from a page's parent.
+fetchParentSchema :: Methods -> Parent -> IO (Maybe (Map.Map Text PropertySchema))
+fetchParentSchema methods = \case
+    DataSourceParent{dataSourceId = dsId} -> do
+        DataSourceObject{properties = dsProps} <- retrieveDataSource methods dsId
+        pure (Just dsProps)
+    DatabaseParent{databaseId = dbId} -> do
+        DatabaseObject{dataSources = dsList} <- retrieveDatabase methods dbId
+        case Vector.toList dsList of
+            [] -> pure Nothing
+            (DataSource{id = dsId} : _) -> do
+                DataSourceObject{properties = dsProps} <- retrieveDataSource methods dsId
+                pure (Just dsProps)
+    _ -> pure Nothing

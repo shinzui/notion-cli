@@ -1,6 +1,8 @@
 module NotionCli.Commands.Page.Print (
     printPage,
     printPageJson,
+    printPageProps,
+    printPagePropsJson,
     extractTitle,
 ) where
 
@@ -15,11 +17,13 @@ import Data.Vector (Vector)
 import Data.Vector qualified as Vector
 import Notion.V1.BlockContent (BlockContent (..), CodeLanguage (..), FileSource (..))
 import Notion.V1.Blocks (BlockObject (..))
-import Notion.V1.Common (ExternalFile (..), File (..), Icon (..))
+import Notion.V1.Common (ExternalFile (..), File (..), Icon (..), UUID (..))
 import Notion.V1.Pages (PageObject (..))
-import Notion.V1.PropertyValue (PropertyValue (..))
-import Notion.V1.RichText (RichText (..))
-import NotionCli.Pretty (bold, dim)
+import Notion.V1.Properties (PropertySchema (..), SelectOption (..))
+import Notion.V1.PropertyValue (FormulaResult (..), PropertyValue (..), RollupResult (..), SelectOptionValue (..), UniqueIdResult (..), VerificationResult (..))
+import Notion.V1.RichText (Date (..), RichText (..))
+import Notion.V1.Users (UserReference (..))
+import NotionCli.Pretty (bold, dim, sectionHeader)
 
 printPage :: PageObject -> Vector BlockObject -> IO ()
 printPage PageObject{properties, url} blocks = do
@@ -56,6 +60,121 @@ extractTitle props =
 -- | Concatenate plain text from a vector of RichText values.
 richTextsToPlainText :: Vector RichText -> Text
 richTextsToPlainText = Text.concat . Vector.toList . fmap plainText
+
+-- | Display all properties on a page in human-readable format.
+printPageProps :: Map.Map Text PropertyValue -> Maybe (Map.Map Text PropertySchema) -> IO ()
+printPageProps props mSchema = do
+    sectionHeader "Properties"
+    if Map.null props
+        then Text.putStrLn $ dim "  (none)"
+        else mapM_ (printPropEntry mSchema) (Map.toAscList props)
+
+printPropEntry :: Maybe (Map.Map Text PropertySchema) -> (Text, PropertyValue) -> IO ()
+printPropEntry mSchema (propName, pv) = do
+    Text.putStrLn $ "  " <> bold propName <> "  " <> dim (propValueTypeName pv) <> "  " <> formatPropertyValue pv
+    case mSchema of
+        Just schemaMap -> case Map.lookup propName schemaMap of
+            Just (SelectSchema{selectOptions})
+                | not (Vector.null selectOptions) ->
+                    Text.putStrLn $ "    " <> dim ("options: " <> Text.intercalate ", " (Vector.toList (fmap (\SelectOption{name = n} -> n) selectOptions)))
+            Just (StatusSchema{statusOptions})
+                | not (Vector.null statusOptions) ->
+                    Text.putStrLn $ "    " <> dim ("options: " <> Text.intercalate ", " (Vector.toList (fmap (\SelectOption{name = n} -> n) statusOptions)))
+            _ -> pure ()
+        Nothing -> pure ()
+
+propValueTypeName :: PropertyValue -> Text
+propValueTypeName = \case
+    TitleValue{} -> "title"
+    RichTextValue{} -> "rich_text"
+    NumberValue{} -> "number"
+    SelectValue{} -> "select"
+    MultiSelectValue{} -> "multi_select"
+    DateValue{} -> "date"
+    PeopleValue{} -> "people"
+    FilesValue{} -> "files"
+    CheckboxValue{} -> "checkbox"
+    UrlValue{} -> "url"
+    EmailValue{} -> "email"
+    PhoneNumberValue{} -> "phone_number"
+    FormulaValue{} -> "formula"
+    RelationValue{} -> "relation"
+    RollupValue{} -> "rollup"
+    CreatedTimeValue{} -> "created_time"
+    CreatedByValue{} -> "created_by"
+    LastEditedTimeValue{} -> "last_edited_time"
+    LastEditedByValue{} -> "last_edited_by"
+    StatusValue{} -> "status"
+    UniqueIdValue{} -> "unique_id"
+    PlaceValue{} -> "place"
+    ButtonValue{} -> "button"
+    VerificationValue{} -> "verification"
+
+formatPropertyValue :: PropertyValue -> Text
+formatPropertyValue = \case
+    TitleValue _ rts -> richTextsToPlainText rts
+    RichTextValue _ rts -> richTextsToPlainText rts
+    NumberValue _ (Just n) -> Text.pack (show n)
+    NumberValue _ Nothing -> dim "(empty)"
+    SelectValue _ (Just SelectOptionValue{name = n}) -> n
+    SelectValue _ Nothing -> dim "(empty)"
+    MultiSelectValue _ opts ->
+        if Vector.null opts
+            then dim "(empty)"
+            else Text.intercalate ", " (Vector.toList (fmap (\SelectOptionValue{name = n} -> n) opts))
+    DateValue _ (Just Date{start = s, end = mEnd}) ->
+        s <> maybe "" (\e -> " -> " <> e) mEnd
+    DateValue _ Nothing -> dim "(empty)"
+    PeopleValue _ refs -> Text.pack (show (Vector.length refs)) <> " people"
+    FilesValue _ files -> Text.pack (show (Vector.length files)) <> " files"
+    CheckboxValue _ b -> if b then "true" else "false"
+    UrlValue _ (Just u) -> u
+    UrlValue _ Nothing -> dim "(empty)"
+    EmailValue _ (Just e) -> e
+    EmailValue _ Nothing -> dim "(empty)"
+    PhoneNumberValue _ (Just p) -> p
+    PhoneNumberValue _ Nothing -> dim "(empty)"
+    FormulaValue _ result -> formatFormulaResult result
+    RelationValue _ refs -> Text.pack (show (Vector.length refs)) <> " relations"
+    RollupValue _ result -> formatRollupResult result
+    CreatedTimeValue _ t -> t
+    CreatedByValue _ UserReference{id = UUID uid} -> uid
+    LastEditedTimeValue _ t -> t
+    LastEditedByValue _ UserReference{id = UUID uid} -> uid
+    StatusValue _ (Just SelectOptionValue{name = n}) -> n
+    StatusValue _ Nothing -> dim "(empty)"
+    UniqueIdValue _ UniqueIdResult{number = n, prefix = mPrefix} ->
+        maybe "" (<> "-") mPrefix <> Text.pack (show n)
+    PlaceValue{} -> dim "(place)"
+    ButtonValue{} -> dim "(button)"
+    VerificationValue _ (Just VerificationResult{state = s}) -> s
+    VerificationValue _ Nothing -> dim "(unverified)"
+
+formatFormulaResult :: FormulaResult -> Text
+formatFormulaResult = \case
+    FormulaStringResult (Just s) -> s
+    FormulaStringResult Nothing -> dim "(empty)"
+    FormulaNumberResult (Just n) -> Text.pack (show n)
+    FormulaNumberResult Nothing -> dim "(empty)"
+    FormulaBooleanResult (Just b) -> if b then "true" else "false"
+    FormulaBooleanResult Nothing -> dim "(empty)"
+    FormulaDateResult (Just Date{start = s}) -> s
+    FormulaDateResult Nothing -> dim "(empty)"
+
+formatRollupResult :: RollupResult -> Text
+formatRollupResult = \case
+    RollupNumberResult (Just n) _ -> Text.pack (show n)
+    RollupNumberResult Nothing _ -> dim "(empty)"
+    RollupDateResult (Just Date{start = s}) _ -> s
+    RollupDateResult Nothing _ -> dim "(empty)"
+    RollupArrayResult arr _ -> Text.pack (show (Vector.length arr)) <> " items"
+    RollupIncompleteResult _ -> dim "(incomplete)"
+    RollupUnsupportedResult _ -> dim "(unsupported)"
+
+-- | Output properties as JSON.
+printPagePropsJson :: Map.Map Text PropertyValue -> IO ()
+printPagePropsJson props =
+    LBS.putStrLn $ Aeson.Pretty.encodePretty $ Aeson.toJSON props
 
 renderBlock :: BlockObject -> Text
 renderBlock BlockObject{content} = case content of
