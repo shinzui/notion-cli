@@ -64,6 +64,92 @@ QUERYING A DATA SOURCE
 
   Multiple filters are combined with AND logic.
 
+ADVANCED FILTERING
+
+  Use --where for schema-aware filtering across all property types.
+  The format is PROPERTY:OPERATOR or PROPERTY:OPERATOR:VALUE.
+
+  Text operators (title, rich_text, url, email, phone_number):
+
+    --where 'Name:eq:Meeting Notes'
+    --where 'Name:contains:meeting'
+    --where 'Name:starts_with:Q1'
+    --where 'Name:ends_with:report'
+    --where 'Name:neq:Draft'
+    --where 'Name:empty'
+    --where 'Name:not_empty'
+
+  Number operators:
+
+    --where 'Score:gt:80'
+    --where 'Score:gte:50'
+    --where 'Score:lt:100'
+    --where 'Score:eq:42.5'
+
+  Date operators:
+
+    --where 'Due:before:2026-04-01'
+    --where 'Due:after:2026-01-01'
+    --where 'Due:on_or_before:2026-03-31'
+    --where 'Due:past_week'
+    --where 'Due:this_week'
+    --where 'Due:next_month'
+
+  Checkbox operators:
+
+    --where 'Active:eq:true'
+    --where 'Active:eq:false'
+
+  Select and status operators:
+
+    --where 'Priority:eq:High'
+    --where 'Status:neq:Done'
+    --where 'Priority:empty'
+
+  Multi-select operators:
+
+    --where 'Tags:contains:urgent'
+    --where 'Tags:not_contains:archived'
+
+  Unique ID operators:
+
+    --where 'TaskId:gt:100'
+    --where 'TaskId:eq:42'
+
+COMPOUND FILTER LOGIC
+
+  By default, multiple filters are combined with AND. Use --filter-logic
+  to switch to OR:
+
+    notion-cli datasource query my-source \
+      --where 'Status:eq:Done' --where 'Status:eq:Archived' \
+      --filter-logic or
+
+  Legacy --filter and --filter-status flags can be combined with --where:
+
+    notion-cli datasource query my-source \
+      --filter-status "In Progress" --where 'Priority:eq:High'
+
+SORTING
+
+  Use --sort to order results. The format is PROPERTY:asc or
+  PROPERTY:desc. The flag is repeatable; the first --sort is the
+  primary sort key:
+
+    notion-cli datasource query my-source --sort 'Name:asc'
+    notion-cli datasource query my-source --sort 'Priority:desc' --sort 'Name:asc'
+
+  Sort by timestamp using the reserved names created_time and
+  last_edited_time:
+
+    notion-cli datasource query my-source --sort 'created_time:desc'
+    notion-cli datasource query my-source --sort 'last_edited_time:asc'
+
+  Sorting and filtering can be combined:
+
+    notion-cli datasource query my-source \
+      --where 'Status:neq:Done' --sort 'Due:asc'
+
 LISTING VIEWS
 
   notion-cli datasource views DATA_SOURCE_ID_OR_ALIAS
