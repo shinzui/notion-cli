@@ -24,6 +24,10 @@ SUPPORTED COMMANDS
     notion-cli datasource get
     notion-cli datasource query
     notion-cli datasource views
+    notion-cli view get
+    notion-cli view create
+    notion-cli view update
+    notion-cli view delete
     notion-cli comment list
     notion-cli alias get
     notion-cli alias remove

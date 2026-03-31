@@ -1,8 +1,8 @@
 ALIASES
 
   Aliases let you assign short, memorable names to Notion resource IDs
-  (pages, databases, and data sources). Instead of copying UUIDs, you
-  can refer to resources by alias in any command.
+  (pages, databases, data sources, and views). Instead of copying UUIDs,
+  you can refer to resources by alias in any command.
 
   Aliases are scoped per workspace, so the same alias name can point
   to different resources in different workspaces.
@@ -14,8 +14,10 @@ CREATING AN ALIAS
   notion-cli alias set KEY --page PAGE_ID
   notion-cli alias set KEY --database DATABASE_ID
   notion-cli alias set KEY --data-source DATA_SOURCE_ID
+  notion-cli alias set KEY --view VIEW_ID
 
-  Exactly one of --page, --database, or --data-source must be provided.
+  Exactly one of --page, --database, --data-source, or --view must
+  be provided.
 
   Add a description with -d or --description:
 

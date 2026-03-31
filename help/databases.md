@@ -221,6 +221,72 @@ LISTING VIEWS
 
     notion-cli datasource views my-source --json
 
+VIEW MANAGEMENT
+
+  The "view" command manages individual views on Notion databases.
+  Views control how data is displayed — as a table, board, calendar,
+  gallery, list, timeline, form, chart, map, or dashboard.
+
+  notion-cli view get VIEW_ID_OR_ALIAS
+
+  Retrieves a view's details including name, type, data source,
+  filter, sorts, and configuration:
+
+    notion-cli view get 56c6d91a-f669-4658-ae1e-ce92f9e4790a
+
+  Use --json for the full JSON representation:
+
+    notion-cli view get my-view --json
+
+  notion-cli view create DATA_SOURCE_ID_OR_ALIAS --database DB_ID --name NAME --type TYPE
+
+  Creates a new view on a data source. Both the data source ID and
+  the parent database ID are required:
+
+    notion-cli view create my-source \
+      --database my-db --name "Sprint Board" --type board
+
+  Supported view types: table, board, list, calendar, timeline,
+  gallery, form, chart, map, dashboard.
+
+  Add sorts with the --sort flag (repeatable, first is primary):
+
+    notion-cli view create my-source \
+      --database my-db --name "By Date" --type table \
+      --sort "Due:desc"
+
+  Pass a raw JSON filter with --filter-json:
+
+    notion-cli view create my-source \
+      --database my-db --name "Done Items" --type table \
+      --filter-json '{"property":"Status","status":{"equals":"Done"}}'
+
+  Pass view-type-specific configuration with --config-json:
+
+    notion-cli view create my-source \
+      --database my-db --name "Custom" --type table \
+      --config-json '{"type":"table"}'
+
+  Use --json to get the full created view object:
+
+    notion-cli view create my-source \
+      --database my-db --name "API View" --type table --json
+
+  notion-cli view update VIEW_ID_OR_ALIAS
+
+  Updates an existing view. All fields are optional — only the
+  provided flags are changed:
+
+    notion-cli view update my-view --name "Renamed View"
+    notion-cli view update my-view --sort "Status:asc" --sort "Name:desc"
+    notion-cli view update my-view --filter-json '{"property":"Priority","select":{"equals":"High"}}'
+
+  notion-cli view delete VIEW_ID_OR_ALIAS
+
+  Deletes a view permanently:
+
+    notion-cli view delete 56c6d91a-f669-4658-ae1e-ce92f9e4790a
+
 SEARCHING FOR DATA SOURCES
 
   notion-cli datasource search QUERY
