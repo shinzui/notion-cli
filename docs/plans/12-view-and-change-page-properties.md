@@ -39,8 +39,8 @@ The `page set` command takes one or more `--prop NAME=VALUE` flags, parses each 
   - [x] Add property printing functions to `src/NotionCli/Commands/Page/Print.hs`
   - [x] Add handler logic for `PageProps` in `src/NotionCli/Commands/Page/Handler.hs`
   - [x] Verify build compiles: `cabal build`
-  - [ ] Verify `notion-cli page props <id>` displays properties
-  - [ ] Verify `notion-cli page props <id> --json` outputs JSON
+  - [x] Verify `notion-cli page props <id>` displays properties (2026-03-30)
+  - [x] Verify `notion-cli page props <id> --json` outputs JSON (2026-03-30)
 - [x] Milestone 2: Add `page set` subcommand (2026-03-30)
   - [x] Add `PageSet` constructor and `PageSetOpts` to `src/NotionCli/Commands/Page/Types.hs`
   - [x] Add `setParser` and wire into `pageCommandParser` in `src/NotionCli/Commands/Page/Parser.hs`
@@ -48,11 +48,11 @@ The `page set` command takes one or more `--prop NAME=VALUE` flags, parses each 
   - [x] Add handler logic for `PageSet` in `src/NotionCli/Commands/Page/Handler.hs`
   - [x] Register new module in `notion-cli.cabal`
   - [x] Verify build compiles: `cabal build`
-  - [ ] Verify `notion-cli page set <id> --prop 'Status=Done'` works
-  - [ ] Verify multi-property updates work
+  - [x] Verify `notion-cli page set <id> --prop 'Status=Done'` works (2026-03-30)
+  - [x] Verify multi-property updates work (2026-03-30)
 - [x] Milestone 3: Update help topic and final validation (2026-03-30)
   - [x] Update `help/pages.md` with documentation for `page props` and `page set`
-  - [ ] Run end-to-end validation against a live workspace
+  - [x] Run end-to-end validation against a live workspace (2026-03-30)
 
 
 ## Surprises & Discoveries
@@ -86,7 +86,21 @@ The `page set` command takes one or more `--prop NAME=VALUE` flags, parses each 
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+All three milestones completed and validated against a live Notion workspace. The CLI now supports:
+
+- `page props` — displays all page properties with names, types, and formatted values. Shows valid select/status options via parent data source schema lookup.
+- `page set` — updates properties via `--prop NAME=VALUE` with schema-aware parsing and validation. Supports select, status, title, rich_text, number, checkbox, url, email, phone_number, date, multi_select, relation, and people types.
+- Clear error messages for unknown properties (lists available), invalid values (lists valid options), and read-only properties.
+- JSON output via `--json` for `page props`.
+
+End-to-end validation results (against "Test Integration Database" with Name/Priority/Status properties):
+- `page props <id>` — displayed all 3 properties with types and values
+- `page props <id> --json` — output valid JSON with property values
+- `page set <id> --prop 'Status=Done'` — successfully updated status, confirmed via `page props`
+- `page set <id> --prop 'Status=In Progress' --prop 'Priority=High'` — multi-property update worked
+- `page set <id> --prop 'NonExistent=foo'` — correctly errored with available property list
+- `page set <id> --prop 'Status=InvalidOption'` — correctly errored with valid options list
+- Existing `page get` command continues to work unchanged
 
 
 ## Context and Orientation
