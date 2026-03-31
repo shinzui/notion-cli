@@ -42,20 +42,20 @@ These operations call the Notion `PATCH /v1/data_sources/{id}` endpoint via the
   - [x] Add `printSchemaUpdateResult` to `DataSource/Print.hs` (2026-03-31)
   - [x] Register new module in `notion-cli.cabal` (2026-03-31)
   - [x] Wire into `DataSource.hs` re-export module — no changes needed, re-exports via Types/Handler/Parser (2026-03-31)
-  - [ ] Build and smoke-test with a real data source
+  - [x] Build and smoke-test with a real data source (2026-03-31)
 - [x] Milestone 2: `datasource remove-prop` — remove a property (2026-03-31)
   - [x] Add `DSRemoveProp` variant and `DSRemovePropOpts` to `DataSource/Types.hs` (2026-03-31)
   - [x] Add `dsRemovePropParser` to `DataSource/Parser.hs` (2026-03-31)
   - [x] Add handler logic in `DataSource/Handler.hs` (2026-03-31)
-  - [ ] Build and smoke-test
+  - [x] Build and smoke-test (2026-03-31)
 - [x] Milestone 3: `datasource rename-prop` — rename a property (2026-03-31)
   - [x] Add `DSRenameProp` variant and `DSRenamePropOpts` to `DataSource/Types.hs` (2026-03-31)
   - [x] Add `dsRenamePropParser` to `DataSource/Parser.hs` (2026-03-31)
   - [x] Add handler logic in `DataSource/Handler.hs` — fetch current schema, rebuild with new name (2026-03-31)
-  - [ ] Build and smoke-test
-- [ ] Milestone 4: Validation and acceptance
-  - [ ] End-to-end test: add property, verify with `datasource get`, remove it, verify removal
-  - [ ] End-to-end test: rename property, verify with `datasource get`
+  - [x] Build and smoke-test (2026-03-31)
+- [x] Milestone 4: Validation and acceptance (2026-03-31)
+  - [x] End-to-end test: add property, verify with `datasource get`, remove it, verify removal (2026-03-31)
+  - [x] End-to-end test: rename property, verify with `datasource get` (2026-03-31)
   - [x] Run `nix fmt` and ensure clean build (2026-03-31)
 
 
@@ -103,7 +103,19 @@ These operations call the Notion `PATCH /v1/data_sources/{id}` endpoint via the
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+All four milestones are complete. The three schema-change subcommands (`add-prop`,
+`remove-prop`, `rename-prop`) were implemented in a single pass since they share the same
+patterns and the total code was small (~145 lines of new handler/parser/print code plus
+~120 lines for SchemaParse). All end-to-end smoke tests pass against the "CLI Test Database"
+data source. The implementation covers all common property types and provides helpful error
+messages when property names are not found or when required type-specific flags are missing.
+
+Key results verified:
+- Add checkbox, select (with options), number (with format) — all work correctly
+- Rename updates the display name while preserving the property's data
+- Remove deletes the property and its data
+- Error case: removing a non-existent property prints available properties and exits 1
+- `nix build`, `nix fmt`, and all 63 existing tests pass cleanly
 
 
 ## Context and Orientation
