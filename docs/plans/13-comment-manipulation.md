@@ -58,11 +58,13 @@ Each successful creation prints a confirmation with the comment ID and a preview
 - [x] Build with `cabal build` (2026-03-30)
 - [x] Format with `nix fmt` (2026-03-30)
 - [x] Verify help output for `comment add` and `comment --help` (2026-03-30)
-- [ ] Test page-level comment creation against a real Notion page
-- [ ] Test block-level comment creation
-- [ ] Test discussion reply
-- [ ] Test `--json` output mode
-- [ ] Test `--stdin` input mode
+- [x] Test page-level comment creation against a real Notion page (2026-03-31)
+- [x] Test block-level comment creation (2026-03-31)
+- [x] Test discussion reply (2026-03-31)
+- [x] Test `--json` output mode (2026-03-31)
+- [x] Test `--stdin` input mode (2026-03-31)
+- [x] Test error case: no text and no --stdin exits with error (2026-03-31)
+- [x] Test `comment list --block` for reading block comments (2026-03-31)
 
 
 ## Surprises & Discoveries
@@ -95,7 +97,15 @@ Each successful creation prints a confirmation with the comment ID and a preview
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+All acceptance criteria pass. Testing was performed against the `auto-alias-test-page` alias (page ID `33399d8a-8dd8-81c2-8c31-ec6da081b08c`).
+
+**Results summary:**
+- `comment list` — lists page comments, `--block` lists block comments, `--json` outputs JSON
+- `comment add` — creates page comments, `--block` creates block comments, `--discussion` replies to threads, `--stdin` reads from pipe, `--json` outputs full comment object
+- Error handling: missing text prints error and exits with code 1
+- Build clean with no warnings, `nix fmt` produces no changes
+
+Implementation was straightforward — no surprises. The `notion-client` library's `CreateComment` type mapped cleanly onto the CLI's needs.
 
 
 ## Context and Orientation
