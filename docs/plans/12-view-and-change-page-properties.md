@@ -33,12 +33,12 @@ The `page set` command takes one or more `--prop NAME=VALUE` flags, parses each 
 
 ## Progress
 
-- [ ] Milestone 1: Add `page props` subcommand
-  - [ ] Add `PageProps` constructor and `PagePropsOpts` to `src/NotionCli/Commands/Page/Types.hs`
-  - [ ] Add `propsParser` and wire into `pageCommandParser` in `src/NotionCli/Commands/Page/Parser.hs`
-  - [ ] Add property printing functions to `src/NotionCli/Commands/Page/Print.hs`
-  - [ ] Add handler logic for `PageProps` in `src/NotionCli/Commands/Page/Handler.hs`
-  - [ ] Verify build compiles: `cabal build`
+- [x] Milestone 1: Add `page props` subcommand (2026-03-30)
+  - [x] Add `PageProps` constructor and `PagePropsOpts` to `src/NotionCli/Commands/Page/Types.hs`
+  - [x] Add `propsParser` and wire into `pageCommandParser` in `src/NotionCli/Commands/Page/Parser.hs`
+  - [x] Add property printing functions to `src/NotionCli/Commands/Page/Print.hs`
+  - [x] Add handler logic for `PageProps` in `src/NotionCli/Commands/Page/Handler.hs`
+  - [x] Verify build compiles: `cabal build`
   - [ ] Verify `notion-cli page props <id>` displays properties
   - [ ] Verify `notion-cli page props <id> --json` outputs JSON
 - [ ] Milestone 2: Add `page set` subcommand

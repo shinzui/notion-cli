@@ -4,6 +4,7 @@ module NotionCli.Commands.Page.Types (
     PageCreateOpts (..),
     PageLinksOpts (..),
     PagePropsOpts (..),
+    PageSetOpts (..),
     ParentRef (..),
     OutputFormat (..),
 ) where
@@ -15,6 +16,7 @@ data PageCommand
     | PageCreate !PageCreateOpts
     | PageLinks !PageLinksOpts
     | PageProps !PagePropsOpts
+    | PageSet !PageSetOpts
     deriving stock (Show)
 
 data PageGetOpts = PageGetOpts
@@ -47,6 +49,12 @@ data PageLinksOpts = PageLinksOpts
 data PagePropsOpts = PagePropsOpts
     { pageId :: !(Maybe Text)
     , jsonOutput :: !Bool
+    }
+    deriving stock (Show, Generic)
+
+data PageSetOpts = PageSetOpts
+    { pageId :: !(Maybe Text)
+    , propAssignments :: ![(Text, Text)]
     }
     deriving stock (Show, Generic)
 

@@ -8,16 +8,17 @@ import Data.Foldable (for_)
 import Data.Generics.Labels ()
 import Data.Map.Strict qualified as Map
 import Data.Text (Text)
-import Data.Text.IO qualified as Text
+import Data.Text qualified as Text
+import Data.Text.IO qualified as TextIO
 import Data.Vector qualified as Vector
 import Notion.V1 (Methods (..))
 import Notion.V1.Common (Parent (..), UUID (..))
 import Notion.V1.DataSources (DataSourceObject (..))
 import Notion.V1.Databases (DataSource (..), DatabaseObject (..))
-import Notion.V1.Pages (PageObject (..), mkCreatePage)
+import Notion.V1.Pages (PageObject (..), mkCreatePage, mkUpdatePage)
 import Notion.V1.Pages qualified as Pages
 import Notion.V1.Properties (PropertySchema)
-import Notion.V1.PropertyValue (titleValue)
+import Notion.V1.PropertyValue (PropertyValue, titleValue)
 import Notion.V1.RichText (RichText (..), RichTextContent (..), TextContent (..), defaultAnnotations)
 import NotionCli.Alias (setAlias, withAliasDb)
 import NotionCli.Alias.Resolve (resolveIdOrAlias)
@@ -25,12 +26,15 @@ import NotionCli.Alias.Slug (toSlug)
 import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Commands.Page.Links (extractLinks, printLinks, printLinksJson)
 import NotionCli.Commands.Page.Print (extractTitle, printPage, printPageJson, printPageProps, printPagePropsJson)
-import NotionCli.Commands.Page.Types (OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageGetOpts (..), PageLinksOpts (..), PagePropsOpts (..), ParentRef (..))
+import NotionCli.Commands.Page.PropertyParse (parsePropertyValue)
+import NotionCli.Commands.Page.Types (OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageGetOpts (..), PageLinksOpts (..), PagePropsOpts (..), PageSetOpts (..), ParentRef (..))
 import NotionCli.Config.Types (ResolvedConfig (..))
 import NotionCli.Fzf (FzfConfig)
 import NotionCli.Fzf.AliasSelector (resolveWithFzf)
 import NotionCli.Pagination (fetchAll)
 import NotionCli.Pretty (bold)
+import System.Exit (exitFailure)
+import System.IO (stderr)
 
 handlePageCommand :: FzfConfig -> ResolvedConfig -> Methods -> PageCommand -> IO ()
 handlePageCommand fzfConfig config methods = \case
@@ -41,7 +45,7 @@ handlePageCommand fzfConfig config methods = \case
         case outputFormat of
             Markdown -> do
                 Pages.PageMarkdown{Pages.markdown = md} <- retrievePageMarkdown methods uuid Nothing
-                Text.putStr md
+                TextIO.putStr md
             Json -> do
                 page <- retrievePage methods uuid
                 blocks <- fetchAll (\cursor -> listBlockChildren methods uuid Nothing cursor)
@@ -70,6 +74,23 @@ handlePageCommand fzfConfig config methods = \case
             else do
                 mSchema <- fetchParentSchema methods pageParent
                 printPageProps pageProps mSchema
+    PageSet PageSetOpts{pageId = mPageId, propAssignments} -> do
+        let ResolvedConfig{dataDir = dir} = config
+        resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just PageResource) mPageId
+        let uuid = UUID resolvedId
+        PageObject{parent = pageParent} <- retrievePage methods uuid
+        mSchema <- fetchParentSchema methods pageParent
+        case mSchema of
+            Nothing -> do
+                TextIO.hPutStrLn stderr "Error: Cannot determine property schema for this page. The page may not belong to a database."
+                exitFailure
+            Just schemaMap -> do
+                parsedProps <- mapM (parseAssignment schemaMap) propAssignments
+                let update = mkUpdatePage (Map.fromList parsedProps)
+                PageObject{url = updatedUrl} <- updatePage methods uuid update
+                TextIO.putStrLn $ "Updated page: " <> updatedUrl
+                for_ parsedProps $ \(propName, _) ->
+                    TextIO.putStrLn $ "  Set " <> bold propName
     PageCreate PageCreateOpts{parentRef, title, markdownFile, aliasKey, autoAlias} -> do
         let ResolvedConfig{dataDir = dir} = config
         parent <- case parentRef of
@@ -94,12 +115,12 @@ handlePageCommand fzfConfig config methods = \case
             props = Map.fromList [("title", titleValue titleRichText)]
         mMarkdown <- case markdownFile of
             Nothing -> pure Nothing
-            Just path -> Just <$> Text.readFile path
+            Just path -> Just <$> TextIO.readFile path
         let request = mkCreatePage parent props & #markdown .~ mMarkdown
         PageObject{id = pageId, url} <- createPage methods request
-        Text.putStrLn $ "Created page: " <> url
+        TextIO.putStrLn $ "Created page: " <> url
         let UUID pageIdText = pageId
-        Text.putStrLn $ "Page ID: " <> pageIdText
+        TextIO.putStrLn $ "Page ID: " <> pageIdText
         let mAliasKey = case (aliasKey, autoAlias) of
                 (Just k, _) -> Just k
                 (Nothing, True) -> Just (toSlug title)
@@ -107,7 +128,22 @@ handlePageCommand fzfConfig config methods = \case
         for_ mAliasKey $ \k -> do
             withAliasDb dir $ \conn ->
                 setAlias conn (workspaceName config) k PageResource pageIdText Nothing
-            Text.putStrLn $ "Alias " <> bold ("'" <> k <> "'") <> " created."
+            TextIO.putStrLn $ "Alias " <> bold ("'" <> k <> "'") <> " created."
+
+-- | Parse a single NAME=VALUE assignment against the schema.
+parseAssignment :: Map.Map Text PropertySchema -> (Text, Text) -> IO (Text, PropertyValue)
+parseAssignment schemaMap (propName, rawValue) =
+    case Map.lookup propName schemaMap of
+        Nothing -> do
+            let available = Map.keys schemaMap
+            TextIO.hPutStrLn stderr $ "Error: Unknown property '" <> propName <> "'. Available properties: " <> Text.intercalate ", " available
+            exitFailure
+        Just schema ->
+            case parsePropertyValue schema rawValue of
+                Left err -> do
+                    TextIO.hPutStrLn stderr $ "Error: " <> err
+                    exitFailure
+                Right pv -> pure (propName, pv)
 
 -- | Resolve the property schema from a page's parent.
 fetchParentSchema :: Methods -> Parent -> IO (Maybe (Map.Map Text PropertySchema))

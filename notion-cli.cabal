@@ -74,6 +74,7 @@ library
     NotionCli.Commands.Page.Links
     NotionCli.Commands.Page.Parser
     NotionCli.Commands.Page.Print
+    NotionCli.Commands.Page.PropertyParse
     NotionCli.Commands.Page.Types
     NotionCli.Config
     NotionCli.Config.ProjectConfig

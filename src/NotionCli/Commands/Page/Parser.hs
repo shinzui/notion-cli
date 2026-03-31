@@ -3,7 +3,7 @@ module NotionCli.Commands.Page.Parser (
 ) where
 
 import Data.Text qualified as Text
-import NotionCli.Commands.Page.Types (OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageGetOpts (..), PageLinksOpts (..), PagePropsOpts (..), ParentRef (..))
+import NotionCli.Commands.Page.Types (OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageGetOpts (..), PageLinksOpts (..), PagePropsOpts (..), PageSetOpts (..), ParentRef (..))
 import Options.Applicative
 
 pageCommandParser :: Parser PageCommand
@@ -13,6 +13,7 @@ pageCommandParser =
             <> command "create" (info (PageCreate <$> pageCreateParser <**> helper) (progDesc "Create a new page in a database"))
             <> command "links" (info (PageLinks <$> pageLinksParser <**> helper) (progDesc "Extract links from a page"))
             <> command "props" (info (PageProps <$> pagePropsParser <**> helper) (progDesc "View all properties on a page"))
+            <> command "set" (info (PageSet <$> pageSetParser <**> helper) (progDesc "Set properties on a page"))
         )
 
 pageGetParser :: Parser PageGetOpts
@@ -47,6 +48,18 @@ pagePropsParser =
     PagePropsOpts
         <$> optional (Text.pack <$> strArgument (metavar "PAGE_ID_OR_ALIAS" <> help "A Notion page ID, alias, or share URL (uses FZF if not provided)"))
         <*> switch (long "json" <> help "Output properties as JSON")
+
+pageSetParser :: Parser PageSetOpts
+pageSetParser =
+    PageSetOpts
+        <$> optional (Text.pack <$> strArgument (metavar "PAGE_ID_OR_ALIAS" <> help "A Notion page ID, alias, or share URL (uses FZF if not provided)"))
+        <*> some (option parsePropAssignment (long "prop" <> metavar "NAME=VALUE" <> help "Set a property value (repeatable)"))
+  where
+    parsePropAssignment :: ReadM (Text.Text, Text.Text)
+    parsePropAssignment = eitherReader $ \s ->
+        case break (== '=') s of
+            (_, []) -> Left "Expected NAME=VALUE format"
+            (k, _ : v) -> Right (Text.pack k, Text.pack v)
 
 parentRefParser :: Parser ParentRef
 parentRefParser =
