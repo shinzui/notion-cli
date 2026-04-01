@@ -18,8 +18,8 @@ import Notion.V1.DataSources (DataSourceObject (..))
 import Notion.V1.Databases (DataSource (..), DatabaseObject (..))
 import Notion.V1.Pages (PageObject (..), mkCreatePage, mkUpdatePage)
 import Notion.V1.Pages qualified as Pages
-import Notion.V1.Properties (PropertySchema)
-import Notion.V1.PropertyValue (PropertyValue, fileUploadFilesValue, titleValue)
+import Notion.V1.Properties (PropertySchema (..))
+import Notion.V1.PropertyValue (PropertyValue (..), RelationRef (..), fileUploadFilesValue, relationValue, titleValue)
 import Notion.V1.RichText (RichText (..), RichTextContent (..), TextContent (..), defaultAnnotations)
 import NotionCli.Alias (setAlias, withAliasDb)
 import NotionCli.Alias.Resolve (resolveIdOrAlias)
@@ -93,7 +93,7 @@ handlePageCommand fzfConfig config methods = \case
                 TextIO.hPutStrLn stderr "Error: Cannot determine property schema for this page. The page may not belong to a database."
                 exitFailure
             Just schemaMap -> do
-                parsedProps <- mapM (parseAssignment schemaMap) propAssignments
+                parsedProps <- mapM (parseAssignment dir (workspaceName config) schemaMap) propAssignments
                 fileProps <- mapM (uploadFileAssignment methods) fileAssignments
                 let allProps = parsedProps <> fileProps
                     update = mkUpdatePage (Map.fromList allProps)
@@ -141,8 +141,8 @@ handlePageCommand fzfConfig config methods = \case
             TextIO.putStrLn $ "Alias " <> bold ("'" <> k <> "'") <> " created."
 
 -- | Parse a single NAME=VALUE assignment against the schema.
-parseAssignment :: Map.Map Text PropertySchema -> (Text, Text) -> IO (Text, PropertyValue)
-parseAssignment schemaMap (propName, rawValue) =
+parseAssignment :: FilePath -> Text -> Map.Map Text PropertySchema -> (Text, Text) -> IO (Text, PropertyValue)
+parseAssignment dir workspace schemaMap (propName, rawValue) =
     case Map.lookup propName schemaMap of
         Nothing -> do
             let available = Map.keys schemaMap
@@ -153,7 +153,21 @@ parseAssignment schemaMap (propName, rawValue) =
                 Left err -> do
                     TextIO.hPutStrLn stderr $ "Error: " <> err
                     exitFailure
-                Right pv -> pure (propName, pv)
+                Right pv -> do
+                    resolved <- resolveRelationIds dir workspace schema pv
+                    pure (propName, resolved)
+
+-- | Resolve aliases and Notion URLs in relation property values.
+resolveRelationIds :: FilePath -> Text -> PropertySchema -> PropertyValue -> IO PropertyValue
+resolveRelationIds dir workspace schema pv = case (schema, pv) of
+    (RelationSchema{}, RelationValue _ refs) -> do
+        resolvedRefs <- Vector.mapM resolveRef refs
+        pure $ relationValue (Vector.toList (fmap (\RelationRef{id = rid} -> rid) resolvedRefs))
+    _ -> pure pv
+  where
+    resolveRef (RelationRef (UUID rawId)) = do
+        resolved <- resolveIdOrAlias dir workspace (Just PageResource) rawId
+        pure $ RelationRef (UUID resolved)
 
 -- | Upload a file and return a property assignment.
 uploadFileAssignment :: Methods -> (Text, FilePath) -> IO (Text, PropertyValue)
