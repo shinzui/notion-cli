@@ -92,6 +92,11 @@ library
     NotionCli.Commands.Search.Parser
     NotionCli.Commands.Search.Print
     NotionCli.Commands.Search.Types
+    NotionCli.Commands.User
+    NotionCli.Commands.User.Handler
+    NotionCli.Commands.User.Parser
+    NotionCli.Commands.User.Print
+    NotionCli.Commands.User.Types
     NotionCli.Commands.View
     NotionCli.Commands.View.Handler
     NotionCli.Commands.View.Parser

@@ -33,6 +33,9 @@ filteringTopicContent = $(embedStringFile "help/filtering.md")
 fzfTopicContent :: Text
 fzfTopicContent = $(embedStringFile "help/fzf.md")
 
+usersTopicContent :: Text
+usersTopicContent = $(embedStringFile "help/users.md")
+
 helpTopics :: [HelpTopic]
 helpTopics =
     [ HelpTopic "aliases" "Managing aliases for resource IDs" aliasesTopicContent
@@ -42,6 +45,7 @@ helpTopics =
     , HelpTopic "filtering" "Advanced filtering and sorting for queries" filteringTopicContent
     , HelpTopic "fzf" "Interactive selection with fzf" fzfTopicContent
     , HelpTopic "pages" "Working with Notion pages" pagesTopicContent
+    , HelpTopic "users" "Listing and retrieving workspace users" usersTopicContent
     ]
 
 handleHelpCommand :: HelpCommand -> IO ()

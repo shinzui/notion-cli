@@ -16,6 +16,7 @@ import NotionCli.Commands.Database (DatabaseCommand, databaseCommandParser, hand
 import NotionCli.Commands.Help (HelpCommand, handleHelpCommand, helpCommandParser)
 import NotionCli.Commands.Page (PageCommand, handlePageCommand, pageCommandParser)
 import NotionCli.Commands.Search (SearchCommand, handleSearchCommand, searchCommandParser)
+import NotionCli.Commands.User (UserCommand, handleUserCommand, userCommandParser)
 import NotionCli.Commands.View (ViewCommand, handleViewCommand, viewCommandParser)
 import NotionCli.Config (resolveConfig, withNotionClient)
 import NotionCli.Config.Types (ResolvedConfig, UserConfig (..), defaultUserConfig)
@@ -41,6 +42,7 @@ data Command
     | Config !ConfigCommand
     | Help !HelpCommand
     | Search !SearchCommand
+    | User !UserCommand
     | View !ViewCommand
     | Alias !AliasCommand
     | Agent !AgentCommand
@@ -75,6 +77,7 @@ commandsParser =
             <> command "datasource" (info (DataSource <$> dataSourceCommandParser <**> helper) (progDesc "Manage Notion data sources"))
             <> command "view" (info (View <$> viewCommandParser <**> helper) (progDesc "Manage Notion views"))
             <> command "search" (info (Search <$> searchCommandParser <**> helper) (progDesc "Search across the workspace"))
+            <> command "user" (info (User <$> userCommandParser <**> helper) (progDesc "Manage Notion users"))
             <> command "alias" (info (Alias <$> aliasCommandParser <**> helper) (progDesc "Manage aliases for Notion resource IDs"))
             <> command "completions" (info (Completions <$> completionsCommandParser <**> helper) (progDesc "Generate shell completion scripts"))
             <> command "config" (info (Config <$> configCommandParser <**> helper) (progDesc "Manage configuration"))
@@ -141,6 +144,7 @@ handleCommand fzfConfig config methods = \case
     DataSource dsCmd -> handleDataSourceCommand fzfConfig config methods dsCmd
     View viewCmd -> handleViewCommand fzfConfig config methods viewCmd
     Search searchCmd -> handleSearchCommand methods searchCmd
+    User userCmd -> handleUserCommand methods userCmd
     Completions _ -> error "unreachable: completions commands handled before client creation"
     Config _ -> error "unreachable: config commands handled before client creation"
     Help _ -> error "unreachable: help commands handled before client creation"
