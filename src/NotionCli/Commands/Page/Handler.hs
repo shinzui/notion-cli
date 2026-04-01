@@ -28,7 +28,7 @@ import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Commands.Page.Links (extractLinks, printLinks, printLinksJson)
 import NotionCli.Commands.Page.Print (extractTitle, printPage, printPageJson, printPageProps, printPagePropsJson)
 import NotionCli.Commands.Page.PropertyParse (parsePropertyValue)
-import NotionCli.Commands.Page.Types (OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageGetOpts (..), PageLinksOpts (..), PagePropsOpts (..), PageSetOpts (..), ParentRef (..))
+import NotionCli.Commands.Page.Types (AssignOp (..), OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageGetOpts (..), PageLinksOpts (..), PagePropsOpts (..), PageSetOpts (..), ParentRef (..))
 import NotionCli.Config.Types (ResolvedConfig (..))
 import NotionCli.FileUpload (uploadFile)
 import NotionCli.Fzf (FzfConfig)
@@ -93,7 +93,15 @@ handlePageCommand fzfConfig config methods = \case
                 TextIO.hPutStrLn stderr "Error: Cannot determine property schema for this page. The page may not belong to a database."
                 exitFailure
             Just schemaMap -> do
-                parsedProps <- mapM (parseAssignment dir (workspaceName config) schemaMap) propAssignments
+                -- For += / -=, we need current page properties
+                let needsCurrentProps = any (\(_, op, _) -> op /= OpReplace) propAssignments
+                currentProps <-
+                    if needsCurrentProps
+                        then do
+                            PageObject{properties = p} <- retrievePage methods uuid
+                            pure p
+                        else pure Map.empty
+                parsedProps <- mapM (handleAssignment dir (workspaceName config) schemaMap currentProps) propAssignments
                 fileProps <- mapM (uploadFileAssignment methods) fileAssignments
                 let allProps = parsedProps <> fileProps
                     update = mkUpdatePage (Map.fromList allProps)
@@ -140,22 +148,89 @@ handlePageCommand fzfConfig config methods = \case
                 setAlias conn (workspaceName config) k PageResource pageIdText Nothing
             TextIO.putStrLn $ "Alias " <> bold ("'" <> k <> "'") <> " created."
 
--- | Parse a single NAME=VALUE assignment against the schema.
-parseAssignment :: FilePath -> Text -> Map.Map Text PropertySchema -> (Text, Text) -> IO (Text, PropertyValue)
-parseAssignment dir workspace schemaMap (propName, rawValue) =
+-- | Handle a property assignment with support for =, +=, and -= operators.
+handleAssignment :: FilePath -> Text -> Map.Map Text PropertySchema -> Map.Map Text PropertyValue -> (Text, AssignOp, Text) -> IO (Text, PropertyValue)
+handleAssignment dir workspace schemaMap currentProps (propName, op, rawValue) =
     case Map.lookup propName schemaMap of
         Nothing -> do
             let available = Map.keys schemaMap
             TextIO.hPutStrLn stderr $ "Error: Unknown property '" <> propName <> "'. Available properties: " <> Text.intercalate ", " available
             exitFailure
-        Just schema ->
-            case parsePropertyValue schema rawValue of
-                Left err -> do
-                    TextIO.hPutStrLn stderr $ "Error: " <> err
-                    exitFailure
-                Right pv -> do
-                    resolved <- resolveRelationIds dir workspace schema pv
-                    pure (propName, resolved)
+        Just schema -> case op of
+            OpReplace -> do
+                pv <- parseAndResolve dir workspace schema rawValue
+                pure (propName, pv)
+            OpAppend -> do
+                case schema of
+                    RelationSchema{} -> do
+                        newPv <- parseAndResolve dir workspace schema rawValue
+                        let existingIds = extractRelationIds (Map.lookup propName currentProps)
+                            newIds = extractRelationIdsFromValue newPv
+                            merged = existingIds <> filter (`notElem` existingIds) newIds
+                        pure (propName, relationValue merged)
+                    _ -> do
+                        TextIO.hPutStrLn stderr $ "Error: Operator '+=' is only supported for relation properties, not " <> propValueType schema
+                        exitFailure
+            OpRemove -> do
+                case schema of
+                    RelationSchema{} -> do
+                        removePv <- parseAndResolve dir workspace schema rawValue
+                        let existingIds = extractRelationIds (Map.lookup propName currentProps)
+                            removeIds = extractRelationIdsFromValue removePv
+                            remaining = filter (`notElem` removeIds) existingIds
+                        pure (propName, relationValue remaining)
+                    _ -> do
+                        TextIO.hPutStrLn stderr $ "Error: Operator '-=' is only supported for relation properties, not " <> propValueType schema
+                        exitFailure
+
+-- | Parse a raw value and resolve any aliases in relation IDs.
+parseAndResolve :: FilePath -> Text -> PropertySchema -> Text -> IO PropertyValue
+parseAndResolve dir workspace schema rawValue =
+    case parsePropertyValue schema rawValue of
+        Left err -> do
+            TextIO.hPutStrLn stderr $ "Error: " <> err
+            exitFailure
+        Right pv -> resolveRelationIds dir workspace schema pv
+
+-- | Extract relation UUIDs from an existing property value.
+extractRelationIds :: Maybe PropertyValue -> [UUID]
+extractRelationIds = \case
+    Just (RelationValue _ refs) -> Vector.toList (fmap (\RelationRef{id = rid} -> rid) refs)
+    _ -> []
+
+-- | Extract relation UUIDs from a freshly parsed property value.
+extractRelationIdsFromValue :: PropertyValue -> [UUID]
+extractRelationIdsFromValue = \case
+    RelationValue _ refs -> Vector.toList (fmap (\RelationRef{id = rid} -> rid) refs)
+    _ -> []
+
+-- | Human-readable property type name from schema.
+propValueType :: PropertySchema -> Text
+propValueType = \case
+    TitleSchema{} -> "title"
+    RichTextSchema{} -> "rich_text"
+    NumberSchema{} -> "number"
+    SelectSchema{} -> "select"
+    MultiSelectSchema{} -> "multi_select"
+    StatusSchema{} -> "status"
+    CheckboxSchema{} -> "checkbox"
+    UrlSchema{} -> "url"
+    EmailSchema{} -> "email"
+    PhoneNumberSchema{} -> "phone_number"
+    DateSchema{} -> "date"
+    RelationSchema{} -> "relation"
+    PeopleSchema{} -> "people"
+    FilesSchema{} -> "files"
+    FormulaSchema{} -> "formula"
+    RollupSchema{} -> "rollup"
+    CreatedTimeSchema{} -> "created_time"
+    CreatedBySchema{} -> "created_by"
+    LastEditedTimeSchema{} -> "last_edited_time"
+    LastEditedBySchema{} -> "last_edited_by"
+    UniqueIdSchema{} -> "unique_id"
+    PlaceSchema{} -> "place"
+    ButtonSchema{} -> "button"
+    VerificationSchema{} -> "verification"
 
 -- | Resolve aliases and Notion URLs in relation property values.
 resolveRelationIds :: FilePath -> Text -> PropertySchema -> PropertyValue -> IO PropertyValue

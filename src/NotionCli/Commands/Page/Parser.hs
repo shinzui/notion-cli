@@ -3,7 +3,7 @@ module NotionCli.Commands.Page.Parser (
 ) where
 
 import Data.Text qualified as Text
-import NotionCli.Commands.Page.Types (OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageGetOpts (..), PageLinksOpts (..), PagePropsOpts (..), PageSetOpts (..), ParentRef (..))
+import NotionCli.Commands.Page.Types (AssignOp (..), OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageGetOpts (..), PageLinksOpts (..), PagePropsOpts (..), PageSetOpts (..), ParentRef (..))
 import Options.Applicative
 
 pageCommandParser :: Parser PageCommand
@@ -53,14 +53,35 @@ pageSetParser :: Parser PageSetOpts
 pageSetParser =
     PageSetOpts
         <$> optional (Text.pack <$> strArgument (metavar "PAGE_ID_OR_ALIAS" <> help "A Notion page ID, alias, or share URL (uses FZF if not provided)"))
-        <*> many (option parsePropAssignment (long "prop" <> metavar "NAME=VALUE" <> help "Set a property value (repeatable)"))
+        <*> many (option parsePropAssignment (long "prop" <> metavar "NAME=VALUE" <> help "Set a property value (use += to append, -= to remove for relations)"))
         <*> many (option parseFileAssignment (long "file" <> metavar "NAME=PATH" <> help "Upload a local file to a file property (repeatable)"))
   where
-    parsePropAssignment :: ReadM (Text.Text, Text.Text)
+    parsePropAssignment :: ReadM (Text.Text, AssignOp, Text.Text)
     parsePropAssignment = eitherReader $ \s ->
-        case break (== '=') s of
-            (_, []) -> Left "Expected NAME=VALUE format"
-            (k, _ : v) -> Right (Text.pack k, Text.pack v)
+        case splitAssignment s of
+            Nothing -> Left "Expected NAME=VALUE, NAME+=VALUE, or NAME-=VALUE format"
+            Just (k, op, v) -> Right (Text.pack k, op, Text.pack v)
+    splitAssignment :: String -> Maybe (String, AssignOp, String)
+    splitAssignment s = case findOp s of
+        Just (k, op, v) -> Just (k, op, v)
+        Nothing -> Nothing
+    findOp :: String -> Maybe (String, AssignOp, String)
+    findOp s =
+        -- Try += first, then -=, then plain =
+        case breakOnSubstr "+=" s of
+            Just (k, v) | not (null k) -> Just (k, OpAppend, v)
+            _ -> case breakOnSubstr "-=" s of
+                Just (k, v) | not (null k) -> Just (k, OpRemove, v)
+                _ -> case break (== '=') s of
+                    (_, []) -> Nothing
+                    (k, _ : v) -> Just (k, OpReplace, v)
+    breakOnSubstr :: String -> String -> Maybe (String, String)
+    breakOnSubstr _ [] = Nothing
+    breakOnSubstr pat str@(c : rest)
+        | take (length pat) str == pat = Just ([], drop (length pat) str)
+        | otherwise = case breakOnSubstr pat rest of
+            Just (before, after) -> Just (c : before, after)
+            Nothing -> Nothing
     parseFileAssignment :: ReadM (Text.Text, FilePath)
     parseFileAssignment = eitherReader $ \s ->
         case break (== '=') s of

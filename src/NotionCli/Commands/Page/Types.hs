@@ -7,6 +7,7 @@ module NotionCli.Commands.Page.Types (
     PageSetOpts (..),
     ParentRef (..),
     OutputFormat (..),
+    AssignOp (..),
 ) where
 
 import NotionCli.Prelude
@@ -54,10 +55,20 @@ data PagePropsOpts = PagePropsOpts
 
 data PageSetOpts = PageSetOpts
     { pageId :: !(Maybe Text)
-    , propAssignments :: ![(Text, Text)]
+    , propAssignments :: ![(Text, AssignOp, Text)]
     , fileAssignments :: ![(Text, FilePath)]
     }
     deriving stock (Show, Generic)
+
+-- | Assignment operator for property updates.
+data AssignOp
+    = -- | Replace the entire property value
+      OpReplace
+    | -- | Append to a list property (relations, people)
+      OpAppend
+    | -- | Remove from a list property (relations, people)
+      OpRemove
+    deriving stock (Show, Eq)
 
 data OutputFormat = Human | Json | Markdown
     deriving stock (Show)
