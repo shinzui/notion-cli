@@ -25,7 +25,7 @@ import Data.Vector qualified as Vector
 import Notion.V1.Common (UUID (..))
 import Notion.V1.DataSources (DataSourceObject (..))
 import Notion.V1.Pages (PageObject (..))
-import Notion.V1.Properties (PropertySchema (..))
+import Notion.V1.Properties (PropertySchema (..), RelationType (..))
 import Notion.V1.PropertyValue (PropertyValue (..), SelectOptionValue (..))
 import Notion.V1.RichText (RichText (..))
 import Notion.V1.Search (SearchResult (..))
@@ -68,7 +68,11 @@ schemaTypeName = \case
     EmailSchema{} -> "email"
     PhoneNumberSchema{} -> "phone_number"
     FormulaSchema{} -> "formula"
-    RelationSchema{} -> "relation"
+    RelationSchema{relationDataSourceId = UUID dsId, relationType} ->
+        let typeInfo = case relationType of
+                SingleProperty -> "one-way"
+                DualProperty{syncedPropertyName = name} -> "two-way, synced: " <> name
+         in "relation -> " <> dsId <> " (" <> typeInfo <> ")"
     RollupSchema{} -> "rollup"
     CreatedTimeSchema{} -> "created_time"
     CreatedBySchema{} -> "created_by"
