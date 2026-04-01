@@ -8,15 +8,15 @@ QUICK START
 
   Filter pages where Status equals "Done":
 
-    notion-cli datasource query my-source --where 'Status:eq:Done'
+    ntn datasource query my-source --where 'Status:eq:Done'
 
   Sort by name alphabetically:
 
-    notion-cli datasource query my-source --sort 'Name:asc'
+    ntn datasource query my-source --sort 'Name:asc'
 
   Combine both:
 
-    notion-cli datasource query my-source \
+    ntn datasource query my-source \
       --where 'Status:neq:Done' --sort 'Due:asc'
 
 THE --where FLAG
@@ -29,7 +29,7 @@ THE --where FLAG
 
   The flag is repeatable. Each --where adds another condition:
 
-    notion-cli datasource query my-source \
+    ntn datasource query my-source \
       --where 'Priority:eq:High' \
       --where 'Status:neq:Done'
 
@@ -171,7 +171,7 @@ COMPOUND LOGIC (AND / OR)
   By default, multiple filters are combined with AND logic: a page
   must match ALL conditions to appear in results.
 
-    notion-cli datasource query my-source \
+    ntn datasource query my-source \
       --where 'Priority:eq:High' --where 'Status:neq:Done'
 
   This returns pages where Priority is High AND Status is not Done.
@@ -179,7 +179,7 @@ COMPOUND LOGIC (AND / OR)
   Use --filter-logic or to switch to OR logic: a page matches if
   ANY condition is true.
 
-    notion-cli datasource query my-source \
+    ntn datasource query my-source \
       --where 'Status:eq:Done' --where 'Status:eq:Archived' \
       --filter-logic or
 
@@ -188,7 +188,7 @@ COMPOUND LOGIC (AND / OR)
   The logic applies to all filters, including legacy --filter and
   --filter-status flags when mixed with --where:
 
-    notion-cli datasource query my-source \
+    ntn datasource query my-source \
       --filter-status "In Progress" --where 'Priority:eq:High'
 
 SORTING
@@ -196,13 +196,13 @@ SORTING
   Use --sort to control result order. The format is PROPERTY:asc
   or PROPERTY:desc.
 
-    notion-cli datasource query my-source --sort 'Name:asc'
-    notion-cli datasource query my-source --sort 'Due:desc'
+    ntn datasource query my-source --sort 'Name:asc'
+    ntn datasource query my-source --sort 'Due:desc'
 
   The flag is repeatable. The first --sort is the primary sort key,
   the second is the tiebreaker, and so on:
 
-    notion-cli datasource query my-source \
+    ntn datasource query my-source \
       --sort 'Priority:desc' --sort 'Name:asc'
 
   This sorts by Priority descending first, then by Name ascending
@@ -211,8 +211,8 @@ SORTING
   Timestamp sorts use the reserved names "created_time" and
   "last_edited_time":
 
-    notion-cli datasource query my-source --sort 'created_time:desc'
-    notion-cli datasource query my-source --sort 'last_edited_time:asc'
+    ntn datasource query my-source --sort 'created_time:desc'
+    ntn datasource query my-source --sort 'last_edited_time:asc'
 
 LEGACY FILTER FLAGS
 
@@ -222,8 +222,8 @@ LEGACY FILTER FLAGS
     --filter-status VALUE       Filter by Status property (select equals)
     --filter PROPERTY=VALUE     Filter by any select property (repeatable)
 
-    notion-cli datasource query my-source --filter-status "Done"
-    notion-cli datasource query my-source --filter Priority=High
+    ntn datasource query my-source --filter-status "Done"
+    ntn datasource query my-source --filter Priority=High
 
   These are convenience shortcuts. The --where flag can express the
   same conditions and more:

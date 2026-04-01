@@ -101,7 +101,7 @@ opts :: ParserInfo FullCommand
 opts =
     info
         (fullCommandParser <**> helper <**> versionOpt)
-        (fullDesc <> header "notion-cli - CLI for interacting with a Notion workspace")
+        (fullDesc <> header "ntn - CLI for interacting with a Notion workspace")
 
 runCli :: IO ()
 runCli = do

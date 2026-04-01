@@ -31,60 +31,60 @@ COMMAND OVERVIEW
 
 DATABASE COMMANDS
 
-  notion-cli database get DATABASE_ID_OR_ALIAS
+  ntn database get DATABASE_ID_OR_ALIAS
 
   Retrieves database metadata including title, URL, and data sources.
   Accepts a raw UUID or an alias:
 
-    notion-cli database get my-tasks
-    notion-cli database get 1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d
+    ntn database get my-tasks
+    ntn database get 1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d
 
   Use --json for raw JSON output:
 
-    notion-cli database get my-tasks --json
+    ntn database get my-tasks --json
 
-  notion-cli database datasources DATABASE_ID_OR_ALIAS
+  ntn database datasources DATABASE_ID_OR_ALIAS
 
   Lists the data sources within a database, showing each data source's
   name and ID. This is useful for finding data source IDs to use with
   the "datasource" commands below.
 
-    notion-cli database datasources my-tasks
+    ntn database datasources my-tasks
 
 DATA SOURCE COMMANDS
 
-  notion-cli datasource get DATA_SOURCE_ID_OR_ALIAS
+  ntn datasource get DATA_SOURCE_ID_OR_ALIAS
 
   Retrieves a data source's metadata, including title, URL, description,
   and a listing of all property schemas (columns with their types):
 
-    notion-cli datasource get my-source
+    ntn datasource get my-source
 
   Use --json for raw JSON output:
 
-    notion-cli datasource get my-source --json
+    ntn datasource get my-source --json
 
 QUERYING A DATA SOURCE
 
-  notion-cli datasource query DATA_SOURCE_ID_OR_ALIAS
+  ntn datasource query DATA_SOURCE_ID_OR_ALIAS
 
   Lists all pages in a data source. Each result shows the page title,
   status (if present), and URL:
 
-    notion-cli datasource query my-source
+    ntn datasource query my-source
 
   Use --json to get the full page objects as JSON:
 
-    notion-cli datasource query my-source --json
+    ntn datasource query my-source --json
 
   Filter by status property:
 
-    notion-cli datasource query my-source --filter-status "Done"
+    ntn datasource query my-source --filter-status "Done"
 
   Filter by any select property (repeatable):
 
-    notion-cli datasource query my-source --filter Priority=High
-    notion-cli datasource query my-source --filter-status "In Progress" --filter Priority=High
+    ntn datasource query my-source --filter Priority=High
+    ntn datasource query my-source --filter-status "In Progress" --filter Priority=High
 
   Multiple filters are combined with AND logic.
 
@@ -147,13 +147,13 @@ COMPOUND FILTER LOGIC
   By default, multiple filters are combined with AND. Use --filter-logic
   to switch to OR:
 
-    notion-cli datasource query my-source \
+    ntn datasource query my-source \
       --where 'Status:eq:Done' --where 'Status:eq:Archived' \
       --filter-logic or
 
   Legacy --filter and --filter-status flags can be combined with --where:
 
-    notion-cli datasource query my-source \
+    ntn datasource query my-source \
       --filter-status "In Progress" --where 'Priority:eq:High'
 
 SORTING
@@ -162,90 +162,90 @@ SORTING
   PROPERTY:desc. The flag is repeatable; the first --sort is the
   primary sort key:
 
-    notion-cli datasource query my-source --sort 'Name:asc'
-    notion-cli datasource query my-source --sort 'Priority:desc' --sort 'Name:asc'
+    ntn datasource query my-source --sort 'Name:asc'
+    ntn datasource query my-source --sort 'Priority:desc' --sort 'Name:asc'
 
   Sort by timestamp using the reserved names created_time and
   last_edited_time:
 
-    notion-cli datasource query my-source --sort 'created_time:desc'
-    notion-cli datasource query my-source --sort 'last_edited_time:asc'
+    ntn datasource query my-source --sort 'created_time:desc'
+    ntn datasource query my-source --sort 'last_edited_time:asc'
 
   Sorting and filtering can be combined:
 
-    notion-cli datasource query my-source \
+    ntn datasource query my-source \
       --where 'Status:neq:Done' --sort 'Due:asc'
 
 SCHEMA MANAGEMENT
 
-  notion-cli datasource add-prop DATA_SOURCE_ID_OR_ALIAS --name NAME --type TYPE
+  ntn datasource add-prop DATA_SOURCE_ID_OR_ALIAS --name NAME --type TYPE
 
   Adds a new property (column) to a data source's schema. The --type
   flag specifies the property type:
 
-    notion-cli datasource add-prop my-source --name "Notes" --type rich_text
-    notion-cli datasource add-prop my-source --name "Done" --type checkbox
-    notion-cli datasource add-prop my-source --name "Due Date" --type date
+    ntn datasource add-prop my-source --name "Notes" --type rich_text
+    ntn datasource add-prop my-source --name "Done" --type checkbox
+    ntn datasource add-prop my-source --name "Due Date" --type date
 
   For select and multi-select types, use --options to define initial
   choices:
 
-    notion-cli datasource add-prop my-source \
+    ntn datasource add-prop my-source \
       --name "Priority" --type select --options "High,Medium,Low"
-    notion-cli datasource add-prop my-source \
+    ntn datasource add-prop my-source \
       --name "Tags" --type multi_select --options "Frontend,Backend,Infra"
 
   For number types, use --number-format to set the display format
   (defaults to plain number):
 
-    notion-cli datasource add-prop my-source \
+    ntn datasource add-prop my-source \
       --name "Budget" --type number --number-format dollar
-    notion-cli datasource add-prop my-source \
+    ntn datasource add-prop my-source \
       --name "Progress" --type number --number-format percent
 
   For formula types, use --formula to provide the expression:
 
-    notion-cli datasource add-prop my-source \
+    ntn datasource add-prop my-source \
       --name "Full Name" --type formula --formula 'prop("First") + " " + prop("Last")'
 
   For relation types, use --related-ds to specify the target data
   source ID:
 
-    notion-cli datasource add-prop my-source \
+    ntn datasource add-prop my-source \
       --name "Tasks" --type relation --related-ds 1a2b3c4d-...
 
   Supported types: title, rich_text, number, select, multi_select,
   date, people, files, checkbox, url, email, phone_number, formula,
   relation, status.
 
-  notion-cli datasource remove-prop DATA_SOURCE_ID_OR_ALIAS --name NAME
+  ntn datasource remove-prop DATA_SOURCE_ID_OR_ALIAS --name NAME
 
   Removes a property from the schema. WARNING: this permanently deletes
   the property's data across all pages and cannot be undone.
 
-    notion-cli datasource remove-prop my-source --name "Notes"
+    ntn datasource remove-prop my-source --name "Notes"
 
   If the property does not exist, an error is printed listing the
   available property names.
 
-  notion-cli datasource rename-prop DATA_SOURCE_ID_OR_ALIAS --name NAME --to NEW_NAME
+  ntn datasource rename-prop DATA_SOURCE_ID_OR_ALIAS --name NAME --to NEW_NAME
 
   Renames a property without affecting its data or type:
 
-    notion-cli datasource rename-prop my-source --name "Notes" --to "Description"
+    ntn datasource rename-prop my-source --name "Notes" --to "Description"
 
 LISTING VIEWS
 
-  notion-cli datasource views DATA_SOURCE_ID_OR_ALIAS
+  ntn datasource views DATA_SOURCE_ID_OR_ALIAS
 
   Lists all saved views (table, board, list, calendar, etc.) on a
   data source:
 
-    notion-cli datasource views my-source
+    ntn datasource views my-source
 
   Use --json for JSON output:
 
-    notion-cli datasource views my-source --json
+    ntn datasource views my-source --json
 
 VIEW MANAGEMENT
 
@@ -253,23 +253,23 @@ VIEW MANAGEMENT
   Views control how data is displayed — as a table, board, calendar,
   gallery, list, timeline, form, chart, map, or dashboard.
 
-  notion-cli view get VIEW_ID_OR_ALIAS
+  ntn view get VIEW_ID_OR_ALIAS
 
   Retrieves a view's details including name, type, data source,
   filter, sorts, and configuration:
 
-    notion-cli view get 56c6d91a-f669-4658-ae1e-ce92f9e4790a
+    ntn view get 56c6d91a-f669-4658-ae1e-ce92f9e4790a
 
   Use --json for the full JSON representation:
 
-    notion-cli view get my-view --json
+    ntn view get my-view --json
 
-  notion-cli view create DATA_SOURCE_ID_OR_ALIAS --database DB_ID --name NAME --type TYPE
+  ntn view create DATA_SOURCE_ID_OR_ALIAS --database DB_ID --name NAME --type TYPE
 
   Creates a new view on a data source. Both the data source ID and
   the parent database ID are required:
 
-    notion-cli view create my-source \
+    ntn view create my-source \
       --database my-db --name "Sprint Board" --type board
 
   Supported view types: table, board, list, calendar, timeline,
@@ -277,73 +277,73 @@ VIEW MANAGEMENT
 
   Add sorts with the --sort flag (repeatable, first is primary):
 
-    notion-cli view create my-source \
+    ntn view create my-source \
       --database my-db --name "By Date" --type table \
       --sort "Due:desc"
 
   Pass a raw JSON filter with --filter-json:
 
-    notion-cli view create my-source \
+    ntn view create my-source \
       --database my-db --name "Done Items" --type table \
       --filter-json '{"property":"Status","status":{"equals":"Done"}}'
 
   Pass view-type-specific configuration with --config-json:
 
-    notion-cli view create my-source \
+    ntn view create my-source \
       --database my-db --name "Custom" --type table \
       --config-json '{"type":"table"}'
 
   Use --json to get the full created view object:
 
-    notion-cli view create my-source \
+    ntn view create my-source \
       --database my-db --name "API View" --type table --json
 
-  notion-cli view update VIEW_ID_OR_ALIAS
+  ntn view update VIEW_ID_OR_ALIAS
 
   Updates an existing view. All fields are optional — only the
   provided flags are changed:
 
-    notion-cli view update my-view --name "Renamed View"
-    notion-cli view update my-view --sort "Status:asc" --sort "Name:desc"
-    notion-cli view update my-view --filter-json '{"property":"Priority","select":{"equals":"High"}}'
+    ntn view update my-view --name "Renamed View"
+    ntn view update my-view --sort "Status:asc" --sort "Name:desc"
+    ntn view update my-view --filter-json '{"property":"Priority","select":{"equals":"High"}}'
 
-  notion-cli view delete VIEW_ID_OR_ALIAS
+  ntn view delete VIEW_ID_OR_ALIAS
 
   Deletes a view permanently:
 
-    notion-cli view delete 56c6d91a-f669-4658-ae1e-ce92f9e4790a
+    ntn view delete 56c6d91a-f669-4658-ae1e-ce92f9e4790a
 
 SEARCHING FOR DATA SOURCES
 
-  notion-cli datasource search QUERY
+  ntn datasource search QUERY
 
   Searches across the workspace for data sources matching the query
   text. Returns matching data source names and IDs:
 
-    notion-cli datasource search "meeting notes"
+    ntn datasource search "meeting notes"
 
   Use --json for JSON output:
 
-    notion-cli datasource search "meeting notes" --json
+    ntn datasource search "meeting notes" --json
 
 ALIASES
 
   All database and data source commands accept aliases in place of
   UUIDs. Create aliases with a known ID:
 
-    notion-cli alias set my-tasks --database 1a2b3c4d-...
-    notion-cli alias set my-source --data-source 5e6f7a8b-...
+    ntn alias set my-tasks --database 1a2b3c4d-...
+    ntn alias set my-source --data-source 5e6f7a8b-...
 
   Or search for a resource by name:
 
-    notion-cli alias set my-tasks --search "Team Tasks"
+    ntn alias set my-tasks --search "Team Tasks"
 
-  See "notion-cli help aliases" for details on alias management.
+  See "ntn help aliases" for details on alias management.
 
 WORKSPACE SELECTION
 
   All commands use the resolved workspace configuration. Override the
   workspace for a single command with the -w flag:
 
-    notion-cli -w work database get my-tasks
-    notion-cli -w work datasource query my-source
+    ntn -w work database get my-tasks
+    ntn -w work datasource query my-source

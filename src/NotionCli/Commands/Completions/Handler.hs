@@ -19,7 +19,7 @@ handleCompletionsCommand = \case
 generateBashCompletion :: Text
 generateBashCompletion =
     T.unlines
-        [ "_notion_cli_completions() {"
+        [ "_ntn_completions() {"
         , "    local CMDLINE"
         , "    local IFS=$'\\n'"
         , "    CMDLINE=(--bash-completion-index $COMP_CWORD)"
@@ -28,18 +28,18 @@ generateBashCompletion =
         , "        CMDLINE=(${CMDLINE[@]} --bash-completion-word \"$arg\")"
         , "    done"
         , ""
-        , "    COMPREPLY=( $(notion-cli \"${CMDLINE[@]}\" 2>/dev/null) )"
+        , "    COMPREPLY=( $(ntn \"${CMDLINE[@]}\" 2>/dev/null) )"
         , "}"
         , ""
-        , "complete -o filenames -F _notion_cli_completions notion-cli"
+        , "complete -o filenames -F _ntn_completions ntn"
         ]
 
 generateZshCompletion :: Text
 generateZshCompletion =
     T.unlines
-        [ "#compdef notion-cli"
+        [ "#compdef ntn"
         , ""
-        , "_notion_cli() {"
+        , "_ntn() {"
         , "    local -a completions"
         , "    local CMDLINE"
         , "    local IFS=$'\\n'"
@@ -51,7 +51,7 @@ generateZshCompletion =
         , "    done"
         , ""
         , "    local line"
-        , "    for line in $(notion-cli \"${CMDLINE[@]}\" 2>/dev/null); do"
+        , "    for line in $(ntn \"${CMDLINE[@]}\" 2>/dev/null); do"
         , "        local word=${line%%$'\\t'*}"
         , "        local desc=${line#*$'\\t'}"
         , "        if [[ \"$word\" != \"$desc\" ]]; then"
@@ -62,20 +62,20 @@ generateZshCompletion =
         , "    done"
         , ""
         , "    if [[ ${#completions[@]} -gt 0 ]]; then"
-        , "        _describe 'notion-cli' completions"
+        , "        _describe 'ntn' completions"
         , "    fi"
         , "}"
         , ""
-        , "_notion_cli"
+        , "_ntn"
         ]
 
 generateFishCompletion :: Text
 generateFishCompletion =
     T.unlines
         [ "# Disable file completion by default"
-        , "complete -c notion-cli -f"
+        , "complete -c ntn -f"
         , ""
-        , "function __notion_cli_complete"
+        , "function __ntn_complete"
         , "    set -l tokens (commandline -cop)"
         , "    set -l current (commandline -ct)"
         , "    set -l index (count $tokens)"
@@ -86,7 +86,7 @@ generateFishCompletion =
         , "    end"
         , "    set args $args --bash-completion-word \"$current\""
         , ""
-        , "    for line in (notion-cli $args 2>/dev/null)"
+        , "    for line in (ntn $args 2>/dev/null)"
         , "        # Split on tab: word<TAB>description"
         , "        set -l parts (string split \\t -- $line)"
         , "        if test (count $parts) -ge 2"
@@ -97,5 +97,5 @@ generateFishCompletion =
         , "    end"
         , "end"
         , ""
-        , "complete -c notion-cli -a '(__notion_cli_complete)'"
+        , "complete -c ntn -a '(__ntn_complete)'"
         ]

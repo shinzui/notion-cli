@@ -12,14 +12,14 @@ import System.FilePath ((</>))
 
 {- | Find the user config file by checking locations in priority order.
 
-1. @NOTION_CLI_CONFIG@ environment variable (if set and file exists)
-2. @~\/.config\/notion-cli\/config.kdl@ (XDG config directory)
+1. @NTN_CONFIG@ environment variable (if set and file exists)
+2. @~\/.config\/ntn\/config.kdl@ (XDG config directory)
 
 Returns the file path and its source, or 'Nothing' if no config file exists.
 -}
 findConfigFile :: IO (Maybe (FilePath, ConfigSource))
 findConfigFile = do
-    mEnvPath <- lookupEnv "NOTION_CLI_CONFIG"
+    mEnvPath <- lookupEnv "NTN_CONFIG"
     case mEnvPath of
         Just envPath -> do
             envExists <- doesFileExist envPath
@@ -30,7 +30,7 @@ findConfigFile = do
   where
     findXDGConfig :: IO (Maybe (FilePath, ConfigSource))
     findXDGConfig = do
-        xdgDir <- getXdgDirectory XdgConfig "notion-cli"
+        xdgDir <- getXdgDirectory XdgConfig "ntn"
         let xdgPath = xdgDir </> "config.kdl"
         xdgExists <- doesFileExist xdgPath
         if xdgExists

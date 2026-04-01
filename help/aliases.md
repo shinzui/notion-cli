@@ -11,17 +11,17 @@ CREATING AN ALIAS
 
   With a known resource ID:
 
-  notion-cli alias set KEY --page PAGE_ID
-  notion-cli alias set KEY --database DATABASE_ID
-  notion-cli alias set KEY --data-source DATA_SOURCE_ID
-  notion-cli alias set KEY --view VIEW_ID
+  ntn alias set KEY --page PAGE_ID
+  ntn alias set KEY --database DATABASE_ID
+  ntn alias set KEY --data-source DATA_SOURCE_ID
+  ntn alias set KEY --view VIEW_ID
 
   Exactly one of --page, --database, --data-source, or --view must
   be provided.
 
   Add a description with -d or --description:
 
-    notion-cli alias set tasks --database abc123 -d "Team tasks board"
+    ntn alias set tasks --database abc123 -d "Team tasks board"
 
   Setting an alias that already exists updates it.
 
@@ -29,12 +29,12 @@ CREATING AN ALIAS BY SEARCH
 
   You can search for a resource by name instead of providing a UUID:
 
-    notion-cli alias set tasks --search "Team Tasks"
+    ntn alias set tasks --search "Team Tasks"
 
   If exactly one resource matches, the alias is created automatically.
   If multiple resources match, a numbered list is displayed:
 
-    notion-cli alias set tasks --search "Tasks"
+    ntn alias set tasks --search "Tasks"
     Multiple matches for 'Tasks':
 
       1. Team Tasks Board  data-source  abc123def456...
@@ -44,12 +44,12 @@ CREATING AN ALIAS BY SEARCH
 
   To select from multiple results:
 
-    notion-cli alias set tasks --search "Tasks" --pick 1
+    ntn alias set tasks --search "Tasks" --pick 1
 
   When KEY is omitted, an alias key is auto-derived from the resource
   title by slugifying it (lowercasing and replacing spaces with hyphens):
 
-    notion-cli alias set --search "Team Tasks Board"
+    ntn alias set --search "Team Tasks Board"
     Alias 'team-tasks-board' set -> data-source abc123... (Team Tasks Board)
 
 USING ALIASES
@@ -57,9 +57,9 @@ USING ALIASES
   Anywhere a page ID, database ID, or data source ID is accepted,
   you can use an alias instead:
 
-    notion-cli page get weekly
-    notion-cli page create --database tasks --title "New task"
-    notion-cli comment list weekly
+    ntn page get weekly
+    ntn page create --database tasks --title "New task"
+    ntn comment list weekly
 
   Raw UUIDs continue to work as before. The CLI distinguishes aliases
   from UUIDs by format (UUIDs are 32 or 36 hex characters).
@@ -70,35 +70,35 @@ INTERACTIVE SELECTION WITH FZF
   the resource ID argument entirely. An interactive picker appears
   showing aliases of the relevant type:
 
-    notion-cli page get            # picks from page aliases
-    notion-cli database get        # picks from database aliases
-    notion-cli datasource query    # picks from data-source aliases
-    notion-cli alias get           # picks from all aliases
+    ntn page get            # picks from page aliases
+    ntn database get        # picks from database aliases
+    ntn datasource query    # picks from data-source aliases
+    ntn alias get           # picks from all aliases
 
   Type to fuzzy search, use arrow keys to navigate, and press Enter
   to select. Press Escape or Ctrl-C to cancel.
 
-  Run 'notion-cli help fzf' for more details.
+  Run 'ntn help fzf' for more details.
 
 VIEWING ALIASES
 
   Show a single alias:
 
-    notion-cli alias get KEY
+    ntn alias get KEY
 
   List all aliases for the current workspace:
 
-    notion-cli alias list
+    ntn alias list
 
 REMOVING AN ALIAS
 
-  notion-cli alias remove KEY
+  ntn alias remove KEY
 
 RENAMING AN ALIAS
 
   Rename an alias while preserving its resource binding and metadata:
 
-    notion-cli alias rename OLD_KEY NEW_KEY
+    ntn alias rename OLD_KEY NEW_KEY
 
   The old key is removed and the new key is created atomically. The
   command fails if the old key does not exist or the new key is already
@@ -108,27 +108,27 @@ EXPORTING AND IMPORTING ALIASES
 
   Export all aliases for the current workspace to JSON (default):
 
-    notion-cli alias export > aliases.json
+    ntn alias export > aliases.json
 
   Export in tab-separated format:
 
-    notion-cli alias export --tsv > aliases.tsv
+    ntn alias export --tsv > aliases.tsv
 
   Import aliases from a file:
 
-    notion-cli alias import aliases.json
+    ntn alias import aliases.json
 
   Import from stdin:
 
-    cat aliases.json | notion-cli alias import -
+    cat aliases.json | ntn alias import -
 
   Preview what would be imported without writing:
 
-    notion-cli alias import aliases.json --dry-run
+    ntn alias import aliases.json --dry-run
 
   Overwrite existing aliases instead of skipping them:
 
-    notion-cli alias import aliases.json --overwrite
+    ntn alias import aliases.json --overwrite
 
   The import format is auto-detected: JSON if the content starts with
   [, otherwise tab-separated.
@@ -138,8 +138,8 @@ WORKSPACE SCOPING
   Aliases are stored per workspace. Use the -w flag to manage aliases
   in a specific workspace:
 
-    notion-cli -w work alias set tasks --database abc123
-    notion-cli -w personal alias set tasks --database def456
+    ntn -w work alias set tasks --database abc123
+    ntn -w personal alias set tasks --database def456
 
   These are two separate aliases. When you run a command, the alias
   is resolved using the active workspace.
@@ -148,11 +148,11 @@ DATA DIRECTORY
 
   By default, the alias database is stored at:
 
-    ~/.local/share/notion-cli/aliases.db
+    ~/.local/share/ntn/aliases.db
 
   You can override this per workspace or per project.
 
-  In your user config (~/.config/notion-cli/config.kdl), add data-dir
+  In your user config (~/.config/ntn/config.kdl), add data-dir
   to a workspace:
 
     workspace "test" {
@@ -160,14 +160,14 @@ DATA DIRECTORY
         data-dir "/tmp/notion-test"
     }
 
-  In a project config (.notion-cli.kdl), add data-dir to use a
+  In a project config (.ntn.kdl), add data-dir to use a
   project-local database:
 
     workspace "dev"
-    data-dir ".notion-cli"
+    data-dir ".ntn"
 
   Resolution priority:
-    project config > workspace config > NOTION_CLI_DATA env > XDG default
+    project config > workspace config > NTN_DATA env > XDG default
 
   Relative paths are resolved against the config file's directory.
 
@@ -176,7 +176,7 @@ STATUS
   Use the status command to see which database is active and the
   current configuration:
 
-    notion-cli alias status
+    ntn alias status
 
   This shows config file paths, workspace, token source, data
   directory, database path, file size, and alias count.

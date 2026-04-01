@@ -9,7 +9,7 @@ import NotionCli.Prelude
 import System.Directory (doesFileExist, getCurrentDirectory)
 import System.FilePath (takeDirectory, (</>))
 
-{- | Walk up the directory tree looking for @.notion-cli.kdl@.
+{- | Walk up the directory tree looking for @.ntn.kdl@.
 
 Starts from the current working directory and checks each parent directory
 until the filesystem root is reached. Returns the path of the first match.
@@ -21,7 +21,7 @@ findProjectConfig = do
   where
     searchUp :: FilePath -> IO (Maybe FilePath)
     searchUp dir = do
-        let candidate = dir </> ".notion-cli.kdl"
+        let candidate = dir </> ".ntn.kdl"
         exists <- doesFileExist candidate
         if exists
             then pure (Just candidate)
@@ -33,7 +33,7 @@ findProjectConfig = do
 
 {- | Load the project config from disk.
 
-Returns 'Nothing' if no @.notion-cli.kdl@ is found in the directory tree.
+Returns 'Nothing' if no @.ntn.kdl@ is found in the directory tree.
 Returns @Just (path, Left err)@ if the file exists but cannot be parsed.
 Returns @Just (path, Right config)@ on success. The path is included so
 callers can resolve relative paths (e.g. @data-dir@) against the config

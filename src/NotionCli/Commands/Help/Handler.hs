@@ -58,7 +58,7 @@ listTopics = do
     Text.putStrLn "HELP TOPICS\n"
     forM_ helpTopics $ \HelpTopic{topicName, topicDescription} ->
         Text.putStrLn $ "  " <> padRight 18 topicName <> topicDescription
-    Text.putStrLn "\nUse 'notion-cli help <topic>' for details."
+    Text.putStrLn "\nUse 'ntn help <topic>' for details."
 
 showTopic :: Text -> IO ()
 showTopic name =

@@ -10,7 +10,7 @@ main = defaultMain tests
 tests :: TestTree
 tests =
     testGroup
-        "notion-cli"
+        "ntn"
         [ NotionCli.UrlTest.tests
         , NotionCli.Commands.DataSource.FilterTest.tests
         ]

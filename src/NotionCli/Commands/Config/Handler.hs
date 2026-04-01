@@ -107,7 +107,7 @@ loadUserConfigSafe = do
         Left _ -> pure Nothing
 
 showSource :: ConfigSource -> Text
-showSource ConfigFromEnv = "NOTION_CLI_CONFIG"
+showSource ConfigFromEnv = "NTN_CONFIG"
 showSource ConfigFromXDG = "XDG"
 
 showWsSource :: WorkspaceSource -> Text
@@ -128,5 +128,5 @@ maskToken t
 showDdSource :: DataDirSource -> Text
 showDdSource DataDirFromProject = "from project config"
 showDdSource DataDirFromWorkspace = "from workspace config"
-showDdSource DataDirFromEnv = "from NOTION_CLI_DATA env var"
+showDdSource DataDirFromEnv = "from NTN_DATA env var"
 showDdSource DataDirFromXDG = "XDG default"

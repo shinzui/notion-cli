@@ -1,6 +1,6 @@
 INTERACTIVE SELECTION WITH FZF
 
-  When fzf (https://github.com/junegunn/fzf) is installed, notion-cli
+  When fzf (https://github.com/junegunn/fzf) is installed, ntn
   can present an interactive fuzzy finder for selecting resources. Any
   command that takes a resource ID or alias as a positional argument
   can be run without that argument — an fzf picker appears showing
@@ -12,36 +12,36 @@ INSTALLING FZF
   Linux:    apt install fzf  (or your package manager)
   General:  https://github.com/junegunn/fzf#installation
 
-  No configuration is needed. notion-cli detects fzf automatically.
+  No configuration is needed. ntn detects fzf automatically.
 
 SUPPORTED COMMANDS
 
   The following commands support interactive selection:
 
-    notion-cli page get
-    notion-cli database get
-    notion-cli database datasources
-    notion-cli datasource get
-    notion-cli datasource query
-    notion-cli datasource views
-    notion-cli view get
-    notion-cli view create
-    notion-cli view update
-    notion-cli view delete
-    notion-cli comment list
-    notion-cli alias get
-    notion-cli alias remove
+    ntn page get
+    ntn database get
+    ntn database datasources
+    ntn datasource get
+    ntn datasource query
+    ntn datasource views
+    ntn view get
+    ntn view create
+    ntn view update
+    ntn view delete
+    ntn comment list
+    ntn alias get
+    ntn alias remove
 
   Each command can still be used with an explicit ID or alias:
 
-    notion-cli page get my-alias
-    notion-cli page get abc123def456...
+    ntn page get my-alias
+    ntn page get abc123def456...
 
   The fzf picker only appears when the argument is omitted.
 
 HOW IT WORKS
 
-  When you omit the resource ID argument, notion-cli:
+  When you omit the resource ID argument, ntn:
 
   1. Loads your configured aliases for the current workspace
   2. Filters them to the relevant resource type (e.g., page aliases

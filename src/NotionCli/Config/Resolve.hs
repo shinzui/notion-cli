@@ -88,7 +88,7 @@ resolveConfig mFlagWorkspace = do
                             <> "' not found in config and NOTION_TOKEN is not set."
                     hPutStrLn stderr ""
                     hPutStrLn stderr "To fix this, either:"
-                    hPutStrLn stderr "  1. Create a config file at ~/.config/notion-cli/config.kdl"
+                    hPutStrLn stderr "  1. Create a config file at ~/.config/ntn/config.kdl"
                     hPutStrLn stderr "  2. Set the NOTION_TOKEN environment variable"
                     exitFailure
 
@@ -110,11 +110,11 @@ resolveDataDir mProjectPath mProjectDataDir mWsDataDir =
                             else Text.unpack dd
                 pure (dir, DataDirFromWorkspace)
             Nothing -> do
-                mEnvPath <- lookupEnv "NOTION_CLI_DATA"
+                mEnvPath <- lookupEnv "NTN_DATA"
                 case mEnvPath of
                     Just envPath -> pure (envPath, DataDirFromEnv)
                     Nothing -> do
-                        xdgDir <- getXdgDirectory XdgData "notion-cli"
+                        xdgDir <- getXdgDirectory XdgData "ntn"
                         pure (xdgDir, DataDirFromXDG)
 
 resolveRelative :: Maybe FilePath -> FilePath -> FilePath

@@ -63,7 +63,7 @@ launchClaude prompt = do
                     , "Read"
                     , "Edit"
                     , "Write"
-                    , "Bash(notion-cli *)"
+                    , "Bash(ntn *)"
                     , "Bash(cat *)"
                     , "Bash(echo *)"
                     , "--append-system-prompt"

@@ -384,7 +384,7 @@ handleStatus config = do
             Text.putStrLn $ "  Status:          " <> dim "(database not yet created)"
 
 showConfigSource :: ConfigSource -> Text
-showConfigSource ConfigFromEnv = "NOTION_CLI_CONFIG"
+showConfigSource ConfigFromEnv = "NTN_CONFIG"
 showConfigSource ConfigFromXDG = "XDG"
 
 showWsSource :: WorkspaceSource -> Text
@@ -400,7 +400,7 @@ showTokenSource TokenFromEnv = "from NOTION_TOKEN env var"
 showDdSource :: DataDirSource -> Text
 showDdSource DataDirFromProject = "from project config"
 showDdSource DataDirFromWorkspace = "from workspace config"
-showDdSource DataDirFromEnv = "from NOTION_CLI_DATA env var"
+showDdSource DataDirFromEnv = "from NTN_DATA env var"
 showDdSource DataDirFromXDG = "XDG default"
 
 maskToken :: Text -> Text

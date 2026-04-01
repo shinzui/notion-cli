@@ -140,7 +140,7 @@ Expected KDL format:
 
 @
 default-workspace "work"
-data-dir ".notion-cli"
+data-dir ".ntn"
 @
 
 The legacy field name @workspace@ is also accepted. If both are present,

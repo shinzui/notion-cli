@@ -1,14 +1,14 @@
 CONFIGURATION
 
-  notion-cli uses a layered configuration system with KDL config files
+  ntn uses a layered configuration system with KDL config files
   and environment variables.
 
 CONFIG FILE LOCATIONS
 
-  User config:     ~/.config/notion-cli/config.kdl
-  Project config:  .notion-cli.kdl (searched up the directory tree)
+  User config:     ~/.config/ntn/config.kdl
+  Project config:  .ntn.kdl (searched up the directory tree)
 
-  The user config path can be overridden with the NOTION_CLI_CONFIG
+  The user config path can be overridden with the NTN_CONFIG
   environment variable.
 
 USER CONFIG FORMAT
@@ -36,7 +36,7 @@ PROJECT CONFIG FORMAT
 
     default-workspace "work"
 
-  Place a .notion-cli.kdl file in your project root. notion-cli walks
+  Place a .ntn.kdl file in your project root. ntn walks
   up from the current directory to find it. The field is optional — a
   project config may also contain only a "data-dir" setting.
 
@@ -48,21 +48,21 @@ RESOLUTION ORDER
   The active workspace is determined by checking, in order:
 
     1. --workspace / -w flag       (highest priority)
-    2. .notion-cli.kdl file        (project config)
+    2. .ntn.kdl file        (project config)
     3. default-workspace setting   (user config)
     4. "default"                   (fallback)
 
   The API token is looked up from the matching workspace in the user
-  config. If the workspace is not found, notion-cli falls back to the
+  config. If the workspace is not found, ntn falls back to the
   NOTION_TOKEN environment variable.
 
 ENVIRONMENT VARIABLES
 
   NOTION_TOKEN        API token (fallback when workspace not in config)
-  NOTION_CLI_CONFIG   Override user config file path
+  NTN_CONFIG   Override user config file path
 
 VERIFYING YOUR SETUP
 
-  Run "notion-cli config show" to see the resolved configuration,
+  Run "ntn config show" to see the resolved configuration,
   including which config files were found, available workspaces,
   the active workspace, and where the token comes from.

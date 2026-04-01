@@ -35,8 +35,8 @@ gitCommitShort = case gitInfo of
     Right gi -> Just $ pack $ take 7 $ giHash gi
     Left _ -> nixGitHash
 
--- | Full version string, e.g. "notion-cli v0.1.0.0 (a1b2c3d)"
+-- | Full version string, e.g. "ntn v0.1.0.0 (a1b2c3d)"
 appVersionWithGit :: Text
-appVersionWithGit = "notion-cli v" <> appVersion <> commitSuffix
+appVersionWithGit = "ntn v" <> appVersion <> commitSuffix
   where
     commitSuffix = maybe "" (\c -> " (" <> c <> ")") gitCommitShort

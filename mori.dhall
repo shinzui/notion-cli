@@ -45,11 +45,11 @@ in  { project =
         , config = [] : List ConfigItem
         , apiSource = None ApiSource
         }
-      , { name = "notion-cli-exe"
+      , { name = "ntn"
         , type = Schema.PackageType.Tool
         , language = Schema.Language.Haskell
         , path = Some "./"
-        , description = Some "Notion CLI executable"
+        , description = Some "ntn executable"
         , lifecycle = None Schema.Lifecycle
         , visibility = Schema.Visibility.Public
         , runtime = { deployable = False, exposesApi = False }

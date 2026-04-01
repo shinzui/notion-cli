@@ -12,7 +12,7 @@ agentCommandParser =
             "assist"
             ( info
                 (AgentAssist <$> assistOptsParser <**> helper)
-                (progDesc "Launch Claude Code with notion-cli workspace context")
+                (progDesc "Launch Claude Code with ntn workspace context")
             )
         )
 

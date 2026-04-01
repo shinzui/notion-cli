@@ -92,7 +92,7 @@ noAliasesMessage mResourceType =
             Nothing -> ""
      in "No "
             <> typeStr
-            <> "aliases configured. Create one with:\n  notion-cli alias set KEY --"
+            <> "aliases configured. Create one with:\n  ntn alias set KEY --"
             <> flagForType mResourceType
             <> " UUID"
 
