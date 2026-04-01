@@ -5,6 +5,30 @@ DATABASES AND DATA SOURCES
   data sources, which define the schema (property columns) and contain
   pages (rows).
 
+COMMAND OVERVIEW
+
+  Database commands:
+    database get ID            Retrieve database metadata
+    database datasources ID    List data sources in a database
+
+  Data source commands:
+    datasource get ID          Retrieve data source schema and metadata
+    datasource query ID        List and filter pages in a data source
+    datasource views ID        List saved views on a data source
+    datasource search QUERY    Search workspace for data sources
+    datasource add-prop ID     Add a property to the schema
+    datasource remove-prop ID  Remove a property from the schema
+    datasource rename-prop ID  Rename a property without affecting data
+
+  View commands:
+    view get ID                Retrieve a view's details
+    view create ID             Create a new view on a data source
+    view update ID             Update an existing view
+    view delete ID             Delete a view permanently
+
+  All commands accept aliases in place of UUIDs and support --json for
+  machine-readable output.
+
 DATABASE COMMANDS
 
   notion-cli database get DATABASE_ID_OR_ALIAS
@@ -84,6 +108,7 @@ ADVANCED FILTERING
     --where 'Score:gt:80'
     --where 'Score:gte:50'
     --where 'Score:lt:100'
+    --where 'Score:lte:100'
     --where 'Score:eq:42.5'
 
   Date operators:
@@ -91,6 +116,7 @@ ADVANCED FILTERING
     --where 'Due:before:2026-04-01'
     --where 'Due:after:2026-01-01'
     --where 'Due:on_or_before:2026-03-31'
+    --where 'Due:on_or_after:2026-01-01'
     --where 'Due:past_week'
     --where 'Due:this_week'
     --where 'Due:next_month'
