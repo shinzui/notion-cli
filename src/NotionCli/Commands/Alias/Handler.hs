@@ -30,7 +30,7 @@ import NotionCli.Config (withNotionClient)
 import NotionCli.Config.ProjectConfig (findProjectConfig)
 import NotionCli.Config.Types (ConfigSource (..), DataDirSource (..), ResolvedConfig (..), TokenSource (..), WorkspaceSource (..))
 import NotionCli.Config.UserConfig (findConfigFile)
-import NotionCli.Fzf (FzfConfig, FzfResult (..), isFzfAvailable)
+import NotionCli.Fzf (Candidate (..), FzfConfig, FzfResult (..), isFzfAvailable, runFzf, withAnsi, withHeader, withHeight, withNoSort, withPrompt)
 import NotionCli.Fzf.AliasSelector (selectAlias)
 import NotionCli.Prelude
 import NotionCli.Pretty (bold, dim, sectionHeader)
@@ -41,7 +41,7 @@ import System.IO (hPutStrLn, stderr)
 
 handleAliasCommand :: FzfConfig -> ResolvedConfig -> AliasCommand -> IO ()
 handleAliasCommand fzfConfig config = \case
-    AliasSet opts -> handleSet config opts
+    AliasSet opts -> handleSet fzfConfig config opts
     AliasGet opts -> handleGet fzfConfig config opts
     AliasList -> handleList config
     AliasRemove opts -> handleRemove fzfConfig config opts
@@ -50,8 +50,8 @@ handleAliasCommand fzfConfig config = \case
     AliasImport opts -> handleImport config opts
     AliasStatus -> handleStatus config
 
-handleSet :: ResolvedConfig -> AliasSetOpts -> IO ()
-handleSet config AliasSetOpts{key = mKey, resourceSource, description} =
+handleSet :: FzfConfig -> ResolvedConfig -> AliasSetOpts -> IO ()
+handleSet fzfConfig config AliasSetOpts{key = mKey, resourceSource, description} =
     case resourceSource of
         DirectSource resourceRef -> do
             k <- case mKey of
@@ -66,10 +66,10 @@ handleSet config AliasSetOpts{key = mKey, resourceSource, description} =
                 setAlias conn ws k resType resId description
             Text.putStrLn $
                 "Alias " <> bold ("'" <> k <> "'") <> " set for workspace " <> bold ("'" <> ws <> "'") <> "."
-        SearchSource query mPick -> handleSetFromSearch config mKey query mPick description
+        SearchSource query mPick -> handleSetFromSearch fzfConfig config mKey query mPick description
 
-handleSetFromSearch :: ResolvedConfig -> Maybe Text -> Text -> Maybe Int -> Maybe Text -> IO ()
-handleSetFromSearch config mKey query mPick description = do
+handleSetFromSearch :: FzfConfig -> ResolvedConfig -> Maybe Text -> Text -> Maybe Int -> Maybe Text -> IO ()
+handleSetFromSearch fzfConfig config mKey query mPick description = do
     let ws = workspaceName config
         ResolvedConfig{dataDir = dir} = config
     withNotionClient config $ \methods -> do
@@ -98,18 +98,38 @@ handleSetFromSearch config mKey query mPick description = do
             Nothing ->
                 if Vector.length parsed == 1
                     then pure $ Vector.head parsed
-                    else do
-                        Text.putStrLn $ "Multiple matches for " <> bold ("'" <> query <> "'") <> ":"
-                        Text.putStrLn ""
-                        Vector.iforM_ parsed $ \i result -> do
-                            let (rTitle, rType, UUID rId) = searchResultInfo result
-                                idx = Text.pack (show (i + 1))
-                                truncId = Text.take 12 rId <> "..."
-                            Text.putStrLn $
-                                "  " <> bold idx <> ". " <> rTitle <> "  " <> dim (resourceTypeToText rType) <> "  " <> dim truncId
-                        Text.putStrLn ""
-                        Text.putStrLn $ "Re-run with " <> bold "--pick N" <> " to select a result."
-                        exitFailure
+                    else
+                        if isFzfAvailable fzfConfig
+                            then do
+                                let candidates = Vector.toList $ Vector.map formatSearchCandidate parsed
+                                    opts =
+                                        withPrompt "select resource> "
+                                            <> withHeader ("Search: " <> query)
+                                            <> withHeight "40%"
+                                            <> withAnsi
+                                            <> withNoSort
+                                fzfResult <- runFzf fzfConfig opts candidates
+                                case fzfResult of
+                                    FzfSelected r -> pure r
+                                    FzfCancelled -> exitFailure
+                                    FzfNoMatch -> do
+                                        hPutStrLn stderr "No match selected."
+                                        exitFailure
+                                    FzfError msg -> do
+                                        hPutStrLn stderr $ "Error: " <> Text.unpack msg
+                                        exitFailure
+                            else do
+                                Text.putStrLn $ "Multiple matches for " <> bold ("'" <> query <> "'") <> ":"
+                                Text.putStrLn ""
+                                Vector.iforM_ parsed $ \i result -> do
+                                    let (rTitle, rType, UUID rId) = searchResultInfo result
+                                        idx = Text.pack (show (i + 1))
+                                        truncId = Text.take 12 rId <> "..."
+                                    Text.putStrLn $
+                                        "  " <> bold idx <> ". " <> rTitle <> "  " <> dim (resourceTypeToText rType) <> "  " <> dim truncId
+                                Text.putStrLn ""
+                                Text.putStrLn $ "Re-run with " <> bold "--pick N" <> " to select a result."
+                                exitFailure
         let (title, resType, UUID resId) = searchResultInfo selected
             k = case mKey of
                 Just key -> key
@@ -133,6 +153,21 @@ searchResultInfo (PageResult PageObject{id = pid, properties = props}) =
      in (title, PageResource, pid)
 searchResultInfo (DataSourceResult DataSourceObject{id = dsId, title = dsTitle}) =
     (extractTitle dsTitle, DataSourceResource, dsId)
+
+formatSearchCandidate :: SearchResult -> Candidate SearchResult
+formatSearchCandidate result =
+    Candidate
+        { candidateDisplay = display
+        , candidateValue = result
+        }
+  where
+    (rTitle, rType, UUID rId) = searchResultInfo result
+    display =
+        rTitle
+            <> "  "
+            <> dim (resourceTypeToText rType)
+            <> "  "
+            <> dim (Text.take 12 rId <> "...")
 
 extractPageTitleFromProps :: Data.Map.Strict.Map Text PropertyValue -> Text
 extractPageTitleFromProps props =
