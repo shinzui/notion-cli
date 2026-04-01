@@ -5,6 +5,7 @@ module NotionCli.Cli (
 import Data.Text qualified as Text
 import Notion.V1 (Methods)
 import NotionCli.CommandAlias (expandAlias)
+import NotionCli.Commands.Agent (AgentCommand, agentCommandParser, handleAgentCommand)
 import NotionCli.Commands.Alias (AliasCommand, aliasCommandParser, handleAliasCommand)
 import NotionCli.Commands.Block (BlockCommand, blockCommandParser, handleBlockCommand)
 import NotionCli.Commands.Comment (CommentCommand, commentCommandParser, handleCommentCommand)
@@ -42,6 +43,7 @@ data Command
     | Search !SearchCommand
     | View !ViewCommand
     | Alias !AliasCommand
+    | Agent !AgentCommand
     deriving stock (Show)
 
 data FullCommand = FullCommand
@@ -77,6 +79,7 @@ commandsParser =
             <> command "completions" (info (Completions <$> completionsCommandParser <**> helper) (progDesc "Generate shell completion scripts"))
             <> command "config" (info (Config <$> configCommandParser <**> helper) (progDesc "Manage configuration"))
             <> command "help" (info (Help <$> helpCommandParser <**> helper) (progDesc "Show help for commands and topics"))
+            <> command "agent" (info (Agent <$> agentCommandParser <**> helper) (progDesc "AI-assisted Notion workspace operations"))
         )
 
 fullCommandParser :: Parser FullCommand
@@ -114,6 +117,9 @@ runCli = do
         Alias aliasCmd -> do
             config <- resolveConfig mWorkspace
             handleAliasCommand fzfConfig config aliasCmd
+        Agent agentCmd -> do
+            config <- resolveConfig mWorkspace
+            handleAgentCommand config agentCmd
         _ -> do
             config <- resolveConfig mWorkspace
             withNotionClient config $ \methods ->
@@ -139,3 +145,4 @@ handleCommand fzfConfig config methods = \case
     Config _ -> error "unreachable: config commands handled before client creation"
     Help _ -> error "unreachable: help commands handled before client creation"
     Alias _ -> error "unreachable: alias commands handled before client creation"
+    Agent _ -> error "unreachable: agent commands handled before client creation"

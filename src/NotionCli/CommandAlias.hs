@@ -10,7 +10,7 @@ import NotionCli.Prelude
 
 -- | Commands that cannot be shadowed by command aliases.
 builtinCommands :: [Text]
-builtinCommands = ["page", "comment", "config", "help", "alias"]
+builtinCommands = ["page", "comment", "config", "help", "alias", "agent"]
 
 {- | Expand command aliases in the argument list before parsing.
 
