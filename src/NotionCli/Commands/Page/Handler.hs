@@ -78,7 +78,7 @@ handlePageCommand fzfConfig config methods = \case
             then printPagePropsJson pageProps
             else do
                 mSchema <- fetchParentSchema methods pageParent
-                printPageProps pageProps mSchema
+                printPageProps methods pageProps mSchema
     PageSet PageSetOpts{pageId = mPageId, propAssignments, fileAssignments} -> do
         let ResolvedConfig{dataDir = dir} = config
         when (null propAssignments && null fileAssignments) $ do

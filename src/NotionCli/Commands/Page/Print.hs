@@ -6,6 +6,7 @@ module NotionCli.Commands.Page.Print (
     extractTitle,
 ) where
 
+import Control.Exception (SomeException, try)
 import Data.Aeson qualified as Aeson
 import Data.Aeson.Encode.Pretty qualified as Aeson.Pretty
 import Data.ByteString.Lazy.Char8 qualified as LBS
@@ -15,12 +16,13 @@ import Data.Text qualified as Text
 import Data.Text.IO qualified as Text
 import Data.Vector (Vector)
 import Data.Vector qualified as Vector
+import Notion.V1 (Methods (..))
 import Notion.V1.BlockContent (BlockContent (..), CodeLanguage (..), FileSource (..))
 import Notion.V1.Blocks (BlockObject (..))
 import Notion.V1.Common (ExternalFile (..), File (..), Icon (..), UUID (..))
 import Notion.V1.Pages (PageObject (..))
 import Notion.V1.Properties (PropertySchema (..), SelectOption (..))
-import Notion.V1.PropertyValue (FileValue (..), FormulaResult (..), PropertyValue (..), RollupResult (..), SelectOptionValue (..), UniqueIdResult (..), VerificationResult (..))
+import Notion.V1.PropertyValue (FileValue (..), FormulaResult (..), PropertyValue (..), RelationRef (..), RollupResult (..), SelectOptionValue (..), UniqueIdResult (..), VerificationResult (..))
 import Notion.V1.RichText (Date (..), RichText (..))
 import Notion.V1.Users (UserReference (..))
 import NotionCli.Pretty (bold, dim, sectionHeader)
@@ -62,29 +64,41 @@ richTextsToPlainText :: Vector RichText -> Text
 richTextsToPlainText = Text.concat . Vector.toList . fmap plainText
 
 -- | Display all properties on a page in human-readable format.
-printPageProps :: Map.Map Text PropertyValue -> Maybe (Map.Map Text PropertySchema) -> IO ()
-printPageProps props mSchema = do
+printPageProps :: Methods -> Map.Map Text PropertyValue -> Maybe (Map.Map Text PropertySchema) -> IO ()
+printPageProps methods props mSchema = do
     sectionHeader "Properties"
     if Map.null props
         then Text.putStrLn $ dim "  (none)"
-        else mapM_ (printPropEntry mSchema) (Map.toAscList props)
+        else mapM_ (printPropEntry methods mSchema) (Map.toAscList props)
 
-printPropEntry :: Maybe (Map.Map Text PropertySchema) -> (Text, PropertyValue) -> IO ()
-printPropEntry mSchema (propName, pv) = do
-    Text.putStrLn $ "  " <> bold propName <> "  " <> dim (propValueTypeName pv) <> "  " <> formatPropertyValue pv
+printPropEntry :: Methods -> Maybe (Map.Map Text PropertySchema) -> (Text, PropertyValue) -> IO ()
+printPropEntry methods mSchema (propName, pv) = do
     case pv of
-        FilesValue _ files | not (Vector.null files) -> printFileValues files
-        _ -> pure ()
-    case mSchema of
-        Just schemaMap -> case Map.lookup propName schemaMap of
-            Just (SelectSchema{selectOptions})
-                | not (Vector.null selectOptions) ->
-                    Text.putStrLn $ "    " <> dim ("options: " <> Text.intercalate ", " (Vector.toList (fmap (\SelectOption{name = n} -> n) selectOptions)))
-            Just (StatusSchema{statusOptions})
-                | not (Vector.null statusOptions) ->
-                    Text.putStrLn $ "    " <> dim ("options: " <> Text.intercalate ", " (Vector.toList (fmap (\SelectOption{name = n} -> n) statusOptions)))
-            _ -> pure ()
-        Nothing -> pure ()
+        RelationValue _ refs -> do
+            let count = Vector.length refs
+            Text.putStrLn $ "  " <> bold propName <> "  " <> dim "relation" <> "  (" <> Text.pack (show count) <> ")"
+            Vector.forM_ refs $ \RelationRef{id = relId} -> do
+                let UUID uid = relId
+                mTitle <- fetchRelatedPageTitle methods relId
+                let titleText = case mTitle of
+                        Just t -> t
+                        Nothing -> dim "(inaccessible)"
+                Text.putStrLn $ "    " <> dim uid <> "  " <> titleText
+        _ -> do
+            Text.putStrLn $ "  " <> bold propName <> "  " <> dim (propValueTypeName pv) <> "  " <> formatPropertyValue pv
+            case pv of
+                FilesValue _ files | not (Vector.null files) -> printFileValues files
+                _ -> pure ()
+            case mSchema of
+                Just schemaMap -> case Map.lookup propName schemaMap of
+                    Just (SelectSchema{selectOptions})
+                        | not (Vector.null selectOptions) ->
+                            Text.putStrLn $ "    " <> dim ("options: " <> Text.intercalate ", " (Vector.toList (fmap (\SelectOption{name = n} -> n) selectOptions)))
+                    Just (StatusSchema{statusOptions})
+                        | not (Vector.null statusOptions) ->
+                            Text.putStrLn $ "    " <> dim ("options: " <> Text.intercalate ", " (Vector.toList (fmap (\SelectOption{name = n} -> n) statusOptions)))
+                    _ -> pure ()
+                Nothing -> pure ()
 
 printFileValues :: Vector FileValue -> IO ()
 printFileValues = Vector.mapM_ $ \fv -> case fv of
@@ -94,6 +108,16 @@ printFileValues = Vector.mapM_ $ \fv -> case fv of
         Text.putStrLn $ "    " <> name <> "  " <> dim "[external]" <> "  " <> url
     FileUploadFileValue{name, fileUploadId = UUID uid} ->
         Text.putStrLn $ "    " <> name <> "  " <> dim "[upload]" <> "  " <> uid
+
+-- | Fetch a related page's title, returning Nothing if the page is inaccessible.
+fetchRelatedPageTitle :: Methods -> UUID -> IO (Maybe Text)
+fetchRelatedPageTitle methods pageId = do
+    result <- try @SomeException (retrievePage methods pageId)
+    pure $ case result of
+        Right PageObject{properties = pageProps} ->
+            let title = extractTitle pageProps
+             in Just title
+        Left _ -> Nothing
 
 propValueTypeName :: PropertyValue -> Text
 propValueTypeName = \case
