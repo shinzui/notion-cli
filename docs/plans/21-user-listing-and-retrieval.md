@@ -27,7 +27,7 @@ A user will be able to run `notion-cli user list` to see every workspace member,
 - [x] Verify the project builds with `cabal build`. (2026-04-01)
 - [x] Run `nix fmt` to format all code. (2026-04-01)
 - [x] Create `help/users.md` help guide and register it in the Help handler. (2026-04-01)
-- [ ] Manual acceptance testing: `user list`, `user get`, `user me`, `--json` variants.
+- [x] Manual acceptance testing: `user list`, `user get`, `user me`, `--json` variants. (2026-04-01)
 
 
 ## Surprises & Discoveries
@@ -52,7 +52,9 @@ A user will be able to run `notion-cli user list` to see every workspace member,
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+All three subcommands (`user list`, `user get`, `user me`) are implemented and working with both human-readable and `--json` output. The `help users` topic is registered and displays correctly. The implementation follows the established command module pattern (Types/Parser/Print/Handler/facade) with no new dependencies.
+
+Delivered in a single milestone as planned. The only minor surprise was a `Prelude.id` vs `UserObject.id` field name collision caused by `DuplicateRecordFields`, resolved by using `fromMaybe` instead of `maybe ... id`.
 
 
 ## Context and Orientation
