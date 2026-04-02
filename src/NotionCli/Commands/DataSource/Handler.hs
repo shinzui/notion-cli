@@ -5,6 +5,7 @@ module NotionCli.Commands.DataSource.Handler (
 import Data.Map.Strict qualified as Map
 import Data.Text qualified as Text
 import Data.Text.IO qualified as TextIO
+import Data.Vector qualified as Vector
 import Notion.V1 (Methods (..))
 import Notion.V1.Common (UUID (..))
 import Notion.V1.DataSources (DataSourceObject (..))
@@ -14,6 +15,7 @@ import Notion.V1.Filter qualified as F
 import Notion.V1.ListOf (ListOf (..))
 import Notion.V1.Pagination (paginateAll)
 import Notion.V1.Search (SearchRequest (..), dataSourceFilter, parseSearchResults, _SearchRequest)
+import Notion.V1.Views (ViewObject (..))
 import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Commands.DataSource.Filter (buildFilters)
 import NotionCli.Commands.DataSource.Print (printDataSource, printDataSourceJson, printQueryResults, printQueryResultsJson, printSchemaUpdateResult, printSearchResults, printSearchResultsJson, printViews, printViewsJson)
@@ -85,9 +87,10 @@ handleDataSourceCommand fzfConfig config methods = \case
     DSViews DSViewsOpts{dataSourceId = mDataSourceId, jsonOutput} -> do
         let ResolvedConfig{dataDir = dir} = config
         resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just DataSourceResource) mDataSourceId
-        views <-
+        partialViews <-
             paginateAll $ \cursor ->
                 listViews methods Nothing (Just (UUID resolvedId)) cursor Nothing
+        views <- Vector.mapM (\ViewObject{id = vid} -> retrieveView methods vid) partialViews
         if jsonOutput
             then printViewsJson views
             else printViews views
