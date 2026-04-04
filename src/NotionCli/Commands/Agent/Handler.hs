@@ -4,6 +4,7 @@ module NotionCli.Commands.Agent.Handler (
     handleAgentCommand,
 ) where
 
+import Control.Monad (filterM)
 import Data.FileEmbed (embedStringFile)
 import Data.List (foldl')
 import Data.Text qualified as Text
@@ -13,8 +14,9 @@ import NotionCli.Commands.Help.Handler (helpTopics)
 import NotionCli.Commands.Help.Types (HelpTopic (..))
 import NotionCli.Config.Types (ResolvedConfig (..))
 import NotionCli.Prelude
-import System.Directory (findExecutable)
+import System.Directory (doesDirectoryExist, findExecutable, getCurrentDirectory, getHomeDirectory)
 import System.Exit (ExitCode (..), exitFailure, exitWith)
+import System.FilePath ((</>))
 import System.Process (CreateProcess (..), StdStream (..), createProcess, proc, waitForProcess)
 
 defaultAssistPrompt :: Text
@@ -23,9 +25,10 @@ defaultAssistPrompt = $(embedStringFile "src/NotionCli/Commands/Agent/prompts/as
 handleAgentCommand :: ResolvedConfig -> AgentCommand -> IO ()
 handleAgentCommand config (AgentAssist opts) = do
     let prompt = buildAssistPrompt config
+    addDirs <- agentDirsForSession
     if debug opts
         then TIO.putStrLn prompt
-        else launchClaude prompt
+        else launchClaude addDirs prompt
 
 buildAssistPrompt :: ResolvedConfig -> Text
 buildAssistPrompt config =
@@ -48,8 +51,16 @@ formatHelpTopics =
             (\HelpTopic{topicName, topicDescription} -> "- `" <> topicName <> "` — " <> topicDescription)
             helpTopics
 
-launchClaude :: Text -> IO ()
-launchClaude prompt = do
+agentDirsForSession :: IO [FilePath]
+agentDirsForSession = do
+    home <- getHomeDirectory
+    cwd <- getCurrentDirectory
+    let userAgentDir = home </> ".config" </> "ntn" </> "agents"
+        projectAgentDir = cwd </> ".ntn" </> "agents"
+    filterM doesDirectoryExist [userAgentDir, projectAgentDir]
+
+launchClaude :: [FilePath] -> Text -> IO ()
+launchClaude addDirs prompt = do
     mClaude <- findExecutable "claude"
     case mClaude of
         Nothing -> do
@@ -59,16 +70,18 @@ launchClaude prompt = do
             let args =
                     [ "--permission-mode"
                     , "plan"
-                    , "--allowedTools"
-                    , "Read"
-                    , "Edit"
-                    , "Write"
-                    , "Bash(ntn *)"
-                    , "Bash(cat *)"
-                    , "Bash(echo *)"
-                    , "--append-system-prompt"
-                    , Text.unpack prompt
                     ]
+                        ++ concatMap (\d -> ["--add-dir", d]) addDirs
+                        ++ [ "--allowedTools"
+                           , "Read"
+                           , "Edit"
+                           , "Write"
+                           , "Bash(ntn *)"
+                           , "Bash(cat *)"
+                           , "Bash(echo *)"
+                           , "--append-system-prompt"
+                           , Text.unpack prompt
+                           ]
                 processSpec =
                     (proc claudeBinary args)
                         { std_in = Inherit

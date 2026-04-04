@@ -36,6 +36,9 @@ fzfTopicContent = $(embedStringFile "help/fzf.md")
 usersTopicContent :: Text
 usersTopicContent = $(embedStringFile "help/users.md")
 
+kitTopicContent :: Text
+kitTopicContent = $(embedStringFile "help/kit.md")
+
 helpTopics :: [HelpTopic]
 helpTopics =
     [ HelpTopic "aliases" "Managing aliases for resource IDs" aliasesTopicContent
@@ -44,6 +47,7 @@ helpTopics =
     , HelpTopic "databases" "Working with databases and data sources" databasesTopicContent
     , HelpTopic "filtering" "Advanced filtering and sorting for queries" filteringTopicContent
     , HelpTopic "fzf" "Interactive selection with fzf" fzfTopicContent
+    , HelpTopic "kit" "Managing Claude Code skills and subagents" kitTopicContent
     , HelpTopic "pages" "Working with Notion pages" pagesTopicContent
     , HelpTopic "users" "Listing and retrieving workspace users" usersTopicContent
     ]

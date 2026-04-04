@@ -80,6 +80,7 @@ library
     NotionCli.Commands.Help.Handler
     NotionCli.Commands.Help.Parser
     NotionCli.Commands.Help.Types
+    NotionCli.Commands.Kit
     NotionCli.Commands.Page
     NotionCli.Commands.Page.Handler
     NotionCli.Commands.Page.Links

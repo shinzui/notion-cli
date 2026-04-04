@@ -14,6 +14,7 @@ import NotionCli.Commands.Config (ConfigCommand, configCommandParser, handleConf
 import NotionCli.Commands.DataSource (DataSourceCommand, dataSourceCommandParser, handleDataSourceCommand)
 import NotionCli.Commands.Database (DatabaseCommand, databaseCommandParser, handleDatabaseCommand)
 import NotionCli.Commands.Help (HelpCommand, handleHelpCommand, helpCommandParser)
+import NotionCli.Commands.Kit (KitCommand, handleKitCommand, kitCommandParser)
 import NotionCli.Commands.Page (PageCommand, handlePageCommand, pageCommandParser)
 import NotionCli.Commands.Search (SearchCommand, handleSearchCommand, searchCommandParser)
 import NotionCli.Commands.User (UserCommand, handleUserCommand, userCommandParser)
@@ -46,6 +47,7 @@ data Command
     | View !ViewCommand
     | Alias !AliasCommand
     | Agent !AgentCommand
+    | Kit !KitCommand
     deriving stock (Show)
 
 data FullCommand = FullCommand
@@ -83,6 +85,7 @@ commandsParser =
             <> command "config" (info (Config <$> configCommandParser <**> helper) (progDesc "Manage configuration"))
             <> command "help" (info (Help <$> helpCommandParser <**> helper) (progDesc "Show help for commands and topics"))
             <> command "agent" (info (Agent <$> agentCommandParser <**> helper) (progDesc "AI-assisted Notion workspace operations"))
+            <> command "kit" (info (Kit <$> kitCommandParser <**> helper) (progDesc "Manage Claude Code skills and subagents"))
         )
 
 fullCommandParser :: Parser FullCommand
@@ -120,6 +123,7 @@ runCli = do
         Alias aliasCmd -> do
             config <- resolveConfig mWorkspace
             handleAliasCommand fzfConfig config aliasCmd
+        Kit kitCmd -> handleKitCommand kitCmd
         Agent agentCmd -> do
             config <- resolveConfig mWorkspace
             handleAgentCommand config agentCmd
@@ -150,3 +154,4 @@ handleCommand fzfConfig config methods = \case
     Help _ -> error "unreachable: help commands handled before client creation"
     Alias _ -> error "unreachable: alias commands handled before client creation"
     Agent _ -> error "unreachable: agent commands handled before client creation"
+    Kit _ -> error "unreachable: kit commands handled before client creation"
