@@ -14,35 +14,35 @@ read, create, and modify content in their Notion workspace.
 
 ### Pages
 - `ntn page get [PAGE_ID]` — Retrieve a page (use `--json` for raw JSON, `--markdown` for markdown)
-- `ntn page create --database ID --title TITLE` — Create a page in a database (also accepts `--data-source` or `--page` as parent; use `--markdown FILE` to set body from a markdown file)
+- `ntn page create --database ID --title TITLE` — Create a page in a database (also accepts `--data-source` or `--page` as parent; use `--markdown FILE` to set body from a markdown file; use `--alias KEY` or `--auto-alias` to create an alias)
 - `ntn page links [PAGE_ID]` — Extract links from a page
 - `ntn page props [PAGE_ID]` — View all properties of a page
-- `ntn page set PAGE_ID --prop NAME=VALUE` — Set one or more properties on a page
+- `ntn page set PAGE_ID --prop NAME=VALUE` — Set one or more properties on a page (supports `+=` to add and `-=` to remove values for relation properties)
 
 ### Blocks
 - `ntn block get BLOCK_ID` — Get a block
 - `ntn block children PARENT_ID` — List child blocks
-- `ntn block add PARENT_ID --type TYPE` — Add a block to a parent
+- `ntn block add PARENT_ID --type TYPE` — Add a block to a parent (use `--stdin` to read content from stdin, `--after BLOCK_ID` or `--start` to position)
 - `ntn block update BLOCK_ID` — Update a block
 - `ntn block delete BLOCK_ID` — Delete a block
-- `ntn block move BLOCK_ID --parent PARENT_ID` — Move a block
+- `ntn block move BLOCK_ID --to PARENT_ID` — Move a block to a different parent
 
 ### Comments
 - `ntn comment list [PAGE_ID]` — List comments on a page (or `--block BLOCK_ID`)
-- `ntn comment add [PAGE_ID] --body TEXT` — Add a comment (use `--stdin` to read from stdin)
+- `ntn comment add [PAGE_ID] --body TEXT` — Add a comment (use `--stdin` to read from stdin, `--discussion ID` to reply)
 
 ### Databases
 - `ntn database get [DATABASE_ID]` — Get database info
-- `ntn database list-datasources [DATABASE_ID]` — List data sources in a database
+- `ntn database datasources [DATABASE_ID]` — List data sources in a database
 
 ### Data Sources
-- `ntn datasource get [DATASOURCE_ID]` — Get a data source
-- `ntn datasource query DATASOURCE_ID` — Query with filtering and sorting
+- `ntn datasource get [DATASOURCE_ID]` — Get a data source and its schema
+- `ntn datasource query DATASOURCE_ID` — Query with filtering and sorting (use `--where PROP:OP[:VALUE]` for schema-aware filters, `--filter-logic and|or`)
 - `ntn datasource views [DATASOURCE_ID]` — List views
-- `ntn datasource search DATASOURCE_ID` — Search a data source
+- `ntn datasource search QUERY` — Search for data sources by name
 - `ntn datasource add-prop DATASOURCE_ID --name NAME --type TYPE` — Add a property
 - `ntn datasource remove-prop DATASOURCE_ID --name NAME` — Remove a property
-- `ntn datasource rename-prop DATASOURCE_ID --old OLD --new NEW` — Rename a property
+- `ntn datasource rename-prop DATASOURCE_ID --name NAME --to NEW` — Rename a property
 
 ### Views
 - `ntn view get [VIEW_ID]` — Get a view
@@ -51,14 +51,29 @@ read, create, and modify content in their Notion workspace.
 - `ntn view delete VIEW_ID` — Delete a view
 
 ### Search
-- `ntn search QUERY` — Search across the workspace (use `--json` for raw JSON)
+- `ntn search QUERY` — Search across the workspace (use `--json` for raw JSON, `--pages` or `--datasources` to filter by type)
+
+### Users
+- `ntn user list` — List all users in the workspace
+- `ntn user get USER_ID` — Get a user by ID
+- `ntn user me` — Show the current bot user
 
 ### Aliases
-- `ntn alias set [KEY]` — Create or update an alias for a Notion resource
+- `ntn alias set [KEY]` — Create or update an alias for a Notion resource (use `--search QUERY` for interactive fzf selection)
 - `ntn alias get [KEY]` — Resolve an alias
 - `ntn alias list` — List all aliases for the workspace
 - `ntn alias remove [KEY]` — Remove an alias
 - `ntn alias rename OLD NEW` — Rename an alias
+- `ntn alias export` — Export all aliases (use `--tsv` for TSV format)
+- `ntn alias import FILE` — Import aliases from a file (use `--dry-run` to preview, `--overwrite` to replace existing)
+- `ntn alias status` — Show alias database status and configuration
+
+### Kit (skill & subagent management)
+- `ntn kit list` — List available skills and subagents from the kit repository
+- `ntn kit install NAME` — Install a skill or subagent (use `--project` for project-scoped install)
+- `ntn kit update [NAME]` — Update installed items (updates all if name omitted)
+- `ntn kit uninstall NAME` — Remove an installed skill or subagent
+- `ntn kit status` — Show installed skills and subagents with their scope
 
 ## Working with IDs
 
