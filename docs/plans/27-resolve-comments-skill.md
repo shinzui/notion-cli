@@ -26,9 +26,9 @@ backlog into resolved edits in a guided, safe workflow.
 - [x] Milestone 1: Enhance `ntn comment list --json` to include the `parent` field (2026-04-06)
   - [x] Update `commentToJson` in `src/NotionCli/Commands/Comment/Print.hs` (2026-04-06)
   - [x] Build and format pass (2026-04-06)
-- [ ] Milestone 2: Create the `resolve-comments` skill in notion-cli-kit
-  - [ ] Create `skills/resolve-comments/SKILL.md`
-  - [ ] Update `kit.json` to register the new skill
+- [x] Milestone 2: Create the `resolve-comments` skill in notion-cli-kit (2026-04-06)
+  - [x] Create `skills/resolve-comments/SKILL.md` (2026-04-06)
+  - [x] Update `kit.json` to register the new skill (2026-04-06)
   - [ ] Verify skill installs correctly with `ntn kit install resolve-comments`
 
 
