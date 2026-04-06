@@ -45,10 +45,11 @@ printCommentsJson comments =
                 ]
 
 commentToJson :: CommentObject -> Value
-commentToJson CommentObject{id = commentId, createdTime, createdBy, richText, discussionId} =
+commentToJson CommentObject{id = commentId, parent, createdTime, createdBy, richText, discussionId} =
     let UserReference{id = UUID userId} = createdBy
      in Aeson.object
             [ ("id", Aeson.toJSON commentId)
+            , ("parent", Aeson.toJSON parent)
             , ("discussion_id", Aeson.toJSON discussionId)
             , ("created_time", String $ formatTimestamp createdTime)
             , ("created_by", String userId)
