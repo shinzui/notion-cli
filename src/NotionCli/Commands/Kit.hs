@@ -11,7 +11,9 @@ import Data.Aeson (eitherDecodeFileStrict')
 import Data.List (isPrefixOf, isSuffixOf)
 import Data.Text qualified as T
 import Data.Text.IO qualified as TIO
+import NotionCli.Fzf (Candidate (..), FzfResult (..), detectFzfConfig, isFzfAvailable, runFzf, withAnsi, withHeight, withNoSort, withPrompt)
 import NotionCli.Prelude
+import NotionCli.Pretty (bold, dim)
 import Options.Applicative
 import System.Directory (
     copyFile,
@@ -42,7 +44,7 @@ data KitCommand
     deriving stock (Show)
 
 data KitInstallOpts = KitInstallOpts
-    { itemName :: !Text
+    { itemName :: !(Maybe Text)
     , projectScope :: !Bool
     }
     deriving stock (Generic, Show)
@@ -122,7 +124,7 @@ installParser :: Parser KitCommand
 installParser =
     KitInstall
         <$> ( KitInstallOpts
-                <$> strArgument (metavar "NAME" <> help "Name of the skill or subagent to install")
+                <$> optional (strArgument (metavar "NAME" <> help "Name of the skill or subagent to install (omit for interactive selection)"))
                 <*> switch (long "project" <> help "Install to project scope (.ntn/agents/) instead of user scope")
             )
 
@@ -187,22 +189,66 @@ listAvailable = do
 -- kit install
 --------------------------------------------------------------------------------
 
-installItem :: Text -> KitScope -> IO ()
-installItem itemN scope = do
+formatKitCandidate :: KitItem -> Candidate KitItem
+formatKitCandidate item =
+    Candidate
+        { candidateDisplay = display
+        , candidateValue = item
+        }
+  where
+    display = case item of
+        KitSkillItem entry ->
+            bold (skillName entry) <> "  " <> dim "skill" <> "  " <> dim (skillDesc entry)
+        KitAgentItem entry ->
+            bold (agentNameOf entry) <> "  " <> dim "agent" <> "  " <> dim (agentDesc entry)
+
+selectKitItem :: KitManifest -> IO KitItem
+selectKitItem manifest = do
+    fzfConfig <- detectFzfConfig
+    if isFzfAvailable fzfConfig
+        then do
+            let items =
+                    map KitSkillItem (skills manifest)
+                        ++ map KitAgentItem (agents manifest)
+                candidates = map formatKitCandidate items
+                opts =
+                    withPrompt "install kit item> "
+                        <> withHeight "40%"
+                        <> withAnsi
+                        <> withNoSort
+            result <- runFzf fzfConfig opts candidates
+            case result of
+                FzfSelected item -> pure item
+                FzfNoMatch -> do
+                    hPutStrLn stderr "No items available in the kit."
+                    exitFailure
+                FzfCancelled -> exitFailure
+                FzfError msg -> do
+                    hPutStrLn stderr $ "Error: " <> T.unpack msg
+                    exitFailure
+        else do
+            hPutStrLn stderr "No item name specified. Install fzf for interactive selection: https://github.com/junegunn/fzf"
+            hPutStrLn stderr "Usage: ntn kit install NAME"
+            exitFailure
+
+installItem :: Maybe Text -> KitScope -> IO ()
+installItem mName scope = do
     repoDir <- ensureKitRepo
     manifest <- loadManifest repoDir
-    case lookupItem itemN manifest of
-        Nothing -> do
-            hPutStrLn stderr $ "Error: '" <> T.unpack itemN <> "' not found in kit manifest."
-            exitFailure
-        Just item -> do
-            doInstall repoDir item scope
-            let typeLabel = case item of
-                    KitSkillItem{} -> "skill"
-                    KitAgentItem{} -> "agent" :: Text
-            targetBase <- resolveTargetDir scope
-            TIO.putStrLn $
-                "Installed " <> typeLabel <> " '" <> itemN <> "' to " <> T.pack targetBase
+    item <- case mName of
+        Just itemN -> case lookupItem itemN manifest of
+            Nothing -> do
+                hPutStrLn stderr $ "Error: '" <> T.unpack itemN <> "' not found in kit manifest."
+                exitFailure
+            Just i -> pure i
+        Nothing -> selectKitItem manifest
+    doInstall repoDir item scope
+    let (typeLabel, itemN) = case item of
+            KitSkillItem entry -> ("skill", skillName entry)
+            KitAgentItem entry -> ("agent", agentNameOf entry)
+    targetBase <- resolveTargetDir scope
+    TIO.putStrLn $
+        "Installed " <> typeLabel <> " '" <> itemN <> "' to " <> T.pack targetBase
 
 doInstall :: FilePath -> KitItem -> KitScope -> IO ()
 doInstall repoDir (KitSkillItem entry) scope = do
@@ -478,3 +524,9 @@ skillNameDesc (SkillEntry n d _ _) = (n, d)
 
 agentNameDesc :: AgentEntry -> (Text, Text)
 agentNameDesc (AgentEntry n d _) = (n, d)
+
+skillDesc :: SkillEntry -> Text
+skillDesc (SkillEntry _ d _ _) = d
+
+agentDesc :: AgentEntry -> Text
+agentDesc (AgentEntry _ d _) = d
