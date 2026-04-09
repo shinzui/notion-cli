@@ -203,9 +203,9 @@ updateBlockContent current mBody mChecked = case current of
     BulletedListItemBlock{color, children} -> do
         rt <- requireNewRichText mBody
         Right $ BulletedListItemBlock{richText = rt, color, children}
-    NumberedListItemBlock{color, listFormat, listStartIndex, children} -> do
+    NumberedListItemBlock{color, children} -> do
         rt <- requireNewRichText mBody
-        Right $ NumberedListItemBlock{richText = rt, color, listFormat, listStartIndex, children}
+        Right $ NumberedListItemBlock{richText = rt, color, listFormat = Nothing, listStartIndex = Nothing, children}
     ToDoBlock{richText = oldRt, color, checked = oldChecked, children} -> do
         let rt = case mBody of
                 Just t | not (Text.null t) -> mkRichText t
