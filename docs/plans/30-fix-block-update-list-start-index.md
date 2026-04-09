@@ -55,7 +55,7 @@ regardless of its `list_start_index` value. The update should only send writable
 ### Milestone 2: Verify
 - [x] GHCi test: `BlockUpdate` with `listStartIndex = Just 3, listFormat = Just Numbers` serializes without either field (2026-04-09)
 - [x] CLI baseline: `ntn block update` succeeds on plain numbered list item (2026-04-09)
-- [ ] Manual verification with a numbered list block that has `list_start_index > 1` (requires Notion UI block)
+- [x] Manual verification: updated block with `list_format=roman` (33d99d8a-8dd8-8026), format preserved server-side (2026-04-09)
 - [x] Regression: paragraph block update succeeds (2026-04-09)
 - [x] Regression: quote block update succeeds (2026-04-09)
 - [x] Regression: numbered list item (plain) update succeeds (2026-04-09)
@@ -121,7 +121,20 @@ but the safer fix is still in `BlockUpdate` to avoid breaking the parse round-tr
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+**Outcome:** Fix complete and verified. `ntn block update` now succeeds on numbered list
+items regardless of `list_start_index` or `list_format` values. Both read-only fields are
+stripped at two levels: the notion-client `BlockUpdate` serializer and the CLI handler.
+
+**Key finding:** The original plan only identified `list_start_index` as problematic.
+Milestone 0 validation revealed `list_format` is equally read-only — without this step,
+the fix would have been incomplete and blocks with non-default formats (letters, roman)
+would have continued to fail.
+
+**Lesson:** Both fields are also rejected on POST (create), not just PATCH. The
+`blockContentFields` function includes them unconditionally, which means block creation
+via the library would also fail if these fields were ever set. The current fix only
+addresses `BlockUpdate`; a future cleanup could remove them from `blockContentFields`
+entirely (they're only meaningful in parse/read direction).
 
 
 ## Context and Orientation
