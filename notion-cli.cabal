@@ -117,6 +117,7 @@ library
     NotionCli.Pretty
     NotionCli.RichText
     NotionCli.Url
+    NotionCli.UserCache
     NotionCli.Version
 
   build-depends:

@@ -2,8 +2,9 @@ module NotionCli.Cli (
     runCli,
 ) where
 
+import Data.IORef (newIORef, readIORef, writeIORef)
 import Data.Text qualified as Text
-import Notion.V1 (Methods)
+import Notion.V1 (Methods (..))
 import NotionCli.CommandAlias (expandAlias)
 import NotionCli.Commands.Agent (AgentCommand, agentCommandParser, handleAgentCommand)
 import NotionCli.Commands.Alias (AliasCommand, aliasCommandParser, handleAliasCommand)
@@ -20,10 +21,12 @@ import NotionCli.Commands.Search (SearchCommand, handleSearchCommand, searchComm
 import NotionCli.Commands.User (UserCommand, handleUserCommand, userCommandParser)
 import NotionCli.Commands.View (ViewCommand, handleViewCommand, viewCommandParser)
 import NotionCli.Config (resolveConfig, withNotionClient)
-import NotionCli.Config.Types (ResolvedConfig, UserConfig (..), defaultUserConfig)
+import NotionCli.Config.Types (ResolvedConfig (..), UserConfig (..), defaultUserConfig)
 import NotionCli.Config.UserConfig (loadUserConfig)
 import NotionCli.Fzf (FzfConfig, detectFzfConfig)
+import NotionCli.Pagination (fetchAll)
 import NotionCli.Prelude
+import NotionCli.UserCache (cacheIsPopulated, lookupUserName, populateCache, withUserCache)
 import NotionCli.Version (appVersionWithGit)
 import Options.Applicative
 import System.Environment (getArgs)
@@ -141,17 +144,36 @@ loadUserConfigForAliases = do
 
 handleCommand :: FzfConfig -> ResolvedConfig -> Methods -> Command -> IO ()
 handleCommand fzfConfig config methods = \case
-    Page pageCmd -> handlePageCommand fzfConfig config methods pageCmd
+    Page pageCmd -> do
+        resolveUser <- mkUserNameResolver config methods
+        handlePageCommand resolveUser fzfConfig config methods pageCmd
     Block blockCmd -> handleBlockCommand fzfConfig config methods blockCmd
-    Comment commentCmd -> handleCommentCommand fzfConfig config methods commentCmd
+    Comment commentCmd -> do
+        resolveUser <- mkUserNameResolver config methods
+        handleCommentCommand resolveUser fzfConfig config methods commentCmd
     Database dbCmd -> handleDatabaseCommand fzfConfig config methods dbCmd
     DataSource dsCmd -> handleDataSourceCommand fzfConfig config methods dsCmd
     View viewCmd -> handleViewCommand fzfConfig config methods viewCmd
     Search searchCmd -> handleSearchCommand methods searchCmd
-    User userCmd -> handleUserCommand methods userCmd
+    User userCmd -> handleUserCommand config methods userCmd
     Completions _ -> error "unreachable: completions commands handled before client creation"
     Config _ -> error "unreachable: config commands handled before client creation"
     Help _ -> error "unreachable: help commands handled before client creation"
     Alias _ -> error "unreachable: alias commands handled before client creation"
     Agent _ -> error "unreachable: agent commands handled before client creation"
     Kit _ -> error "unreachable: kit commands handled before client creation"
+
+-- | Build a user-name resolver that lazily populates the cache on first use.
+mkUserNameResolver :: ResolvedConfig -> Methods -> IO (Text -> IO Text)
+mkUserNameResolver ResolvedConfig{dataDir, workspaceName = ws} methods = do
+    checkedRef <- newIORef False
+    pure $ \userId -> withUserCache dataDir $ \conn -> do
+        checked <- readIORef checkedRef
+        unless checked $ do
+            populated <- cacheIsPopulated conn ws
+            unless populated $ do
+                users <- fetchAll (\cursor -> listUsers methods (Just 100) cursor)
+                void $ populateCache conn ws users
+            writeIORef checkedRef True
+        mName <- lookupUserName conn ws userId
+        pure (fromMaybe userId mName)

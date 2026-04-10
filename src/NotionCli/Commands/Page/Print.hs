@@ -64,15 +64,15 @@ richTextsToPlainText :: Vector RichText -> Text
 richTextsToPlainText = Text.concat . Vector.toList . fmap plainText
 
 -- | Display all properties on a page in human-readable format.
-printPageProps :: Methods -> Map.Map Text PropertyValue -> Maybe (Map.Map Text PropertySchema) -> IO ()
-printPageProps methods props mSchema = do
+printPageProps :: (Text -> IO Text) -> Methods -> Map.Map Text PropertyValue -> Maybe (Map.Map Text PropertySchema) -> IO ()
+printPageProps resolveUser methods props mSchema = do
     sectionHeader "Properties"
     if Map.null props
         then Text.putStrLn $ dim "  (none)"
-        else mapM_ (printPropEntry methods mSchema) (Map.toAscList props)
+        else mapM_ (printPropEntry resolveUser methods mSchema) (Map.toAscList props)
 
-printPropEntry :: Methods -> Maybe (Map.Map Text PropertySchema) -> (Text, PropertyValue) -> IO ()
-printPropEntry methods mSchema (propName, pv) = do
+printPropEntry :: (Text -> IO Text) -> Methods -> Maybe (Map.Map Text PropertySchema) -> (Text, PropertyValue) -> IO ()
+printPropEntry resolveUser methods mSchema (propName, pv) = do
     case pv of
         RelationValue _ refs -> do
             let count = Vector.length refs
@@ -85,7 +85,8 @@ printPropEntry methods mSchema (propName, pv) = do
                         Nothing -> dim "(inaccessible)"
                 Text.putStrLn $ "    " <> dim uid <> "  " <> titleText
         _ -> do
-            Text.putStrLn $ "  " <> bold propName <> "  " <> dim (propValueTypeName pv) <> "  " <> formatPropertyValue pv
+            formatted <- formatPropertyValueM resolveUser pv
+            Text.putStrLn $ "  " <> bold propName <> "  " <> dim (propValueTypeName pv) <> "  " <> formatted
             case pv of
                 FilesValue _ files | not (Vector.null files) -> printFileValues files
                 _ -> pure ()
@@ -187,6 +188,18 @@ formatPropertyValue = \case
     ButtonValue{} -> dim "(button)"
     VerificationValue _ (Just VerificationResult{state = s}) -> s
     VerificationValue _ Nothing -> dim "(unverified)"
+
+-- | Effectful version of 'formatPropertyValue' that resolves user UUIDs to names.
+formatPropertyValueM :: (Text -> IO Text) -> PropertyValue -> IO Text
+formatPropertyValueM resolveUser = \case
+    CreatedByValue _ UserReference{id = UUID uid} -> resolveUser uid
+    LastEditedByValue _ UserReference{id = UUID uid} -> resolveUser uid
+    PeopleValue _ refs
+        | Vector.null refs -> pure $ dim "(empty)"
+        | otherwise -> do
+            names <- mapM (\UserReference{id = UUID uid} -> resolveUser uid) (Vector.toList refs)
+            pure $ Text.intercalate ", " names
+    other -> pure $ formatPropertyValue other
 
 formatFormulaResult :: FormulaResult -> Text
 formatFormulaResult = \case

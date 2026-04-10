@@ -41,8 +41,8 @@ import System.Exit (exitFailure)
 import System.FilePath (takeFileName)
 import System.IO (stderr)
 
-handlePageCommand :: FzfConfig -> ResolvedConfig -> Methods -> PageCommand -> IO ()
-handlePageCommand fzfConfig config methods = \case
+handlePageCommand :: (Text -> IO Text) -> FzfConfig -> ResolvedConfig -> Methods -> PageCommand -> IO ()
+handlePageCommand resolveUser fzfConfig config methods = \case
     PageGet PageGetOpts{pageId = mPageId, outputFormat} -> do
         let ResolvedConfig{dataDir = dir} = config
         resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just PageResource) mPageId
@@ -78,7 +78,7 @@ handlePageCommand fzfConfig config methods = \case
             then printPagePropsJson pageProps
             else do
                 mSchema <- fetchParentSchema methods pageParent
-                printPageProps methods pageProps mSchema
+                printPageProps resolveUser methods pageProps mSchema
     PageSet PageSetOpts{pageId = mPageId, propAssignments, fileAssignments} -> do
         let ResolvedConfig{dataDir = dir} = config
         when (null propAssignments && null fileAssignments) $ do

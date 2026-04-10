@@ -3,6 +3,7 @@ module NotionCli.Commands.User.Types (
     UserListOpts (..),
     UserGetOpts (..),
     UserMeOpts (..),
+    UserCacheCommand (..),
 ) where
 
 import NotionCli.Prelude
@@ -11,6 +12,7 @@ data UserCommand
     = UserList !UserListOpts
     | UserGet !UserGetOpts
     | UserMe !UserMeOpts
+    | UserCache !UserCacheCommand
     deriving stock (Show)
 
 data UserListOpts = UserListOpts
@@ -27,4 +29,9 @@ data UserGetOpts = UserGetOpts
 data UserMeOpts = UserMeOpts
     { jsonOutput :: !Bool
     }
+    deriving stock (Show)
+
+data UserCacheCommand
+    = CacheRefresh !Bool
+    | CacheClear !Bool
     deriving stock (Show)

@@ -2,6 +2,7 @@ module NotionCli.Commands.Comment.Handler (
     handleCommentCommand,
 ) where
 
+import Data.Text (Text)
 import Data.Text.IO qualified as Text.IO
 import Data.Vector qualified as Vector
 import Notion.V1 (Methods (..))
@@ -18,8 +19,8 @@ import NotionCli.RichText (mkPlainRichText)
 import System.Exit (exitFailure)
 import System.IO (hPutStrLn, stderr)
 
-handleCommentCommand :: FzfConfig -> ResolvedConfig -> Methods -> CommentCommand -> IO ()
-handleCommentCommand fzfConfig config methods = \case
+handleCommentCommand :: (Text -> IO Text) -> FzfConfig -> ResolvedConfig -> Methods -> CommentCommand -> IO ()
+handleCommentCommand resolveUser fzfConfig config methods = \case
     CommentList CommentListOpts{pageId = mPageId, blockId = mBlockId, jsonOutput} -> do
         let ResolvedConfig{dataDir = dir} = config
         resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just PageResource) mPageId
@@ -29,7 +30,7 @@ handleCommentCommand fzfConfig config methods = \case
         comments <- fetchAll (\cursor -> listComments methods (Just targetId) cursor (Just 100))
         if jsonOutput
             then printCommentsJson comments
-            else printComments comments
+            else printComments resolveUser comments
     CommentAdd CommentAddOpts{pageId = mPageId, blockId = mBlockId, discussionId = mDiscussionId, commentText = mText, useStdin, jsonOutput} -> do
         let ResolvedConfig{dataDir = dir} = config
         resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just PageResource) mPageId

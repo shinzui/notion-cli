@@ -21,19 +21,20 @@ import Notion.V1.Common (UUID (..))
 import Notion.V1.RichText (RichText (..))
 import Notion.V1.Users (UserReference (..))
 
-printComments :: Vector CommentObject -> IO ()
-printComments comments
+printComments :: (Text -> IO Text) -> Vector CommentObject -> IO ()
+printComments resolveUser comments
     | Vector.null comments = Text.putStrLn "No comments found."
     | otherwise = Vector.forM_ comments $ \comment -> do
-        printComment comment
+        printComment resolveUser comment
         Text.putStrLn ""
 
-printComment :: CommentObject -> IO ()
-printComment CommentObject{createdTime, createdBy, richText} = do
+printComment :: (Text -> IO Text) -> CommentObject -> IO ()
+printComment resolveUser CommentObject{createdTime, createdBy, richText} = do
     let UserReference{id = UUID userId} = createdBy
         timestamp = formatTimestamp createdTime
         body = extractCommentText richText
-    Text.putStrLn $ "User " <> userId <> " (" <> timestamp <> "):"
+    displayName <- resolveUser userId
+    Text.putStrLn $ displayName <> " (" <> timestamp <> "):"
     Text.putStrLn $ "  " <> body
 
 printCommentsJson :: Vector CommentObject -> IO ()
