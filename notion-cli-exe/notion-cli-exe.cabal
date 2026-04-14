@@ -1,5 +1,5 @@
 cabal-version: 3.0
-name: notion-cli
+name: notion-cli-exe
 version: 0.1.0.0
 synopsis: CLI for interacting with a Notion workspace
 license: MIT
@@ -28,8 +28,8 @@ common common
 library
   import: common
   hs-source-dirs: src
-  autogen-modules: Paths_notion_cli
-  other-modules: Paths_notion_cli
+  autogen-modules: Paths_notion_cli_exe
+  other-modules: Paths_notion_cli_exe
   exposed-modules:
     NotionCli.Alias
     NotionCli.Alias.Db
@@ -113,7 +113,6 @@ library
     NotionCli.Fzf.AliasSelector
     NotionCli.MimeType
     NotionCli.Pagination
-    NotionCli.Prelude
     NotionCli.Pretty
     NotionCli.RichText
     NotionCli.Url
@@ -133,6 +132,7 @@ library
     githash ^>=0.1,
     kdl-hs >=1.0 && <1.1,
     lens >=5.2 && <5.4,
+    notion-cli-core,
     notion-client >=0.6.1.0 && <0.7,
     optparse-applicative >=0.18 && <0.20,
     process >=1.6 && <1.8,
@@ -155,7 +155,6 @@ test-suite notion-cli-test
     NotionCli.Commands.DataSource.FilterTest
     NotionCli.Commands.DataSource.Types
     NotionCli.Commands.Page.Types
-    NotionCli.Prelude
     NotionCli.Url
     NotionCli.UrlTest
 
@@ -163,6 +162,7 @@ test-suite notion-cli-test
     aeson >=2.2 && <2.3,
     base >=4.18 && <5,
     containers >=0.6 && <0.8,
+    notion-cli-core,
     notion-client >=0.6.1.0 && <0.7,
     scientific >=0.3 && <0.4,
     tasty >=1.5 && <1.6,
@@ -176,4 +176,4 @@ executable ntn
   hs-source-dirs: app
   build-depends:
     base >=4.18 && <5,
-    notion-cli,
+    notion-cli-exe,

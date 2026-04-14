@@ -1,5 +1,6 @@
 packages:
-  .
+  notion-cli-core
+  notion-cli-exe
 
 optional-packages:
   ../libraries/haskell/notion-client/notion-client.cabal

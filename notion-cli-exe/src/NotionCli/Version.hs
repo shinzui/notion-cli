@@ -11,7 +11,7 @@ where
 import Data.Text (Text, pack)
 import Data.Version (showVersion)
 import GitHash (GitInfo, giHash, tGitInfoCwdTry)
-import Paths_notion_cli (version)
+import Paths_notion_cli_exe (version)
 
 -- | Base version from .cabal file
 appVersion :: Text
