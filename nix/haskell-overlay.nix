@@ -10,11 +10,17 @@ final: prev: {
     notion-client-src
     { }));
 
-  notion-cli = overrideCabal
+  notion-cli-core = dontCheck (doJailbreak (final.callCabal2nix "notion-cli-core"
+    ../notion-cli-core
+    { }));
+
+  notion-cli-exe = overrideCabal
     (drv: {
       configureFlags = (drv.configureFlags or [ ]) ++ [
         "--ghc-option=-DGIT_HASH=\"${builtins.substring 0 7 gitRev}\""
       ];
     })
-    (dontCheck (doJailbreak (final.callCabal2nix "notion-cli" ../. { })));
+    (dontCheck (doJailbreak (final.callCabal2nix "notion-cli-exe"
+      ../notion-cli-exe
+      { })));
 }

@@ -30,12 +30,27 @@ in  { project =
         }
       ]
     , packages =
-      [ { name = "notion-cli"
+      [ { name = "notion-cli-core"
         , type = Schema.PackageType.Library
         , language = Schema.Language.Haskell
-        , path = Some "./"
+        , path = Some "./notion-cli-core"
         , description = Some
-            "Core library for Notion CLI commands and configuration"
+            "Shared core library (alias store, URL parsing, KDL config)"
+        , lifecycle = None Schema.Lifecycle
+        , visibility = Schema.Visibility.Internal
+        , runtime = { deployable = False, exposesApi = False }
+        , runtimeEnvironment = None Schema.RuntimeEnvironment
+        , dependencies = [] : List Dependency
+        , docs = [] : List DocRef
+        , config = [] : List ConfigItem
+        , apiSource = None ApiSource
+        }
+      , { name = "notion-cli-exe"
+        , type = Schema.PackageType.Library
+        , language = Schema.Language.Haskell
+        , path = Some "./notion-cli-exe"
+        , description = Some
+            "CLI commands, FZF glue, and Notion HTTP client wiring for the ntn executable"
         , lifecycle = None Schema.Lifecycle
         , visibility = Schema.Visibility.Internal
         , runtime = { deployable = False, exposesApi = False }
@@ -48,7 +63,7 @@ in  { project =
       , { name = "ntn"
         , type = Schema.PackageType.Tool
         , language = Schema.Language.Haskell
-        , path = Some "./"
+        , path = Some "./notion-cli-exe"
         , description = Some "ntn executable"
         , lifecycle = None Schema.Lifecycle
         , visibility = Schema.Visibility.Public
@@ -62,7 +77,7 @@ in  { project =
       , { name = "notion-cli-test"
         , type = Schema.PackageType.Other "test-suite"
         , language = Schema.Language.Haskell
-        , path = Some "./"
+        , path = Some "./notion-cli-exe"
         , description = Some "Test suite for notion-cli"
         , lifecycle = None Schema.Lifecycle
         , visibility = Schema.Visibility.Internal
@@ -93,43 +108,43 @@ in  { project =
         , kind = Schema.DocKind.Guide
         , audience = Schema.DocAudience.User
         , description = Some "Page commands reference"
-        , location = Schema.DocLocation.LocalFile "help/pages.md"
+        , location = Schema.DocLocation.LocalFile "notion-cli-exe/help/pages.md"
         }
       , { key = "help-databases"
         , kind = Schema.DocKind.Guide
         , audience = Schema.DocAudience.User
         , description = Some "Database commands reference"
-        , location = Schema.DocLocation.LocalFile "help/databases.md"
+        , location = Schema.DocLocation.LocalFile "notion-cli-exe/help/databases.md"
         }
       , { key = "help-aliases"
         , kind = Schema.DocKind.Guide
         , audience = Schema.DocAudience.User
         , description = Some "Alias system reference"
-        , location = Schema.DocLocation.LocalFile "help/aliases.md"
+        , location = Schema.DocLocation.LocalFile "notion-cli-exe/help/aliases.md"
         }
       , { key = "help-config"
         , kind = Schema.DocKind.Guide
         , audience = Schema.DocAudience.User
         , description = Some "Configuration reference"
-        , location = Schema.DocLocation.LocalFile "help/config.md"
+        , location = Schema.DocLocation.LocalFile "notion-cli-exe/help/config.md"
         }
       , { key = "help-filtering"
         , kind = Schema.DocKind.Guide
         , audience = Schema.DocAudience.User
         , description = Some "Advanced filtering and sorting guide"
-        , location = Schema.DocLocation.LocalFile "help/filtering.md"
+        , location = Schema.DocLocation.LocalFile "notion-cli-exe/help/filtering.md"
         }
       , { key = "help-fzf"
         , kind = Schema.DocKind.Guide
         , audience = Schema.DocAudience.User
         , description = Some "Fzf integration guide"
-        , location = Schema.DocLocation.LocalFile "help/fzf.md"
+        , location = Schema.DocLocation.LocalFile "notion-cli-exe/help/fzf.md"
         }
       , { key = "help-command-aliases"
         , kind = Schema.DocKind.Guide
         , audience = Schema.DocAudience.User
         , description = Some "Command aliases reference"
-        , location = Schema.DocLocation.LocalFile "help/command-aliases.md"
+        , location = Schema.DocLocation.LocalFile "notion-cli-exe/help/command-aliases.md"
         }
       ]
     }

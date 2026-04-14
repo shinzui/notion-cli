@@ -167,28 +167,38 @@ Milestone 3 — split `NotionCli.Config` and move the pure half into core:
 
 Milestone 4 — Nix overlay, mori.dhall, and consumer integration smoke test:
 
-- [ ] M4.1 Update `nix/haskell-overlay.nix` so the overlay defines both
-      `notion-cli-core` and `notion-cli-exe`, pointed at `../notion-cli-core`
-      and `../notion-cli-exe` respectively, with the latter depending on the
-      former.
-- [ ] M4.2 Update `flake.nix` `packages.default` to
-      `haskellPackages.notion-cli-exe` (the package that builds `ntn`).
-- [ ] M4.3 `nix build .` at the repo root succeeds and still produces a
-      `./result/bin/ntn` binary.
-- [ ] M4.4 Update `mori.dhall` so the `packages` list contains
-      `notion-cli-core` (path `./notion-cli-core`) and `notion-cli-exe`
-      (path `./notion-cli-exe`), with descriptions that reflect the new
-      split, and the `ntn` tool entry's path is updated to
-      `./notion-cli-exe`.
-- [ ] M4.5 `mori show --full` (from the repo root) lists both packages.
-- [ ] M4.6 Integration smoke test: from
-      `/Users/shinzui/Keikaku/bokuno/notion-hub`, add a
-      `source-repository-package` (or equivalent local path) to its
-      `cabal.project` pointing at this repository's `notion-cli-core/`
-      directory, add a throwaway `import NotionCli.Alias ()` statement to a
-      notion-hub-cli module, and confirm `cabal build notion-hub-cli` succeeds.
-      Revert the throwaway edits when done.
-- [ ] M4.7 Run `nix fmt` (per `CLAUDE.md`) and commit.
+- [x] M4.1 Updated `nix/haskell-overlay.nix`: renamed the `notion-cli`
+      attribute to `notion-cli-exe` pointing at `../notion-cli-exe`, and
+      added a new `notion-cli-core` attribute pointing at
+      `../notion-cli-core`. (2026-04-13)
+- [x] M4.2 Updated `flake.nix` `packages.default` from
+      `haskellPackages.notion-cli` to `haskellPackages.notion-cli-exe`.
+      (2026-04-13)
+- [x] M4.3 `nix build .` succeeds and produces `./result/bin/ntn`;
+      `./result/bin/ntn --version` prints `ntn v0.1.0.0 (dirty)` (dirty
+      tag expected because the working tree had uncommitted changes at
+      build time). (2026-04-13)
+- [x] M4.4 Updated `mori.dhall`: replaced the single `notion-cli` library
+      entry with `notion-cli-core` (path `./notion-cli-core`) and
+      `notion-cli-exe` (path `./notion-cli-exe`), pointed the `ntn` tool
+      and `notion-cli-test` at `./notion-cli-exe`, and prefixed the
+      `help-*` doc locations with `notion-cli-exe/` since the `help/`
+      directory moved. (2026-04-13)
+- [x] M4.5 `mori show --full` lists all four entries (notion-cli-core,
+      notion-cli-exe, ntn, notion-cli-test) with correct paths. (2026-04-13)
+- [x] M4.6 Integration smoke test passed. Added
+      `/Users/shinzui/Keikaku/bokuno/notion-cli/notion-cli-core` to
+      notion-hub's `cabal.project packages:` list, added `notion-cli-core`
+      to `notion-hub-cli.cabal` library `build-depends`, and inserted
+      `import NotionCli.Alias ()` into
+      `notion-hub-cli/src/NotionHub/Cli.hs`. `cabal build notion-hub-cli`
+      (run from `/Users/shinzui/Keikaku/bokuno/notion-hub`) compiled the
+      `NotionCli.Alias.*`, `NotionCli.Config`, and `NotionCli.Url` modules
+      successfully and linked the `nhub` executable. All three temporary
+      edits were reverted via `.bak` backups; `git status` in notion-hub
+      shows no tracked changes. (2026-04-13)
+- [x] M4.7 Ran `nix fmt` after each milestone and before commit.
+      (2026-04-13)
 
 
 ## Surprises & Discoveries
@@ -302,7 +312,100 @@ Milestone 4 — Nix overlay, mori.dhall, and consumer integration smoke test:
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+The repository now builds as two Cabal packages from a single
+`cabal.project`:
+
+* `notion-cli-core` at `./notion-cli-core/` — exposes `NotionCli.Alias`,
+  `NotionCli.Alias.{Db,Resolve,Slug,Types}`, `NotionCli.Config`,
+  `NotionCli.Config.{ProjectConfig,Resolve,Types,UserConfig}`,
+  `NotionCli.Prelude`, and `NotionCli.Url`. Depends only on `aeson`,
+  `base`, `containers`, `directory`, `filepath`, `kdl-hs`,
+  `sqlite-simple`, and `text`. Notably does **not** depend on
+  `notion-client`, `optparse-applicative`, `file-embed`, `lens`,
+  `githash`, or any of the other heavy dependencies the old `notion-cli`
+  package pulled in.
+* `notion-cli-exe` at `./notion-cli-exe/` — owns every other
+  `NotionCli.*` module (commands, FZF, pretty, user cache, file upload,
+  version) plus the new `NotionCli.Client` module that wraps
+  `withNotionClient`. Still builds the `ntn` executable under its
+  original target name and still owns the `notion-cli-test` test suite.
+
+All four milestones landed against the acceptance criteria in the plan:
+
+1. `cabal build all` succeeds and produces both library artifacts.
+2. `cabal test all` passes (`notion-cli-test: PASS`). No test code was
+   modified; the test suite reaches `NotionCli.Url` and
+   `NotionCli.Prelude` via the `build-depends: notion-cli-core` that was
+   added during M1.
+3. `cabal run ntn -- --version` prints `ntn v0.1.0.0 (<hash>)` using
+   the renamed `Paths_notion_cli_exe` autogenerated module.
+4. `cabal run ntn -- config show` prints the same workspace/token/data
+   directory summary as before the refactor.
+5. `cabal run ntn -- alias list` round-trips existing alias entries.
+6. `nix build .` produces `./result/bin/ntn`; `./result/bin/ntn
+   --version` works.
+7. `mori show --full` enumerates `notion-cli-core`, `notion-cli-exe`,
+   `ntn`, and `notion-cli-test` with their correct paths.
+8. `grep notion-client notion-cli-core/` returns zero matches,
+   confirming the dependency closure is clean.
+9. Integration smoke test against
+   `/Users/shinzui/Keikaku/bokuno/notion-hub` succeeds: a temporary
+   `source-repository-package` entry pointing at `notion-cli-core/`,
+   combined with a throwaway `import NotionCli.Alias ()` inside
+   `notion-hub-cli/src/NotionHub/Cli.hs`, compiles and links cleanly.
+   All temporary notion-hub edits were reverted immediately after the
+   test.
+
+### What was surprising
+
+* `NotionCli.Version` imports the Cabal-autogenerated
+  `Paths_notion_cli` module whose name is derived from the package
+  `name:` field. Renaming the package from `notion-cli` to
+  `notion-cli-exe` forces the import to become `Paths_notion_cli_exe`
+  and the `autogen-modules`/`other-modules` entries to follow. This was
+  caught on the first `cabal build` in M1 and fixed immediately.
+* The `executable ntn` stanza's `build-depends: notion-cli,` similarly
+  had to be updated to `notion-cli-exe,`. Cabal's error message
+  (`unknown package: notion-cli (dependency of notion-cli-exe)`) was
+  unambiguous, but both details were easy to miss while only focusing
+  on the top-level `name:` field.
+* The existing `notion-cli-test` test suite uses
+  `hs-source-dirs: test src` and duplicates library modules in
+  `other-modules`. Moving `NotionCli.Prelude` and `NotionCli.Url` into
+  core therefore required removing those entries from `other-modules`
+  rather than just from the library's `exposed-modules`.
+* The `help/` directory was referenced in `mori.dhall` under the
+  `Docs` section with relative paths like `help/pages.md`. After moving
+  `help/` into `notion-cli-exe/`, those `DocLocation` entries had to
+  grow the `notion-cli-exe/` prefix too — a detail the Plan of Work did
+  not call out explicitly but which was caught during the M4
+  `mori show --full` verification step.
+
+### What this enables next
+
+With `notion-cli-core` carved out, the masterplan at
+`/Users/shinzui/Keikaku/bokuno/notion-hub/docs/masterplans/2-notion-cli-integration.md`
+(specifically EP-1 "wire notion-cli as a first-class Cabal dependency"
+and EP-2 "shared alias data directory and workspace reconciliation")
+can now import `NotionCli.Alias`, `NotionCli.Config`, and
+`NotionCli.Url` from a local `source-repository-package` without
+pulling `notion-client`, `optparse-applicative`, or any other
+unrelated dependency into notion-hub's closure. The smoke test in M4.6
+proved this end-to-end against the actual notion-hub tree.
+
+### Lessons
+
+* When renaming a Cabal package, search the codebase for
+  `Paths_<old_name>` and for every `build-depends: <old_name>` before
+  running the first build — both are easy to miss if you only edit the
+  `name:` field.
+* Multi-package Cabal projects benefit from keeping every package in a
+  sibling subdirectory (no `.` entry in `packages:`) so that Nix and
+  mori path references stay symmetric and easy to audit.
+* Splitting at a dependency seam (here: "does this module touch
+  `notion-client`?") produces a cleaner boundary than splitting at a
+  feature-set seam ("what does notion-hub need today?"). The former is
+  objectively checkable with `grep`; the latter drifts over time.
 
 
 ## Context and Orientation

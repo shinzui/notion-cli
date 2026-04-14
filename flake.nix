@@ -41,7 +41,7 @@
         formatter = formatter;
 
         packages = {
-          default = haskellPackages.notion-cli;
+          default = haskellPackages.notion-cli-exe;
         };
 
         checks = {
