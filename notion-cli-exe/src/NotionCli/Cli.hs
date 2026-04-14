@@ -5,6 +5,7 @@ module NotionCli.Cli (
 import Data.IORef (newIORef, readIORef, writeIORef)
 import Data.Text qualified as Text
 import Notion.V1 (Methods (..))
+import NotionCli.Client (withNotionClient)
 import NotionCli.CommandAlias (expandAlias)
 import NotionCli.Commands.Agent (AgentCommand, agentCommandParser, handleAgentCommand)
 import NotionCli.Commands.Alias (AliasCommand, aliasCommandParser, handleAliasCommand)
@@ -20,7 +21,7 @@ import NotionCli.Commands.Page (PageCommand, handlePageCommand, pageCommandParse
 import NotionCli.Commands.Search (SearchCommand, handleSearchCommand, searchCommandParser)
 import NotionCli.Commands.User (UserCommand, handleUserCommand, userCommandParser)
 import NotionCli.Commands.View (ViewCommand, handleViewCommand, viewCommandParser)
-import NotionCli.Config (resolveConfig, withNotionClient)
+import NotionCli.Config (resolveConfig)
 import NotionCli.Config.Types (ResolvedConfig (..), UserConfig (..), defaultUserConfig)
 import NotionCli.Config.UserConfig (loadUserConfig)
 import NotionCli.Fzf (FzfConfig, detectFzfConfig)

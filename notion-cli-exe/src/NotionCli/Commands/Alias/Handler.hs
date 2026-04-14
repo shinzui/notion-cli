@@ -27,8 +27,8 @@ import NotionCli.Alias.Db (RenameResult (..), countAliases, dbFilePath, getAlias
 import NotionCli.Alias.Slug (toSlug)
 import NotionCli.Alias.Types (Alias (..), ResourceType (..), resourceTypeFromText, resourceTypeToText)
 import NotionCli.Alias.Types qualified as Alias
+import NotionCli.Client (withNotionClient)
 import NotionCli.Commands.Alias.Types
-import NotionCli.Config (withNotionClient)
 import NotionCli.Config.ProjectConfig (findProjectConfig)
 import NotionCli.Config.Types (ConfigSource (..), DataDirSource (..), ResolvedConfig (..), TokenSource (..), WorkspaceSource (..))
 import NotionCli.Config.UserConfig (findConfigFile)

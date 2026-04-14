@@ -1,11 +1,8 @@
-module NotionCli.Config (
-    ResolvedConfig (..),
-    resolveConfig,
+module NotionCli.Client (
     withNotionClient,
 ) where
 
 import Notion.V1 (Methods, getClientEnv, makeMethods)
-import NotionCli.Config.Resolve (resolveConfig)
 import NotionCli.Config.Types (ResolvedConfig (..))
 
 withNotionClient :: ResolvedConfig -> (Methods -> IO a) -> IO a

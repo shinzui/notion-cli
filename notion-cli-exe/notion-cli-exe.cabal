@@ -32,6 +32,7 @@ library
   other-modules: Paths_notion_cli_exe
   exposed-modules:
     NotionCli.Cli
+    NotionCli.Client
     NotionCli.CommandAlias
     NotionCli.Commands.Agent
     NotionCli.Commands.Agent.Handler
@@ -98,11 +99,6 @@ library
     NotionCli.Commands.View.Parser
     NotionCli.Commands.View.Print
     NotionCli.Commands.View.Types
-    NotionCli.Config
-    NotionCli.Config.ProjectConfig
-    NotionCli.Config.Resolve
-    NotionCli.Config.Types
-    NotionCli.Config.UserConfig
     NotionCli.FileUpload
     NotionCli.Fzf
     NotionCli.Fzf.AliasSelector

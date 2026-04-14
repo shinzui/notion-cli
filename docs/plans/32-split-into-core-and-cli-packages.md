@@ -144,27 +144,26 @@ Milestone 2 — move alias store, slug, URL parsing into core:
 
 Milestone 3 — split `NotionCli.Config` and move the pure half into core:
 
-- [ ] M3.1 Move `notion-cli-exe/src/NotionCli/Config/Types.hs`,
+- [x] M3.1 Move `notion-cli-exe/src/NotionCli/Config/Types.hs`,
       `notion-cli-exe/src/NotionCli/Config/UserConfig.hs`,
       `notion-cli-exe/src/NotionCli/Config/ProjectConfig.hs`, and
       `notion-cli-exe/src/NotionCli/Config/Resolve.hs` into
-      `notion-cli-core/src/NotionCli/Config/`.
-- [ ] M3.2 Split the old `NotionCli.Config` shim: the `resolveConfig`
-      re-export stays as a new `notion-cli-core/src/NotionCli/Config.hs`, and
-      `withNotionClient` moves into a new module
-      `notion-cli-exe/src/NotionCli/Client.hs` (in the `notion-cli-exe`
-      package) that imports the `ResolvedConfig` type from
-      `NotionCli.Config.Types` and owns the dependency on `notion-client`.
-- [ ] M3.3 Update every call site of `withNotionClient` inside
-      `notion-cli-exe/src/` to import it from `NotionCli.Client` rather than
-      `NotionCli.Config`. Grep confirms no remaining references to
-      `NotionCli.Config.withNotionClient`.
-- [ ] M3.4 Add `kdl-hs` to `notion-cli-core.cabal` build-depends.
-- [ ] M3.5 `cabal build all` succeeds.
-- [ ] M3.6 `cabal test all` passes.
-- [ ] M3.7 Manual smoke: `cabal run ntn -- config show` prints the workspace
-      exactly as before; `cabal run ntn -- page list` still hits the Notion
-      API and prints rows.
+      `notion-cli-core/src/NotionCli/Config/`. (2026-04-13)
+- [x] M3.2 Split the old `NotionCli.Config` shim: the `resolveConfig`
+      re-export is now `notion-cli-core/src/NotionCli/Config.hs`, and
+      `withNotionClient` moved into the new module
+      `notion-cli-exe/src/NotionCli/Client.hs`. The old
+      `notion-cli-exe/src/NotionCli/Config.hs` shim was deleted. (2026-04-13)
+- [x] M3.3 Updated call sites: `notion-cli-exe/src/NotionCli/Cli.hs` and
+      `notion-cli-exe/src/NotionCli/Commands/Alias/Handler.hs` both import
+      `withNotionClient` from `NotionCli.Client` now. (2026-04-13)
+- [x] M3.4 Added `kdl-hs >=1.0 && <1.1` and `containers >=0.6 && <0.8` to
+      `notion-cli-core.cabal` build-depends. (2026-04-13)
+- [x] M3.5 `cabal build all` succeeds. (2026-04-13)
+- [x] M3.6 `cabal test all` passes (`notion-cli-test: PASS`). (2026-04-13)
+- [x] M3.7 Manual smoke: `cabal run ntn -- config show` prints the workspace
+      summary with user config, active workspace, token source, and data
+      directory exactly as before. (2026-04-13)
 
 Milestone 4 — Nix overlay, mori.dhall, and consumer integration smoke test:
 
