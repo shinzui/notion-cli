@@ -31,11 +31,6 @@ library
   autogen-modules: Paths_notion_cli_exe
   other-modules: Paths_notion_cli_exe
   exposed-modules:
-    NotionCli.Alias
-    NotionCli.Alias.Db
-    NotionCli.Alias.Resolve
-    NotionCli.Alias.Slug
-    NotionCli.Alias.Types
     NotionCli.Cli
     NotionCli.CommandAlias
     NotionCli.Commands.Agent
@@ -115,7 +110,6 @@ library
     NotionCli.Pagination
     NotionCli.Pretty
     NotionCli.RichText
-    NotionCli.Url
     NotionCli.UserCache
     NotionCli.Version
 
@@ -155,7 +149,6 @@ test-suite notion-cli-test
     NotionCli.Commands.DataSource.FilterTest
     NotionCli.Commands.DataSource.Types
     NotionCli.Commands.Page.Types
-    NotionCli.Url
     NotionCli.UrlTest
 
   build-depends:

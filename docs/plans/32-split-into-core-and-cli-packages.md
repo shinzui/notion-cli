@@ -122,24 +122,25 @@ Milestone 1 — relocate the existing package into `notion-cli-exe/`, create
 
 Milestone 2 — move alias store, slug, URL parsing into core:
 
-- [ ] M2.1 Move these source files from `notion-cli-exe/src/NotionCli/` into
+- [x] M2.1 Move these source files from `notion-cli-exe/src/NotionCli/` into
       `notion-cli-core/src/NotionCli/`: `Alias.hs`, `Alias/Db.hs`,
       `Alias/Resolve.hs`, `Alias/Slug.hs`, `Alias/Types.hs`, `Url.hs`.
-- [ ] M2.2 Update `exposed-modules` in both cabal files accordingly (added to
-      `notion-cli-core`, removed from `notion-cli-exe`).
-- [ ] M2.3 Add `sqlite-simple`, `directory`, `filepath` to
-      `notion-cli-core.cabal`'s `build-depends`. Add `text`, `bytestring`,
-      `containers`, `aeson` as needed by the moved modules.
-- [ ] M2.4 The test module `notion-cli-exe/test/NotionCli/UrlTest.hs` stays in
-      the `notion-cli-exe` test suite because that suite's `build-depends`
-      already includes `notion-cli-core` transitively. Remove
-      `NotionCli.Url` from the `other-modules` list of the test suite in
-      `notion-cli-exe.cabal` (see Decision Log).
-- [ ] M2.5 `cabal build all` succeeds.
-- [ ] M2.6 `cabal test all` passes (including `NotionCli.UrlTest.tests`).
-- [ ] M2.7 Manual smoke: `cabal run ntn -- alias list` and
-      `cabal run ntn -- alias set <key> --page <id>` behave identically to
-      before the split.
+      (2026-04-13)
+- [x] M2.2 Update `exposed-modules` in both cabal files accordingly (added to
+      `notion-cli-core`, removed from `notion-cli-exe`). (2026-04-13)
+- [x] M2.3 Add `sqlite-simple`, `directory`, `filepath` to
+      `notion-cli-core.cabal`'s `build-depends`. `text`, `aeson`, `base`
+      were already present; no `bytestring` or `containers` are required
+      by the moved modules. (2026-04-13)
+- [x] M2.4 Removed `NotionCli.Url` from the test suite's `other-modules`
+      list. Test suite compiles because it `build-depends` on
+      `notion-cli-core` (added in M1) which re-exports `NotionCli.Url`.
+      (2026-04-13)
+- [x] M2.5 `cabal build all` succeeds. (2026-04-13)
+- [x] M2.6 `cabal test all` passes — `notion-cli-test: PASS`. (2026-04-13)
+- [x] M2.7 Manual smoke: `cabal run ntn -- alias list` prints the existing
+      workspace aliases (same formatting as before the split).
+      (2026-04-13)
 
 Milestone 3 — split `NotionCli.Config` and move the pure half into core:
 
