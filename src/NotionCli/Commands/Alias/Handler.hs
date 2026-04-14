@@ -2,6 +2,7 @@ module NotionCli.Commands.Alias.Handler (
     handleAliasCommand,
 ) where
 
+import Control.Exception (SomeException, try)
 import Control.Monad (foldM)
 import Data.Aeson qualified as Aeson
 import Data.Aeson.Encode.Pretty qualified as Aeson.Pretty
@@ -15,6 +16,7 @@ import Data.Vector qualified as Vector
 import Notion.V1 (Methods (..))
 import Notion.V1.Common (UUID (..))
 import Notion.V1.DataSources (DataSourceObject (..))
+import Notion.V1.Databases (DatabaseObject (..))
 import Notion.V1.ListOf (ListOf (..))
 import Notion.V1.Pages (PageObject (..))
 import Notion.V1.Pagination (paginateAll)
@@ -35,6 +37,7 @@ import NotionCli.Fzf.AliasSelector (selectAlias)
 import NotionCli.Prelude
 import NotionCli.Pretty (bold, dim, sectionHeader)
 import NotionCli.RichText (extractPlainText, extractTitle)
+import NotionCli.Url (extractIdFromUrl, looksLikeNotionUrl)
 import System.Directory (doesFileExist, getFileSize)
 import System.Exit (exitFailure)
 import System.IO (hPutStrLn, stderr)
@@ -51,7 +54,7 @@ handleAliasCommand fzfConfig config = \case
     AliasStatus -> handleStatus config
 
 handleSet :: FzfConfig -> ResolvedConfig -> AliasSetOpts -> IO ()
-handleSet fzfConfig config AliasSetOpts{key = mKey, resourceSource, description} =
+handleSet fzfConfig config AliasSetOpts{key = mKey, resourceSource, description, skipValidation} =
     case resourceSource of
         DirectSource resourceRef -> do
             k <- case mKey of
@@ -61,12 +64,84 @@ handleSet fzfConfig config AliasSetOpts{key = mKey, resourceSource, description}
                     exitFailure
             let ws = workspaceName config
                 ResolvedConfig{dataDir = dir} = config
-                (resType, resId) = refToTypeAndId resourceRef
-            withAliasDb dir $ \conn ->
-                setAlias conn ws k resType resId description
-            Text.putStrLn $
-                "Alias " <> bold ("'" <> k <> "'") <> " set for workspace " <> bold ("'" <> ws <> "'") <> "."
+                (resType, resId) = normalizeDirectRef resourceRef
+            if skipValidation
+                then do
+                    withAliasDb dir $ \conn ->
+                        setAlias conn ws k resType resId description
+                    Text.putStrLn $
+                        "Alias " <> bold ("'" <> k <> "'") <> " set for workspace " <> bold ("'" <> ws <> "'") <> "."
+                else do
+                    title <- withNotionClient config $ \methods ->
+                        validateDirectResource methods resType resId
+                    withAliasDb dir $ \conn ->
+                        setAlias conn ws k resType resId description
+                    Text.putStrLn $
+                        "Alias "
+                            <> bold ("'" <> k <> "'")
+                            <> " set -> "
+                            <> resourceTypeToText resType
+                            <> " "
+                            <> dim (Text.take 12 resId <> "...")
+                            <> " ("
+                            <> title
+                            <> ")"
         SearchSource query mPick -> handleSetFromSearch fzfConfig config mKey query mPick description
+
+{- | Map a 'ResourceRef' to its 'ResourceType' and canonical 32-hex resource ID.
+
+If the input looks like a Notion share URL, the ID is extracted from it.
+Otherwise the input is returned unchanged — downstream validation (or the user)
+will catch malformed IDs.
+-}
+normalizeDirectRef :: ResourceRef -> (ResourceType, Text)
+normalizeDirectRef = \case
+    PageRef rid -> (PageResource, normalizeId rid)
+    DbRef rid -> (DatabaseResource, normalizeId rid)
+    DsRef rid -> (DataSourceResource, normalizeId rid)
+  where
+    normalizeId raw
+        | looksLikeNotionUrl raw = fromMaybe raw (extractIdFromUrl raw)
+        | otherwise = raw
+
+{- | Fetch the resource from Notion to confirm it exists and return its title.
+
+On any failure — 404, auth error, network — print an error that names both the
+resource ID and the underlying cause, then exit. The alias database is left
+untouched because the caller only invokes 'setAlias' after this action succeeds.
+-}
+validateDirectResource :: Methods -> ResourceType -> Text -> IO Text
+validateDirectResource methods resType resId = do
+    result <- try @SomeException fetchTitle
+    case result of
+        Right title -> pure title
+        Left err -> do
+            hPutStrLn stderr $
+                "Error: Notion rejected the "
+                    <> resourceTypeToText' resType
+                    <> " lookup for '"
+                    <> Text.unpack resId
+                    <> "'."
+            hPutStrLn stderr $ "  " <> show err
+            hPutStrLn stderr "Alias was not saved. Use --no-validate to skip this check."
+            exitFailure
+  where
+    uuid = UUID resId
+    fetchTitle = case resType of
+        PageResource -> do
+            PageObject{properties = props} <- retrievePage methods uuid
+            pure (extractPageTitleFromProps props)
+        DatabaseResource -> do
+            DatabaseObject{title = dbTitle} <- retrieveDatabase methods uuid
+            pure (titleOrUntitled (extractTitle dbTitle))
+        DataSourceResource -> do
+            DataSourceObject{title = dsTitle} <- retrieveDataSource methods uuid
+            pure (titleOrUntitled (extractTitle dsTitle))
+        ViewResource -> do
+            hPutStrLn stderr "Internal error: view aliases cannot be set with --page/--database/--data-source."
+            exitFailure
+    resourceTypeToText' = Text.unpack . resourceTypeToText
+    titleOrUntitled t = if Text.null t then "(untitled)" else t
 
 handleSetFromSearch :: FzfConfig -> ResolvedConfig -> Maybe Text -> Text -> Maybe Int -> Maybe Text -> IO ()
 handleSetFromSearch fzfConfig config mKey query mPick description = do
@@ -432,9 +507,3 @@ resolveAliasKey fzfConfig dir ws mResourceType Nothing
     | otherwise = do
         hPutStrLn stderr "Alias key is required. Install fzf for interactive selection: https://github.com/junegunn/fzf"
         exitFailure
-
-refToTypeAndId :: ResourceRef -> (ResourceType, Text)
-refToTypeAndId = \case
-    PageRef rid -> (PageResource, rid)
-    DbRef rid -> (DatabaseResource, rid)
-    DsRef rid -> (DataSourceResource, rid)

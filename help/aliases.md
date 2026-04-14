@@ -25,11 +25,29 @@ CREATING AN ALIAS
 
   Setting an alias that already exists updates it.
 
+  Before writing the alias, `ntn alias set` calls Notion to confirm the
+  resource actually exists. If the lookup fails (wrong ID, wrong type,
+  unreachable API, bad token), the command prints an error and does NOT
+  write anything to the alias database. The success message includes the
+  resolved title so you can sanity-check you pasted the right ID.
+
+  To skip the validation call (offline use, scripted setup, recovery):
+
+    ntn alias set weekly --page PAGE_ID --no-validate
+
+  Share URLs are normalized to their canonical 32-hex ID before the alias
+  is stored, so pasting a full notion.so URL works the same as pasting
+  the bare ID.
+
 CREATING AN ALIAS BY SEARCH
 
   You can search for a resource by name instead of providing a UUID:
 
     ntn alias set tasks --search "Team Tasks"
+
+  Search-driven aliases are already implicitly validated because their
+  IDs come straight from Notion's search results, so --no-validate has
+  no effect in this mode.
 
   If exactly one resource matches, the alias is created automatically.
   If multiple resources match, a numbered list is displayed:

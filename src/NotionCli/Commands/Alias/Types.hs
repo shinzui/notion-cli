@@ -31,6 +31,7 @@ data AliasSetOpts = AliasSetOpts
     { key :: !(Maybe Text)
     , resourceSource :: !ResourceSource
     , description :: !(Maybe Text)
+    , skipValidation :: !Bool
     }
     deriving stock (Show, Generic)
 

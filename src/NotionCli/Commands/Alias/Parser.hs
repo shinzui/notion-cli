@@ -25,6 +25,7 @@ aliasSetParser =
         <$> optional (Text.pack <$> strArgument (metavar "KEY" <> help "The alias key (a short, memorable name). Optional with --search (auto-derived from title)"))
         <*> resourceSourceParser
         <*> optional (Text.pack <$> strOption (long "description" <> short 'd' <> metavar "DESC" <> help "A description for this alias"))
+        <*> switch (long "no-validate" <> help "Skip the Notion API check that confirms the resource exists")
 
 resourceSourceParser :: Parser ResourceSource
 resourceSourceParser =
