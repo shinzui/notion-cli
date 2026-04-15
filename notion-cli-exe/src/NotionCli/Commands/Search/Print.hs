@@ -28,8 +28,15 @@ printSearchResults results
 printSearchEntry :: SearchResult -> IO ()
 printSearchEntry (PageResult PageObject{properties = props, url = pageUrl}) =
     Text.putStrLn $ dim "[page]       " <> "  " <> bold (extractPageTitle props) <> "  " <> dim pageUrl
-printSearchEntry (DataSourceResult DataSourceObject{title = dsTitle, url = dsUrl}) =
-    Text.putStrLn $ dim "[datasource] " <> "  " <> bold (extractRichTextTitle dsTitle) <> "  " <> dim dsUrl
+printSearchEntry (DataSourceResult DataSourceObject{id = UUID dsId, title = dsTitle, url = dsUrl}) =
+    Text.putStrLn $
+        dim "[datasource] "
+            <> "  "
+            <> bold (extractRichTextTitle dsTitle)
+            <> "  "
+            <> dim dsId
+            <> "  "
+            <> dim dsUrl
 
 printSearchResultsJson :: Vector SearchResult -> IO ()
 printSearchResultsJson results =
