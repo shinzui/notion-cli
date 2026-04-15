@@ -62,8 +62,19 @@ call with `pageSize=5`; for `--limit 150`, it makes two calls with
         (63/63 tests passing.)
   - [x] Parser-level smoke tests for `--limit 0`, `--limit -5`,
         `--limit abc` — all exit non-zero with the expected message.
-  - [ ] Manual smoke test against a real data source per the Validation
-        section (requires a live Notion workspace; deferred to user).
+  - [x] Manual smoke test against a real data source per the Validation
+        section. Run against `Test Integration Database`
+        (`1be99d8a-8dd8-8000-aa6b-000b5179781d`, 47 rows) using the
+        shinzui workspace token. Verified: baseline 47-row count;
+        `--limit 5` returns exactly 5 rows; `--limit 150` on a 47-row
+        DS returns all 47 without error; `--limit 3 --json` returns a
+        3-element JSON array; `--sort created_time:desc --limit 5`
+        returns the same 5 IDs as the top 5 of an unbounded sorted
+        query; `--limit 47 --json` is byte-identical to the unbounded
+        JSON output; `--limit 1` returns 1 row. The >100-row
+        two-round-trip case could not be exercised because no
+        accessible data source has more than 47 rows; the logic is
+        covered only at the type level and by inspection.
   - [x] Commit with
         `ExecPlan: docs/plans/34-add-limit-flag-to-datasource-query.md`
         trailer. (commit 07e3cab, 2026-04-15)
