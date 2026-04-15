@@ -25,6 +25,7 @@ import NotionCli.Commands.Page.Types (OutputFormat (..))
 import NotionCli.Config.Types (ResolvedConfig (..))
 import NotionCli.Fzf (FzfConfig)
 import NotionCli.Fzf.AliasSelector (resolveWithFzf)
+import Numeric.Natural (Natural)
 import System.Exit (exitFailure)
 import System.IO (stderr)
 
@@ -37,7 +38,7 @@ handleDataSourceCommand fzfConfig config methods = \case
         case outputFormat of
             Json -> printDataSourceJson ds
             _ -> printDataSource ds
-    DSQuery DSQueryOpts{dataSourceId = mDataSourceId, outputFormat, filterStatus, filterSelect, sorts = sortSpecs, whereExprs, filterLogic} -> do
+    DSQuery DSQueryOpts{dataSourceId = mDataSourceId, outputFormat, filterStatus, filterSelect, sorts = sortSpecs, whereExprs, filterLogic, limit = mLimit} -> do
         let ResolvedConfig{dataDir = dir} = config
         resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just DataSourceResource) mDataSourceId
         -- Legacy filters (--filter-status, --filter)
@@ -68,19 +69,33 @@ handleDataSourceCommand fzfConfig config methods = \case
         let mSorts = case sortSpecs of
                 [] -> Nothing
                 specs -> Just (map convertSort specs)
-        pages <-
-            paginateAll $ \cursor ->
-                queryDataSource
-                    methods
-                    (UUID resolvedId)
-                    DataSources.QueryDataSource
-                        { filter = mFilter
-                        , sorts = mSorts
-                        , startCursor = cursor
-                        , pageSize = Just 100
-                        , inTrash = Nothing
-                        , filterProperties = Nothing
-                        }
+        pages <- case mLimit of
+            Nothing ->
+                paginateAll $ \cursor ->
+                    queryDataSource
+                        methods
+                        (UUID resolvedId)
+                        DataSources.QueryDataSource
+                            { filter = mFilter
+                            , sorts = mSorts
+                            , startCursor = cursor
+                            , pageSize = Just 100
+                            , inTrash = Nothing
+                            , filterProperties = Nothing
+                            }
+            Just n ->
+                paginateUpTo n $ \cursor remaining ->
+                    queryDataSource
+                        methods
+                        (UUID resolvedId)
+                        DataSources.QueryDataSource
+                            { filter = mFilter
+                            , sorts = mSorts
+                            , startCursor = cursor
+                            , pageSize = Just (min 100 remaining)
+                            , inTrash = Nothing
+                            , filterProperties = Nothing
+                            }
         case outputFormat of
             Json -> printQueryResultsJson pages
             _ -> printQueryResults pages
@@ -177,6 +192,32 @@ handleDataSourceCommand fzfConfig config methods = \case
                             , parent = Nothing
                             }
                 printSchemaUpdateResult "renamed" newName updatedDs
+
+{- | Like 'paginateAll', but stop once 'target' results have been collected.
+The callback receives the cursor and the number of results still wanted,
+so it can size its per-request @pageSize@ accordingly.
+-}
+paginateUpTo ::
+    Natural ->
+    (Maybe Text.Text -> Natural -> IO (ListOf a)) ->
+    IO (Vector.Vector a)
+paginateUpTo target fetch = go Nothing Vector.empty
+  where
+    go cursor acc
+        | fromIntegral (Vector.length acc) >= target =
+            pure (Vector.take (fromIntegral target) acc)
+        | otherwise = do
+            let remaining = target - fromIntegral (Vector.length acc)
+            List{results, nextCursor, hasMore} <- fetch cursor remaining
+            let acc' = acc <> results
+            if fromIntegral (Vector.length acc') >= target
+                then pure (Vector.take (fromIntegral target) acc')
+                else
+                    if hasMore
+                        then case nextCursor of
+                            Just nc -> go (Just nc) acc'
+                            Nothing -> pure acc'
+                        else pure acc'
 
 convertSort :: SortSpec -> Sort
 convertSort SortSpec{sortProperty, sortDirection} =

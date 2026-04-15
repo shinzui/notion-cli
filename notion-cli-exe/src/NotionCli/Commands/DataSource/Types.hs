@@ -17,6 +17,7 @@ module NotionCli.Commands.DataSource.Types (
 import Data.Map.Strict (Map)
 import NotionCli.Commands.Page.Types (OutputFormat (..))
 import NotionCli.Prelude
+import Numeric.Natural (Natural)
 
 data DataSourceCommand
     = DSGet !DSGetOpts
@@ -42,6 +43,7 @@ data DSQueryOpts = DSQueryOpts
     , sorts :: ![SortSpec]
     , whereExprs :: ![FilterExpr]
     , filterLogic :: !FilterLogic
+    , limit :: !(Maybe Natural)
     }
     deriving stock (Show, Generic)
 

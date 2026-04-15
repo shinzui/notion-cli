@@ -214,6 +214,22 @@ SORTING
     ntn datasource query my-source --sort 'created_time:desc'
     ntn datasource query my-source --sort 'last_edited_time:asc'
 
+LIMITING RESULTS
+
+  Use --limit N to cap the number of results returned. Most useful
+  in combination with --sort to peek at recent activity without
+  pulling the whole data source:
+
+    ntn datasource query my-ds --sort 'Created at:desc' --limit 5
+
+  The flag is optional. When omitted, all matching rows are returned
+  via auto-pagination. The cap applies after filtering and sorting,
+  so --limit 5 with --sort 'Created at:desc' returns the 5 newest
+  rows, not 5 arbitrary rows.
+
+  N must be a positive integer. --limit 0 and negative values are
+  rejected at parse time.
+
 LEGACY FILTER FLAGS
 
   The original --filter-status and --filter flags still work and

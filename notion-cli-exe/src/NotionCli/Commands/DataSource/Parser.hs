@@ -6,6 +6,7 @@ import Data.Map.Strict qualified as Map
 import Data.Text qualified as Text
 import NotionCli.Commands.DataSource.Types (DSAddPropOpts (..), DSGetOpts (..), DSQueryOpts (..), DSRemovePropOpts (..), DSRenamePropOpts (..), DSSearchOpts (..), DSViewsOpts (..), DataSourceCommand (..), FilterExpr (..), FilterLogic (..), FilterOp (..), SortDir (..), SortSpec (..))
 import NotionCli.Commands.Page.Types (OutputFormat (..))
+import Numeric.Natural (Natural)
 import Options.Applicative
 import Options.Applicative qualified as Opt
 
@@ -37,6 +38,14 @@ dsQueryParser =
         <*> many (option parseSortSpec (long "sort" <> metavar "PROPERTY:asc|desc" <> help "Sort by property (repeatable, first is primary)"))
         <*> many (option parseFilterExpr (long "where" <> metavar "PROPERTY:OP[:VALUE]" <> help "Filter by property (repeatable, schema-aware)"))
         <*> filterLogicParser
+        <*> optional (option parseLimit (long "limit" <> metavar "N" <> help "Maximum number of results to return (default: unlimited)"))
+
+parseLimit :: ReadM Natural
+parseLimit = eitherReader $ \s -> case reads s :: [(Integer, String)] of
+    [(n, "")] | n > 0 -> Right (fromInteger n)
+    [(0, "")] -> Left "Expected a positive integer for --limit"
+    [(n, "")] | n < 0 -> Left "Expected a non-negative integer for --limit"
+    _ -> Left ("Could not parse '" <> s <> "' as an integer")
 
 filterSelectParser :: Parser (Map.Map Text.Text Text.Text)
 filterSelectParser =
