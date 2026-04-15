@@ -109,8 +109,17 @@ handlePageCommand resolveUser fzfConfig config methods = \case
                 TextIO.putStrLn $ "Updated page: " <> updatedUrl
                 for_ allProps $ \(propName, _) ->
                     TextIO.putStrLn $ "  Set " <> bold propName
-    PageCreate PageCreateOpts{parentRef, title, markdownFile, aliasKey, autoAlias} -> do
+    PageCreate PageCreateOpts{parentRef, title, markdownFile, propAssignments, fileAssignments, aliasKey, autoAlias} -> do
         let ResolvedConfig{dataDir = dir} = config
+        -- Reject += and -= operators on create: there is no existing value to
+        -- append to or remove from.
+        when (any (\(_, op, _) -> op /= OpReplace) propAssignments) $ do
+            TextIO.hPutStrLn stderr "Error: '+=' and '-=' operators are only supported by 'page set', not 'page create'."
+            exitFailure
+        -- Reject attempts to set the title via --prop.
+        when (any (\(n, _, _) -> n == "title") propAssignments) $ do
+            TextIO.hPutStrLn stderr "Error: Use --title to set the page title, not --prop."
+            exitFailure
         parent <- case parentRef of
             DatabaseRef idOrAlias -> do
                 rid <- resolveIdOrAlias dir (workspaceName config) (Just DatabaseResource) idOrAlias
@@ -121,6 +130,20 @@ handlePageCommand resolveUser fzfConfig config methods = \case
             PageRef idOrAlias -> do
                 rid <- resolveIdOrAlias dir (workspaceName config) (Just PageResource) idOrAlias
                 pure $ PageParent{pageId = UUID rid}
+        let hasAssignments = not (null propAssignments) || not (null fileAssignments)
+        parsedProps <-
+            if hasAssignments
+                then do
+                    mSchema <- fetchParentSchema methods parent
+                    case mSchema of
+                        Nothing -> do
+                            TextIO.hPutStrLn stderr "Error: --prop/--file require a database or data-source parent. This page has a page parent with no schema."
+                            exitFailure
+                        Just schemaMap -> do
+                            pProps <- mapM (handleAssignment dir (workspaceName config) schemaMap Map.empty) propAssignments
+                            fProps <- mapM (uploadFileAssignment methods) fileAssignments
+                            pure (pProps <> fProps)
+                else pure []
         let titleRichText =
                 Vector.singleton $
                     RichText
@@ -130,7 +153,7 @@ handlePageCommand resolveUser fzfConfig config methods = \case
                         , type_ = "text"
                         , content = TextContentWrapper TextContent{content = title, link = Nothing}
                         }
-            props = Map.fromList [("title", titleValue titleRichText)]
+            props = Map.fromList (("title", titleValue titleRichText) : parsedProps)
         mMarkdown <- case markdownFile of
             Nothing -> pure Nothing
             Just path -> Just <$> TextIO.readFile path
@@ -139,6 +162,8 @@ handlePageCommand resolveUser fzfConfig config methods = \case
         TextIO.putStrLn $ "Created page: " <> url
         let UUID pageIdText = pageId
         TextIO.putStrLn $ "Page ID: " <> pageIdText
+        for_ parsedProps $ \(propName, _) ->
+            TextIO.putStrLn $ "  Set " <> bold propName
         let mAliasKey = case (aliasKey, autoAlias) of
                 (Just k, _) -> Just k
                 (Nothing, True) -> Just (toSlug title)

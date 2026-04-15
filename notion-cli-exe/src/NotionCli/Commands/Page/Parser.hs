@@ -34,6 +34,8 @@ pageCreateParser =
         <$> parentRefParser
         <*> (Text.pack <$> strOption (long "title" <> metavar "TITLE" <> help "The title for the new page"))
         <*> optional (strOption (long "markdown" <> metavar "FILE" <> help "Path to a markdown file for the page body"))
+        <*> many (option parsePropAssignment (long "prop" <> metavar "NAME=VALUE" <> help "Set a property value on the new page (repeatable)"))
+        <*> many (option parseFileAssignment (long "file" <> metavar "NAME=PATH" <> help "Upload a local file to a file property (repeatable)"))
         <*> optional (Text.pack <$> strOption (long "alias" <> metavar "KEY" <> help "Create an alias for the new page with this key"))
         <*> switch (long "auto-alias" <> help "Automatically create an alias derived from the page title")
 
@@ -55,38 +57,40 @@ pageSetParser =
         <$> optional (Text.pack <$> strArgument (metavar "PAGE_ID_OR_ALIAS" <> help "A Notion page ID, alias, or share URL (uses FZF if not provided)"))
         <*> many (option parsePropAssignment (long "prop" <> metavar "NAME=VALUE" <> help "Set a property value (use += to append, -= to remove for relations)"))
         <*> many (option parseFileAssignment (long "file" <> metavar "NAME=PATH" <> help "Upload a local file to a file property (repeatable)"))
-  where
-    parsePropAssignment :: ReadM (Text.Text, AssignOp, Text.Text)
-    parsePropAssignment = eitherReader $ \s ->
-        case splitAssignment s of
-            Nothing -> Left "Expected NAME=VALUE, NAME+=VALUE, or NAME-=VALUE format"
-            Just (k, op, v) -> Right (Text.pack k, op, Text.pack v)
-    splitAssignment :: String -> Maybe (String, AssignOp, String)
-    splitAssignment s = case findOp s of
-        Just (k, op, v) -> Just (k, op, v)
+
+parsePropAssignment :: ReadM (Text.Text, AssignOp, Text.Text)
+parsePropAssignment = eitherReader $ \s ->
+    case splitAssignment s of
+        Nothing -> Left "Expected NAME=VALUE, NAME+=VALUE, or NAME-=VALUE format"
+        Just (k, op, v) -> Right (Text.pack k, op, Text.pack v)
+
+splitAssignment :: String -> Maybe (String, AssignOp, String)
+splitAssignment s = findOp s
+
+findOp :: String -> Maybe (String, AssignOp, String)
+findOp s =
+    -- Try += first, then -=, then plain =
+    case breakOnSubstr "+=" s of
+        Just (k, v) | not (null k) -> Just (k, OpAppend, v)
+        _ -> case breakOnSubstr "-=" s of
+            Just (k, v) | not (null k) -> Just (k, OpRemove, v)
+            _ -> case break (== '=') s of
+                (_, []) -> Nothing
+                (k, _ : v) -> Just (k, OpReplace, v)
+
+breakOnSubstr :: String -> String -> Maybe (String, String)
+breakOnSubstr _ [] = Nothing
+breakOnSubstr pat s@(c : rest)
+    | take (length pat) s == pat = Just ([], drop (length pat) s)
+    | otherwise = case breakOnSubstr pat rest of
+        Just (before, after) -> Just (c : before, after)
         Nothing -> Nothing
-    findOp :: String -> Maybe (String, AssignOp, String)
-    findOp s =
-        -- Try += first, then -=, then plain =
-        case breakOnSubstr "+=" s of
-            Just (k, v) | not (null k) -> Just (k, OpAppend, v)
-            _ -> case breakOnSubstr "-=" s of
-                Just (k, v) | not (null k) -> Just (k, OpRemove, v)
-                _ -> case break (== '=') s of
-                    (_, []) -> Nothing
-                    (k, _ : v) -> Just (k, OpReplace, v)
-    breakOnSubstr :: String -> String -> Maybe (String, String)
-    breakOnSubstr _ [] = Nothing
-    breakOnSubstr pat str@(c : rest)
-        | take (length pat) str == pat = Just ([], drop (length pat) str)
-        | otherwise = case breakOnSubstr pat rest of
-            Just (before, after) -> Just (c : before, after)
-            Nothing -> Nothing
-    parseFileAssignment :: ReadM (Text.Text, FilePath)
-    parseFileAssignment = eitherReader $ \s ->
-        case break (== '=') s of
-            (_, []) -> Left "Expected NAME=PATH format"
-            (k, _ : v) -> Right (Text.pack k, v)
+
+parseFileAssignment :: ReadM (Text.Text, FilePath)
+parseFileAssignment = eitherReader $ \s ->
+    case break (== '=') s of
+        (_, []) -> Left "Expected NAME=PATH format"
+        (k, _ : v) -> Right (Text.pack k, v)
 
 parentRefParser :: Parser ParentRef
 parentRefParser =

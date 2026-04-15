@@ -30,6 +30,8 @@ data PageCreateOpts = PageCreateOpts
     { parentRef :: !ParentRef
     , title :: !Text
     , markdownFile :: !(Maybe FilePath)
+    , propAssignments :: ![(Text, AssignOp, Text)]
+    , fileAssignments :: ![(Text, FilePath)]
     , aliasKey :: !(Maybe Text)
     , autoAlias :: !Bool
     }

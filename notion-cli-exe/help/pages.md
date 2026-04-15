@@ -69,6 +69,38 @@ CREATING A PAGE FROM MARKDOWN
 
     ntn page create --page notes --title "Sub-page" --markdown doc.md
 
+CREATING A PAGE WITH PROPERTIES
+
+  Use --prop NAME=VALUE to populate database properties on the new
+  page in the same command that creates it. The flag is repeatable
+  and uses the same parsing rules as "ntn page set":
+
+    ntn page create --data-source tasks --title "Ship v2" \
+      --prop 'Status=In Progress' \
+      --prop 'Topics=release,launch'
+
+    ntn page create --database crm --title "Intro call" \
+      --prop 'Stakeholders=alice@example.com,bob@example.com' \
+      --prop 'Reminder Date=2026-04-20'
+
+  Use --file NAME=PATH to upload a local file and attach it to a
+  files property on the new page:
+
+    ntn page create --data-source docs --title "Spec" \
+      --file 'Attachment=./spec.pdf'
+
+  Values are parsed according to the parent database schema. See
+  "ntn help filtering" for the full value-format reference by
+  property type.
+
+  The += and -= operators (append / remove for relation and people
+  properties) are only supported by "ntn page set", not "page create":
+  at create time there is no existing value to append to.
+
+  --prop and --file require a database or data-source parent. Using
+  them with --page (child-page parent) is an error, because a child
+  page has no database schema.
+
 PARENT REFERENCES
 
   Pages are created inside a parent container. ntn supports
