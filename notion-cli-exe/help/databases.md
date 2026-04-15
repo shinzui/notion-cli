@@ -64,6 +64,13 @@ DATA SOURCE COMMANDS
 
     ntn datasource get my-source --json
 
+  This command also accepts a database ID or share URL. If the database
+  has exactly one data source (the common case), its schema is shown. If
+  the database has multiple data sources, the command lists them with
+  their IDs and exits without picking one:
+
+    ntn datasource get https://www.notion.so/2a701cd01a498032974cf6b1cf04202c
+
 QUERYING A DATA SOURCE
 
   ntn datasource query DATA_SOURCE_ID_OR_ALIAS

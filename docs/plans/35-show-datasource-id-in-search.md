@@ -83,29 +83,45 @@ one-shot:
   - [x] Smoke test: `ntn search --datasources ""` shows UUIDs; piping
         one into `ntn datasource get` works.
 
-- [ ] Milestone 2: `ntn datasource get` accepts a database ID/URL.
-  - [ ] In the `DSGet` branch of `handleDataSourceCommand` in
-        `notion-cli-exe/src/NotionCli/Commands/DataSource/Handler.hs`,
-        wrap the `retrieveDataSource` call in an exception handler. On
-        a `NotionError` with `code = "object_not_found"` (or
-        `code = "validation_error"` if the ID is clearly a database),
-        retry the lookup via `retrieveDatabase` and then pick the
-        database's sole data source.
-  - [ ] If the database has zero or more than one data source, print a
-        helpful listing and `exitFailure`.
-  - [ ] Update `notion-cli-exe/help/databases.md` to mention that
-        `datasource get` accepts database IDs/URLs for single-source
-        databases.
-  - [ ] `nix fmt`, `cabal build all`, `cabal test all` clean.
-  - [ ] Smoke test per the Validation section.
+- [x] Milestone 2: `ntn datasource get` accepts a database ID/URL. (2026-04-15)
+  - [x] Added `retrieveDataSourceSmart` helper in `DataSource/Handler.hs`
+        that falls back from `retrieveDataSource` to `retrieveDatabase`
+        on `object_not_found` / `validation_error`, then dispatches based
+        on the database's data source count.
+  - [x] Zero-source and multi-source databases exit with a helpful
+        stderr message (multi-source lists candidates with UUIDs).
+  - [x] `notion-cli-exe/help/databases.md` updated under "DATA SOURCE
+        COMMANDS" to mention the URL/DB-ID form.
+  - [x] `nix fmt`, `cabal build`, `cabal test all` clean.
+  - [x] Smoke tests:
+        * raw data source UUID still works (CLI Test Database).
+        * bare database UUID `9c1ecdb162d947d990d17bc085d8e58d`
+          resolves via fallback to its sole data source.
+        * database share URL of the same database resolves too.
+        * bogus ID `000...000` and inaccessible DB URL
+          (`2a701cd0...`) re-raise the original `retrieveDataSource`
+          exception with exit code 1 — fallback does not mask the
+          failure.
+        * Multi-source database path was not exercised against live
+          data (no multi-source DB accessible to the test integration);
+          the code path is straightforward pattern-match branching and
+          is covered by type checking.
 
-- [ ] Commit each milestone separately with
-      `ExecPlan: docs/plans/35-show-datasource-id-in-search.md` trailer.
+- [x] Commit each milestone separately with
+      `ExecPlan: docs/plans/35-show-datasource-id-in-search.md` trailer. (2026-04-15)
 
 
 ## Surprises & Discoveries
 
-(None yet.)
+- When a data source ID is bogus, Notion's own error message on the
+  data source endpoint says "Could not find database with ID: ..."
+  — that is, Notion itself uses the word "database" in the error copy
+  for the data source endpoint. This is exactly the wording that
+  motivated the plan in the first place. Our fallback re-raises the
+  original exception untouched in the negative path, so the end user
+  still sees that phrasing; living with it is fine because the common
+  (single-source DB) path now succeeds and no longer surfaces the
+  error at all.
 
 
 ## Decision Log
@@ -162,7 +178,37 @@ one-shot:
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Both milestones shipped on 2026-04-15 as two separate commits behind
+the same ExecPlan/Intention pair.
+
+Result against the stated purpose:
+
+* `ntn search --datasources <q>` now prints the data source UUID
+  between the title and URL. That UUID can be fed directly to
+  `ntn datasource get`, `datasource query`, `datasource views` with
+  no transformation step. Verified against the live workspace.
+* `ntn datasource get` now accepts three input forms: a raw data
+  source UUID (unchanged), a raw database UUID (new), and a share
+  URL that embeds either kind of ID (via the URL-extraction layer
+  that was already in place). Single-source databases — the common
+  case — resolve transparently. Multi- and zero-source branches
+  print actionable stderr messages and exit non-zero, and unrelated
+  errors (auth, network, genuinely missing resources) still raise
+  the first, most-specific Notion error.
+
+Gaps:
+
+* The multi-source listing branch is type-checked but not exercised
+  against a live multi-source database; the test workspace has none.
+  A follow-up plan that also touches that area should revisit this.
+
+Lessons:
+
+* The `retrieveDataSourceSmart` helper is only called from one site.
+  I considered inlining it but kept it separate because the error-
+  path branching (fallback vs re-raise vs exit) is large enough that
+  inlining would bloat `DSGet`. The helper is a net win for
+  readability at the one call site that matters.
 
 
 ## Context and Orientation

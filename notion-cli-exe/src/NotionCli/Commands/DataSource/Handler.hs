@@ -2,7 +2,10 @@ module NotionCli.Commands.DataSource.Handler (
     handleDataSourceCommand,
 ) where
 
+import Control.Exception (SomeException, fromException, throwIO, try)
+import Data.Foldable (for_)
 import Data.Map.Strict qualified as Map
+import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.IO qualified as TextIO
 import Data.Vector qualified as Vector
@@ -10,6 +13,9 @@ import Notion.V1 (Methods (..))
 import Notion.V1.Common (UUID (..))
 import Notion.V1.DataSources (DataSourceObject (..))
 import Notion.V1.DataSources qualified as DataSources
+import Notion.V1.Databases (DataSource (..), DatabaseObject (..))
+import Notion.V1.Error (NotionError)
+import Notion.V1.Error qualified as Notion
 import Notion.V1.Filter (Filter (..), PropertyCondition (..), SelectCondition (..), Sort (..), StatusCondition (..), TimestampType (..))
 import Notion.V1.Filter qualified as F
 import Notion.V1.ListOf (ListOf (..))
@@ -34,7 +40,7 @@ handleDataSourceCommand fzfConfig config methods = \case
     DSGet DSGetOpts{dataSourceId = mDataSourceId, outputFormat} -> do
         let ResolvedConfig{dataDir = dir} = config
         resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just DataSourceResource) mDataSourceId
-        ds <- retrieveDataSource methods (UUID resolvedId)
+        ds <- retrieveDataSourceSmart methods resolvedId
         case outputFormat of
             Json -> printDataSourceJson ds
             _ -> printDataSource ds
@@ -228,3 +234,43 @@ convertSort SortSpec{sortProperty, sortDirection} =
             "created_time" -> TimestampSort FilterCreatedTime dir
             "last_edited_time" -> TimestampSort FilterLastEditedTime dir
             _ -> PropertySort sortProperty dir
+
+{- | Retrieve a data source, falling back to "look up as a database and
+use its sole data source" when the ID is really a database ID. On a
+multi-source database, list the candidates and exit. Any error other
+than @object_not_found@ / @validation_error@ from the first call is
+re-raised as-is, so auth and network failures surface normally.
+-}
+retrieveDataSourceSmart :: Methods -> Text -> IO DataSourceObject
+retrieveDataSourceSmart methods rawId = do
+    result <- try @SomeException (retrieveDataSource methods (UUID rawId))
+    case result of
+        Right ds -> pure ds
+        Left exc
+            | isObjectMismatch exc -> fallbackViaDatabase exc
+            | otherwise -> throwIO exc
+  where
+    isObjectMismatch exc = case fromException exc of
+        Just (ne :: NotionError) ->
+            Notion.code ne == "object_not_found"
+                || Notion.code ne == "validation_error"
+        Nothing -> False
+
+    fallbackViaDatabase originalExc = do
+        dbResult <- try @SomeException (retrieveDatabase methods (UUID rawId))
+        case dbResult of
+            Left _ -> throwIO originalExc
+            Right DatabaseObject{dataSources = dsList} ->
+                case Vector.toList dsList of
+                    [] -> do
+                        TextIO.hPutStrLn stderr $
+                            "Error: '" <> rawId <> "' is a database with no data sources."
+                        exitFailure
+                    [DataSource{id = dsId}] ->
+                        retrieveDataSource methods dsId
+                    many -> do
+                        TextIO.hPutStrLn stderr $
+                            "Error: '" <> rawId <> "' is a multi-source database. Specify which data source to use:"
+                        for_ many $ \DataSource{id = UUID sid, name = dsName} ->
+                            TextIO.hPutStrLn stderr $ "  " <> dsName <> "  " <> sid
+                        exitFailure
