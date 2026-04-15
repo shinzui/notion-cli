@@ -64,9 +64,9 @@ call with `pageSize=5`; for `--limit 150`, it makes two calls with
         `--limit abc` — all exit non-zero with the expected message.
   - [ ] Manual smoke test against a real data source per the Validation
         section (requires a live Notion workspace; deferred to user).
-  - [ ] Commit with
+  - [x] Commit with
         `ExecPlan: docs/plans/34-add-limit-flag-to-datasource-query.md`
-        trailer.
+        trailer. (commit 07e3cab, 2026-04-15)
 
 
 ## Surprises & Discoveries
