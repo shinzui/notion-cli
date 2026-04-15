@@ -72,10 +72,12 @@ continues to work without modification.
   - [x] Update `notion-cli-exe/help/pages.md` with the new flags and examples.
   - [x] `nix fmt`, `cabal build all`, `cabal test all` all clean
         (all 63 tests pass).
-  - [ ] Manual smoke test against a real database per the Validation section.
-        _(Deferred to user — requires live credentials and a real workspace.)_
-  - [ ] Commit with `ExecPlan: docs/plans/33-add-prop-flag-to-page-create.md`
+  - [x] Manual smoke test against a real database per the Validation section.
+        _(2026-04-15, against CLI Test Database in workspace `shinzui`.)_
+  - [x] Commit with `ExecPlan: docs/plans/33-add-prop-flag-to-page-create.md`
         trailer.
+- [x] Follow-up: fix latent `DataSourceParent` missing-field crash in
+      `Handler.hs:129` discovered during smoke testing. _(2026-04-15)_
 
 
 ## Surprises & Discoveries
@@ -86,15 +88,23 @@ continues to work without modification.
   Previously the warning was masked because the helper was nested inside
   `pageSetParser`'s `where` block and the shadow was scope-local.
   _(2026-04-15)_
-- Two unrelated pre-existing warnings were observed during build but left
+- One unrelated pre-existing warning was observed during build and left
   alone (out of scope): an unused `Data.List` import in
-  `NotionCli/Commands/Agent/Handler.hs`, and a `-Wmissing-fields` warning
-  on `DataSourceParent{dataSourceId = ...}` in the `PageCreate` branch
-  because the `parentDatabaseId` field of `DataSourceParent` is not being
-  initialised. The latter is in code this plan touches but predates the
-  edit, and the field is `Maybe UUID` so leaving it uninitialised is a
-  latent bug rather than a regression. Flagging for a future cleanup.
-  _(2026-04-15)_
+  `NotionCli/Commands/Agent/Handler.hs`. _(2026-04-15)_
+- The `-Wmissing-fields` warning on `DataSourceParent{dataSourceId = ...}`
+  at `Handler.hs:129` turned out to be a **hard runtime crash**, not just
+  a cosmetic warning. Aeson serialization forces the lazy field when the
+  request body is built, so any `ntn page create --data-source ...`
+  invocation on `master` crashed with `Missing field in record
+  construction parentDatabaseId`. The `parentDatabaseId :: Maybe UUID`
+  field was added to `notion-client`'s `DataSourceParent` type in a
+  previous gap-analysis refactor (see
+  `libraries/haskell/notion-client/docs/plans/2-close-api-gaps.md` §3b),
+  and the `notion-cli-exe` call site was never updated. The fix is a
+  one-line addition: `parentDatabaseId = Nothing`. This was discovered
+  when the first smoke test for this plan failed on the positive path
+  with the same stack trace, which is how I noticed my earlier
+  "just a warning" characterisation was wrong. _(2026-04-15)_
 
 
 ## Decision Log
@@ -161,6 +171,24 @@ Verification:
 - `cabal test all`: all 63 tests pass.
 - `ntn page create --help`: `--prop` and `--file` surface with the
   expected metavars and help strings.
+- Manual smoke test against `CLI Test Database`
+  (`b2d48a00-a08e-4d67-9ff3-67ac41375a78`) in workspace `shinzui`:
+  - Positive: `page create --data-source ... --title "execplan33 smoke
+    test" --prop 'Status=Todo'` → page created, `Status=Todo` confirmed
+    via `page props`. Page ID
+    `34399d8a-8dd8-815c-8d1f-e08fafb2043e`.
+  - Baseline: title-only `page create` still works unchanged.
+  - Negative paths — all exit 1 with clear stderr:
+    - `--page beta-page ... --prop 'Status=Todo'` → "--prop/--file
+      require a database or data-source parent..."
+    - `--prop 'NonExistent=x'` → "Unknown property 'NonExistent'.
+      Available properties: Name, Related, Status"
+    - `--prop 'Status+=Todo'` and `--prop 'Status-=Todo'` → "'+=' and
+      '-=' operators are only supported by 'page set'..."
+    - `--prop 'Status=NotAnOption'` → "Invalid select value:
+      NotAnOption. Valid options: Todo, Done"
+    - `--prop 'title=hacked'` → "Use --title to set the page title,
+      not --prop."
 
 The plan went end-to-end exactly as drafted; the only mid-course
 adjustment was renaming a shadowed parameter surfaced by lifting a helper

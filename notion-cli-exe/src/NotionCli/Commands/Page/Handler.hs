@@ -126,7 +126,7 @@ handlePageCommand resolveUser fzfConfig config methods = \case
                 pure $ DatabaseParent{databaseId = UUID rid}
             DataSourceRef idOrAlias -> do
                 rid <- resolveIdOrAlias dir (workspaceName config) (Just DataSourceResource) idOrAlias
-                pure $ DataSourceParent{dataSourceId = UUID rid}
+                pure $ DataSourceParent{dataSourceId = UUID rid, parentDatabaseId = Nothing}
             PageRef idOrAlias -> do
                 rid <- resolveIdOrAlias dir (workspaceName config) (Just PageResource) idOrAlias
                 pure $ PageParent{pageId = UUID rid}
