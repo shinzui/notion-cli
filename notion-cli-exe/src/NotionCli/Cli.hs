@@ -10,6 +10,7 @@ import NotionCli.CommandAlias (expandAlias)
 import NotionCli.Commands.Agent (AgentCommand, agentCommandParser, handleAgentCommand)
 import NotionCli.Commands.Alias (AliasCommand, aliasCommandParser, handleAliasCommand)
 import NotionCli.Commands.Block (BlockCommand, blockCommandParser, handleBlockCommand)
+import NotionCli.Commands.Browse (BrowseCommand, browseCommandParser, handleBrowseCommand)
 import NotionCli.Commands.Comment (CommentCommand, commentCommandParser, handleCommentCommand)
 import NotionCli.Commands.Completions (CompletionsCommand, completionsCommandParser, handleCompletionsCommand)
 import NotionCli.Commands.Config (ConfigCommand, configCommandParser, handleConfigCommand)
@@ -40,6 +41,7 @@ data GlobalOpts = GlobalOpts
 data Command
     = Page !PageCommand
     | Block !BlockCommand
+    | Browse !BrowseCommand
     | Comment !CommentCommand
     | Database !DatabaseCommand
     | DataSource !DataSourceCommand
@@ -78,6 +80,7 @@ commandsParser =
     subparser
         ( command "page" (info (Page <$> pageCommandParser <**> helper) (progDesc "Manage Notion pages"))
             <> command "block" (info (Block <$> blockCommandParser <**> helper) (progDesc "Manage Notion blocks"))
+            <> command "browse" (info (Browse <$> browseCommandParser <**> helper) (progDesc "Open a Notion page in the default browser"))
             <> command "comment" (info (Comment <$> commentCommandParser <**> helper) (progDesc "Manage Notion comments"))
             <> command "database" (info (Database <$> databaseCommandParser <**> helper) (progDesc "Manage Notion databases"))
             <> command "datasource" (info (DataSource <$> dataSourceCommandParser <**> helper) (progDesc "Manage Notion data sources"))
@@ -131,6 +134,9 @@ runCli = do
         Agent agentCmd -> do
             config <- resolveConfig mWorkspace
             handleAgentCommand config agentCmd
+        Browse browseCmd -> do
+            config <- resolveConfig mWorkspace
+            handleBrowseCommand fzfConfig config browseCmd
         _ -> do
             config <- resolveConfig mWorkspace
             withNotionClient config $ \methods ->
@@ -163,6 +169,7 @@ handleCommand fzfConfig config methods = \case
     Alias _ -> error "unreachable: alias commands handled before client creation"
     Agent _ -> error "unreachable: agent commands handled before client creation"
     Kit _ -> error "unreachable: kit commands handled before client creation"
+    Browse _ -> error "unreachable: browse commands handled before client creation"
 
 -- | Build a user-name resolver that lazily populates the cache on first use.
 mkUserNameResolver :: ResolvedConfig -> Methods -> IO (Text -> IO Text)

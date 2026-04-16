@@ -21,6 +21,9 @@ pagesTopicContent = $(embedStringFile "help/pages.md")
 aliasesTopicContent :: Text
 aliasesTopicContent = $(embedStringFile "help/aliases.md")
 
+browseTopicContent :: Text
+browseTopicContent = $(embedStringFile "help/browse.md")
+
 commandAliasesTopicContent :: Text
 commandAliasesTopicContent = $(embedStringFile "help/command-aliases.md")
 
@@ -42,6 +45,7 @@ kitTopicContent = $(embedStringFile "help/kit.md")
 helpTopics :: [HelpTopic]
 helpTopics =
     [ HelpTopic "aliases" "Managing aliases for resource IDs" aliasesTopicContent
+    , HelpTopic "browse" "Opening pages in the browser" browseTopicContent
     , HelpTopic "command-aliases" "Config-defined command shortcuts" commandAliasesTopicContent
     , HelpTopic "config" "Configuration reference" configTopicContent
     , HelpTopic "databases" "Working with databases and data sources" databasesTopicContent

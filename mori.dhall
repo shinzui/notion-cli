@@ -76,6 +76,12 @@ in  Schema.Project::{ project =
         , description = Some "Alias system reference"
         , location = Schema.DocLocation.LocalFile "notion-cli-exe/help/aliases.md"
         }
+      , Schema.DocRef::{ key = "help-browse"
+        , kind = Schema.DocKind.Guide
+        , audience = Schema.DocAudience.User
+        , description = Some "Browse command reference"
+        , location = Schema.DocLocation.LocalFile "notion-cli-exe/help/browse.md"
+        }
       , Schema.DocRef::{ key = "help-config"
         , kind = Schema.DocKind.Guide
         , audience = Schema.DocAudience.User

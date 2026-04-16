@@ -1,5 +1,6 @@
 module Main (main) where
 
+import NotionCli.Commands.Browse.UrlTest qualified
 import NotionCli.Commands.DataSource.FilterTest qualified
 import NotionCli.UrlTest qualified
 import Test.Tasty
@@ -13,4 +14,5 @@ tests =
         "ntn"
         [ NotionCli.UrlTest.tests
         , NotionCli.Commands.DataSource.FilterTest.tests
+        , NotionCli.Commands.Browse.UrlTest.tests
         ]
