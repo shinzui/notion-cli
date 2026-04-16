@@ -39,6 +39,9 @@ library
     NotionCli.Config.Resolve
     NotionCli.Config.Types
     NotionCli.Config.UserConfig
+    NotionCli.Group
+    NotionCli.Group.Db
+    NotionCli.Group.Types
     NotionCli.Prelude
     NotionCli.Url
 
