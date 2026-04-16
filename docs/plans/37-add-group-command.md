@@ -83,9 +83,10 @@ here, even if it requires splitting a partially completed task into two ("done" 
           `handleCommand`.
     - [x] Confirm `cabal build all` is clean and `ntn group --help` prints the
           subcommand list.
-- [ ] Milestone 3 — `create`, `delete`, `list`, `rename` (no members yet).
-    - [ ] Implement `handleCreate`, `handleDelete`, `handleList`, `handleRename`.
-    - [ ] Smoke test: create, list, rename, delete a group in a throwaway data
+- [x] Milestone 3 — `create`, `delete`, `list`, `rename` (no members yet).
+      _Completed 2026-04-16._
+    - [x] Implement `handleCreate`, `handleDelete`, `handleList`, `handleRename`.
+    - [x] Smoke test: create, list, rename, delete a group in a throwaway data
           directory.
 - [ ] Milestone 4 — `add` and `remove` with id-or-alias resolution and name caching.
     - [ ] Implement `handleAdd` for `--page ID_OR_ALIAS` and `--database ID_OR_ALIAS`.
