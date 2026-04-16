@@ -112,18 +112,19 @@ here, even if it requires splitting a partially completed task into two ("done" 
           topic in `helpTopics` in alphabetical position.
     - [x] Add a `help-groups` `DocRef` entry to `mori.dhall`.
     - [x] Verify `ntn help groups` prints the file contents.
-- [ ] Milestone 7 — Unit tests for name rendering and member-ref parsing.
-    - [ ] Extract a pure module `NotionCli.Commands.Group.Render` for the member
+- [x] Milestone 7 — Unit tests for name rendering and member-ref parsing.
+      _Completed 2026-04-16._
+    - [x] Extract a pure module `NotionCli.Commands.Group.Render` for the member
           row formatter so it can be imported by the test suite (mirrors the
           pattern used by `NotionCli.Commands.Browse.Url`).
-    - [ ] Add `notion-cli-exe/test/NotionCli/Commands/Group/RenderTest.hs` with
-          cases for direct-id, alias-reference-with-cache, and
-          alias-reference-missing-cache.
-    - [ ] Register the module in the test-suite `other-modules` and wire it into
+    - [x] Add `notion-cli-exe/test/NotionCli/Commands/Group/RenderTest.hs` with
+          cases for direct-id, alias-reference-with-cache,
+          alias-reference-missing-cache, and alias-missing.
+    - [x] Register the module in the test-suite `other-modules` and wire it into
           `test/Spec.hs`.
-    - [ ] Run `cabal test notion-cli-test` and confirm the new suite passes along
-          with all existing tests.
-- [ ] Final — Run `nix fmt` and commit milestone-by-milestone with `ExecPlan:` and
+    - [x] Run `cabal test notion-cli-test` and confirm the new suite passes along
+          with all existing tests. (70 tests pass; 4 new in Group.renderMemberRow.)
+- [x] Final — Run `nix fmt` and commit milestone-by-milestone with `ExecPlan:` and
       `Intention:` trailers.
 
 
@@ -205,13 +206,57 @@ Record every decision made while working on the plan.
   rows.
   Date: 2026-04-16.
 
+- Decision: `renderMemberRow` takes `Maybe Text` for the resolved id rather than
+  a sentinel `Text` as the plan's signature in section "Plan of Work / Milestone
+  7" suggests.
+  Rationale: The plan's enumerated tests include an "alias whose alias is
+  missing" case that needs to be visually distinct in both the title field
+  (`(alias 'KEY' missing)`) and the id field (`(no id)`). Encoding "missing"
+  with `Nothing` keeps a single source of truth and lets the renderer derive
+  both fields. A bare `Text` sentinel would force the caller to pre-render the
+  id field and would be redundant with the same information being passed via
+  the `MemberKind`. The Render module documents this in its haddock.
+  Date: 2026-04-16.
+
 
 ## Outcomes & Retrospective
 
 Summarize outcomes, gaps, and lessons learned at major milestones or at completion.
 Compare the result against the original purpose.
 
-(To be filled during and after implementation.)
+**Completion (2026-04-16).** All seven milestones landed in commits with both
+`ExecPlan:` and `Intention:` trailers. `ntn group --help` lists all eight
+subcommands (`create`, `delete`, `list`, `show`, `rename`, `add`, `remove`,
+`refresh`); `ntn help groups` prints the embedded reference; `cabal test
+notion-cli-test` passes (70 tests, of which 4 are new
+`Group.renderMemberRow` cases).
+
+The user-visible session described in *Purpose / Big Picture* works end-to-end:
+- `ntn group create reading-list -d "books to read"` creates the group.
+- `ntn group add reading-list --page <uuid>` validates against Notion, caches
+  the title, and inserts a direct-id member.
+- `ntn group add reading-list --page tasks` (where `tasks` is an existing alias)
+  inserts an alias-reference member.
+- `ntn group show reading-list` renders both rows with their resolved titles.
+- Renaming the alias `tasks` then re-running `show` displays
+  `(alias 'tasks' missing)` for the alias-reference row, confirming that the
+  group stores the alias key and follows it lazily, as designed.
+
+**Lessons.** Two small tweaks improved the diff vs. the original spec without
+changing user-visible behavior:
+
+1. `extractPageTitleFromProps` was promoted into `NotionCli.RichText` rather
+   than copied into a Group-specific helper. The Alias handler now imports it
+   from the same place, eliminating a near-future drift hazard.
+2. `renderMemberRow` uses `Maybe Text` for the resolved id (not a `Text`
+   sentinel as originally specified). This keeps the alias-missing case
+   single-sourced and easier to test.
+
+Both deviations are recorded in the Decision Log.
+
+**Out of scope (future work).** A `ntn group prune-cache` command to clean up
+unreferenced rows from `resource_names`, and an interactive fzf picker for
+`group show NAME` when `NAME` is omitted, are deliberate non-goals here.
 
 
 ## Context and Orientation

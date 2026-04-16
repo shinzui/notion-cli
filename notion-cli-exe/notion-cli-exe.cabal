@@ -80,6 +80,7 @@ library
     NotionCli.Commands.Group
     NotionCli.Commands.Group.Handler
     NotionCli.Commands.Group.Parser
+    NotionCli.Commands.Group.Render
     NotionCli.Commands.Group.Types
     NotionCli.Commands.Help
     NotionCli.Commands.Help.Handler
@@ -155,6 +156,8 @@ test-suite notion-cli-test
     NotionCli.Commands.DataSource.Filter
     NotionCli.Commands.DataSource.FilterTest
     NotionCli.Commands.DataSource.Types
+    NotionCli.Commands.Group.Render
+    NotionCli.Commands.Group.RenderTest
     NotionCli.Commands.Page.Types
     NotionCli.UrlTest
 

@@ -11,6 +11,7 @@ import Notion.V1.Common (UUID (..))
 import Notion.V1.Databases (DatabaseObject (..))
 import Notion.V1.Pages (PageObject (..))
 import NotionCli.Alias (Alias (..), getAlias, looksLikeUUID, resourceTypeToText, withAliasDb)
+import NotionCli.Commands.Group.Render (renderMemberRow)
 import NotionCli.Commands.Group.Types
 import NotionCli.Config.Types (ResolvedConfig (..))
 import NotionCli.Fzf (FzfConfig)
@@ -407,38 +408,8 @@ handleShow config GroupShowOpts{name = gName} = do
                     <> " members)"
             forM_ description $ \d -> Text.putStrLn $ "Description: " <> d
             Text.putStrLn ""
-            forM_ resolved $ \rm -> Text.putStrLn (renderMemberRow rm)
-
-renderMemberRow :: ResolvedMember -> Text
-renderMemberRow ResolvedMember{rmMember = GroupMember{position, resourceType = rt, kind}, rmResolvedId, rmCachedTitle, rmAliasMissing} =
-    "  "
-        <> Text.pack (show position)
-        <> ". "
-        <> padRight 9 (memberResourceTypeToText rt)
-        <> "  "
-        <> titleField
-        <> "  "
-        <> idField
-        <> "   "
-        <> kindField
-  where
-    titleField
-        | rmAliasMissing
-        , AliasRef k <- kind =
-            dim ("(alias '" <> k <> "' missing)")
-        | Just t <- rmCachedTitle = t
-        | otherwise = dim "(name not cached — run 'ntn group refresh NAME')"
-    idField = case rmResolvedId of
-        Just rid -> dim (Text.take 12 rid <> "...")
-        Nothing -> dim "(no id)"
-    kindField = case kind of
-        DirectId _ -> dim "(direct id)"
-        AliasRef k -> dim ("(alias: " <> k <> ")")
-
-padRight :: Int -> Text -> Text
-padRight n t
-    | Text.length t >= n = t
-    | otherwise = t <> Text.replicate (n - Text.length t) " "
+            forM_ resolved $ \ResolvedMember{rmMember = GroupMember{position, resourceType = rt, kind}, rmResolvedId, rmCachedTitle} ->
+                Text.putStrLn (renderMemberRow position rt kind rmResolvedId rmCachedTitle)
 
 handleRefresh :: ResolvedConfig -> Methods -> GroupRefreshOpts -> IO ()
 handleRefresh config methods GroupRefreshOpts{name = gName} = do
