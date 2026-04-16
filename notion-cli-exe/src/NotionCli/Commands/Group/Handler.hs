@@ -5,6 +5,7 @@ module NotionCli.Commands.Group.Handler (
 import Control.Exception (SomeException, try)
 import Data.Text qualified as Text
 import Data.Text.IO qualified as Text
+import Database.SQLite.Simple qualified
 import Notion.V1 (Methods (..))
 import Notion.V1.Common (UUID (..))
 import Notion.V1.Databases (DatabaseObject (..))
@@ -17,6 +18,7 @@ import NotionCli.Group (
     AddMemberResult (..),
     CreateResult (..),
     Group (..),
+    GroupMember (..),
     GroupMemberResourceType (..),
     MemberKind (..),
     RenameGroupResult (..),
@@ -25,7 +27,10 @@ import NotionCli.Group (
     countMembers,
     createGroup,
     deleteGroup,
+    getGroup,
     listGroups,
+    listMembers,
+    lookupResourceName,
     memberResourceTypeToAlias,
     memberResourceTypeToText,
     removeMember,
@@ -45,11 +50,11 @@ handleGroupCommand _fzfConfig config methods = \case
     GroupCreate opts -> handleCreate config opts
     GroupDelete opts -> handleDelete config opts
     GroupList -> handleList config
-    GroupShow _ -> notImplemented "group show"
+    GroupShow opts -> handleShow config opts
     GroupRename opts -> handleRename config opts
     GroupAdd opts -> handleAdd config methods opts
     GroupRemove opts -> handleRemove config opts
-    GroupRefresh _ -> notImplemented "group refresh"
+    GroupRefresh opts -> handleRefresh config methods opts
 
 handleCreate :: ResolvedConfig -> GroupCreateOpts -> IO ()
 handleCreate config GroupCreateOpts{name, description} = do
@@ -234,16 +239,16 @@ classifyInput dir ws resType raw
                         <> Text.unpack (memberResourceTypeToText resType)
                         <> " <ID>'."
                 exitWith (ExitFailure 1)
-            Just alias ->
+            Just Alias{resourceType = aliasType} ->
                 let expected = memberResourceTypeToAlias resType
-                 in if resourceType (alias :: Alias) == expected
+                 in if aliasType == expected
                         then pure (AliasRef raw)
                         else do
                             hPutStrLn stderr $
                                 "Error: Alias '"
                                     <> Text.unpack raw
                                     <> "' points to a "
-                                    <> Text.unpack (resourceTypeToText (resourceType (alias :: Alias)))
+                                    <> Text.unpack (resourceTypeToText aliasType)
                                     <> ", but a "
                                     <> Text.unpack (memberResourceTypeToText resType)
                                     <> " was expected."
@@ -323,7 +328,168 @@ handleRemove config GroupRemoveOpts{name, target} = do
                             <> "'."
                     exitWith (ExitFailure 1)
 
-notImplemented :: String -> IO ()
-notImplemented cmdName = do
-    hPutStrLn stderr $ "Error: '" <> cmdName <> "' is not yet implemented."
-    exitWith (ExitFailure 2)
+{- | Result of resolving a single member to its displayable id and cached title.
+
+`resolvedId` is 'Nothing' only when the member is an 'AliasRef' whose alias
+has been deleted. `cachedTitle` is 'Nothing' when the resource has not been
+fetched and cached yet.
+-}
+data ResolvedMember = ResolvedMember
+    { rmMember :: !GroupMember
+    , rmResolvedId :: !(Maybe Text)
+    , rmCachedTitle :: !(Maybe Text)
+    , rmAliasMissing :: !Bool
+    }
+
+resolveMember ::
+    Database.SQLite.Simple.Connection ->
+    FilePath ->
+    Text ->
+    GroupMember ->
+    IO ResolvedMember
+resolveMember groupConn dir ws m@GroupMember{kind, resourceType = rt} = case kind of
+    DirectId rid -> do
+        cached <- lookupResourceName groupConn ws rt rid
+        pure
+            ResolvedMember
+                { rmMember = m
+                , rmResolvedId = Just rid
+                , rmCachedTitle = cached
+                , rmAliasMissing = False
+                }
+    AliasRef aliasKey -> do
+        mAlias <- withAliasDb dir $ \aconn -> getAlias aconn ws aliasKey
+        case mAlias of
+            Nothing ->
+                pure
+                    ResolvedMember
+                        { rmMember = m
+                        , rmResolvedId = Nothing
+                        , rmCachedTitle = Nothing
+                        , rmAliasMissing = True
+                        }
+            Just Alias{resourceId = rid} -> do
+                cached <- lookupResourceName groupConn ws rt rid
+                pure
+                    ResolvedMember
+                        { rmMember = m
+                        , rmResolvedId = Just rid
+                        , rmCachedTitle = cached
+                        , rmAliasMissing = False
+                        }
+
+handleShow :: ResolvedConfig -> GroupShowOpts -> IO ()
+handleShow config GroupShowOpts{name = gName} = do
+    let ws = workspaceName config
+        ResolvedConfig{dataDir = dir} = config
+    (mGroup, members) <- withGroupDb dir $ \conn -> do
+        g <- getGroup conn ws gName
+        ms <- listMembers conn ws gName
+        pure (g, ms)
+    case mGroup of
+        Nothing -> do
+            hPutStrLn stderr $
+                "Error: Group '"
+                    <> Text.unpack gName
+                    <> "' not found in workspace '"
+                    <> Text.unpack ws
+                    <> "'."
+            exitWith (ExitFailure 1)
+        Just Group{description} -> do
+            resolved <- withGroupDb dir $ \conn ->
+                traverse (resolveMember conn dir ws) members
+            let count = length members
+            Text.putStrLn $
+                bold "Group: "
+                    <> bold gName
+                    <> "   ("
+                    <> Text.pack (show count)
+                    <> " members)"
+            forM_ description $ \d -> Text.putStrLn $ "Description: " <> d
+            Text.putStrLn ""
+            forM_ resolved $ \rm -> Text.putStrLn (renderMemberRow rm)
+
+renderMemberRow :: ResolvedMember -> Text
+renderMemberRow ResolvedMember{rmMember = GroupMember{position, resourceType = rt, kind}, rmResolvedId, rmCachedTitle, rmAliasMissing} =
+    "  "
+        <> Text.pack (show position)
+        <> ". "
+        <> padRight 9 (memberResourceTypeToText rt)
+        <> "  "
+        <> titleField
+        <> "  "
+        <> idField
+        <> "   "
+        <> kindField
+  where
+    titleField
+        | rmAliasMissing
+        , AliasRef k <- kind =
+            dim ("(alias '" <> k <> "' missing)")
+        | Just t <- rmCachedTitle = t
+        | otherwise = dim "(name not cached — run 'ntn group refresh NAME')"
+    idField = case rmResolvedId of
+        Just rid -> dim (Text.take 12 rid <> "...")
+        Nothing -> dim "(no id)"
+    kindField = case kind of
+        DirectId _ -> dim "(direct id)"
+        AliasRef k -> dim ("(alias: " <> k <> ")")
+
+padRight :: Int -> Text -> Text
+padRight n t
+    | Text.length t >= n = t
+    | otherwise = t <> Text.replicate (n - Text.length t) " "
+
+handleRefresh :: ResolvedConfig -> Methods -> GroupRefreshOpts -> IO ()
+handleRefresh config methods GroupRefreshOpts{name = gName} = do
+    let ws = workspaceName config
+        ResolvedConfig{dataDir = dir} = config
+    (mGroup, members) <- withGroupDb dir $ \conn -> do
+        g <- getGroup conn ws gName
+        ms <- listMembers conn ws gName
+        pure (g, ms)
+    case mGroup of
+        Nothing -> do
+            hPutStrLn stderr $
+                "Error: Group '"
+                    <> Text.unpack gName
+                    <> "' not found in workspace '"
+                    <> Text.unpack ws
+                    <> "'."
+            exitWith (ExitFailure 1)
+        Just _ -> do
+            resolved <- withGroupDb dir $ \conn ->
+                traverse (resolveMember conn dir ws) members
+            refreshed <- foldRefresh dir ws methods resolved
+            Text.putStrLn $
+                "Refreshed "
+                    <> Text.pack (show refreshed)
+                    <> " member title(s) in group "
+                    <> bold ("'" <> gName <> "'")
+                    <> "."
+
+foldRefresh :: FilePath -> Text -> Methods -> [ResolvedMember] -> IO Int
+foldRefresh dir ws methods = go 0
+  where
+    go !n [] = pure n
+    go !n (rm : rest) = case rm of
+        ResolvedMember{rmAliasMissing = True} -> go n rest
+        ResolvedMember{rmResolvedId = Nothing} -> go n rest
+        ResolvedMember
+            { rmMember = GroupMember{resourceType = rt, kind}
+            , rmResolvedId = Just rid
+            } -> do
+                title <- validateAndFetchTitle methods rt rid
+                withGroupDb dir $ \conn -> cacheResourceName conn ws rt rid title
+                let label = case kind of
+                        DirectId _ -> dim (Text.take 12 rid <> "...")
+                        AliasRef k -> bold ("'" <> k <> "'") <> " -> " <> dim (Text.take 12 rid <> "...")
+                Text.putStrLn $
+                    "  refreshed "
+                        <> memberResourceTypeToText rt
+                        <> " "
+                        <> label
+                        <> "  ("
+                        <> title
+                        <> ")"
+                go (n + 1) rest

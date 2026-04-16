@@ -98,11 +98,11 @@ here, even if it requires splitting a partially completed task into two ("done" 
           type matches the flag, insert an alias-reference member.
     - [x] Implement `handleRemove` that removes a member by its 1-based position or
           by its alias key.
-- [ ] Milestone 5 — `show` and `refresh`.
-    - [ ] Implement `handleShow`: render members with resolved titles (cache for
+- [x] Milestone 5 — `show` and `refresh`. _Completed 2026-04-16._
+    - [x] Implement `handleShow`: render members with resolved titles (cache for
           direct ids; for alias references, resolve the alias, then look up the cache
           or call the API if absent).
-    - [ ] Implement `handleRefresh`: for every direct-id member of the group (and
+    - [x] Implement `handleRefresh`: for every direct-id member of the group (and
           for the underlying resource of every alias-reference member whose cache
           entry is missing), call Notion and update the cache.
 - [ ] Milestone 6 — Help topic + mori.dhall registration.
@@ -148,6 +148,13 @@ errors).
   `Commands/Alias/Handler.hs` and `Commands/Group/Handler.hs` import the same
   definition. This is a smaller, more consistent diff than the alternatives
   suggested in the plan (copy or re-export from Alias.Handler).
+- (M5) `handleRefresh` always re-fetches every member's title (rather than only
+  members whose cache entry is missing, as a strict reading of the plan
+  suggests). This matches the verb "refresh": users invoke it precisely when
+  they expect titles to have changed in Notion. Skipping the API call for
+  members that already have a cached title would never update stale data and
+  contradicts the user mental model. Members whose alias is missing are
+  still skipped (no id to fetch).
 
 
 ## Decision Log
