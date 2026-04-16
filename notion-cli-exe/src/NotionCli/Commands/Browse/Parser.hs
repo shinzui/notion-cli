@@ -16,7 +16,7 @@ browseOptsParser =
         <$> optional
             ( Text.pack
                 <$> strArgument
-                    ( metavar "PAGE_ID_OR_ALIAS"
-                        <> help "A Notion page ID, alias, or share URL. If omitted, an fzf picker of page aliases is shown."
+                    ( metavar "PAGE_OR_DATABASE"
+                        <> help "A Notion page or database alias, UUID, or share URL. If omitted, an fzf picker of page and database aliases is shown."
                     )
             )

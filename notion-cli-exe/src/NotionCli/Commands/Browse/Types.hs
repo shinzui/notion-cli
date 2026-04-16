@@ -9,6 +9,6 @@ newtype BrowseCommand = Browse BrowseOpts
     deriving stock (Show)
 
 newtype BrowseOpts = BrowseOpts
-    { pageRef :: Maybe Text
+    { targetRef :: Maybe Text
     }
     deriving stock (Show)

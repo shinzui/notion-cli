@@ -80,7 +80,7 @@ commandsParser =
     subparser
         ( command "page" (info (Page <$> pageCommandParser <**> helper) (progDesc "Manage Notion pages"))
             <> command "block" (info (Block <$> blockCommandParser <**> helper) (progDesc "Manage Notion blocks"))
-            <> command "browse" (info (Browse <$> browseCommandParser <**> helper) (progDesc "Open a Notion page in the default browser"))
+            <> command "browse" (info (Browse <$> browseCommandParser <**> helper) (progDesc "Open a Notion page or database in the Notion app or browser"))
             <> command "comment" (info (Comment <$> commentCommandParser <**> helper) (progDesc "Manage Notion comments"))
             <> command "database" (info (Database <$> databaseCommandParser <**> helper) (progDesc "Manage Notion databases"))
             <> command "datasource" (info (DataSource <$> dataSourceCommandParser <**> helper) (progDesc "Manage Notion data sources"))

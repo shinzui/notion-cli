@@ -80,6 +80,34 @@ in sync with reality at every stopping point.
     - [x] `cabal test notion-cli-test` reports 66/66 passing, including the
           three new `Browse.buildPageUrl` tests.
 - [x] Run `nix fmt` and commit. 2026-04-16 (commit `f9ec4d3`).
+- [x] Milestone 5 — Scope extension: databases. 2026-04-16.
+    - [x] Added `resolveIdOrAliasAmong :: FilePath -> Text -> [ResourceType] ->
+          Text -> IO Text` to `NotionCli.Alias.Resolve` and re-exported from
+          `NotionCli.Alias`. Empty list means any type; non-empty list gates
+          the alias by membership, with an error naming the allowed types
+          joined by " or ".
+    - [x] Made `resolveIdOrAlias` a thin wrapper over the new multi-type form.
+    - [x] Added `selectAliasAmong` and `resolveWithFzfAmong` to
+          `NotionCli.Fzf.AliasSelector`; generalized `defaultAliasOpts`,
+          `noAliasesMessage`, `noIdMessage`, and `flagForType` to take a list.
+          Existing singular helpers kept as wrappers so other callers
+          (page/block/database/view/comment/datasource handlers) are
+          undisturbed.
+    - [x] `Browse/Handler.hs` now calls
+          `resolveWithFzfAmong ... [PageResource, DatabaseResource]`.
+    - [x] Renamed `buildPageUrl` → `buildNotionUrl` in
+          `NotionCli.Commands.Browse.Url` and its test (URL form is identical
+          for pages and databases; the old name was misleading). Tests
+          updated to `Browse.buildNotionUrl` group name.
+    - [x] Parser metavar changed to `PAGE_OR_DATABASE`; help text updated.
+          `progDesc` in `Cli.hs` updated to "Open a Notion page or database
+          in the Notion app or browser".
+    - [x] `help/browse.md` extended with page-and-database examples and an
+          explicit note that data-source and view aliases are not offered.
+    - [x] Renamed `BrowseOpts.pageRef` → `BrowseOpts.targetRef` for accuracy.
+    - [x] Verified: `ntn browse --help` shows the new metavar and description;
+          `ntn help browse` renders the updated content; `cabal test
+          notion-cli-test` reports 66/66 passing.
 
 
 ## Surprises & Discoveries
@@ -177,10 +205,41 @@ implementation. Provide concise evidence (short transcripts or log excerpts).
 - Decision: Split `buildPageUrl` into its own pure module
   `NotionCli.Commands.Browse.Url` (distinct from `Browse.Handler`).
 
-  Rationale: Keeps `buildPageUrl` importable by the test-suite without pulling
-  `Fzf`, `process`, or `directory` through the test's module graph. Mirrors the
+  Rationale: Keeps it importable by the test-suite without pulling `Fzf`,
+  `process`, or `directory` through the test's module graph. Mirrors the
   existing convention that the test-suite never imports a `*/Handler.hs`
   module. See Surprises for the GHC error that motivated the split.
+
+  Date: 2026-04-16.
+
+- Decision: Extend browse to accept database aliases, UUIDs, and URLs in
+  addition to pages.
+
+  Rationale: User request during the same session. Notion pages and databases
+  share the same URL form (`notion://www.notion.so/<id>` routes by ID
+  regardless of kind), so the only real change is the alias-type filter. Data
+  sources and views are deliberately excluded: data sources are internal to
+  databases, and views need a `?v=<view-id>` query parameter that browse does
+  not synthesize.
+
+  Date: 2026-04-16.
+
+- Decision: Introduce `*Among :: [ResourceType]` variants
+  (`resolveIdOrAliasAmong`, `resolveWithFzfAmong`, `selectAliasAmong`) rather
+  than breaking the existing `Maybe ResourceType` signatures.
+
+  Rationale: Six other handlers (Page, Block, Comment, DataSource, Database,
+  View) call the singular forms. Adding parallel `*Among` functions and making
+  the originals thin wrappers leaves every existing caller untouched while
+  giving browse the multi-type resolver it needs. Callers that later need
+  multi-type resolution can adopt the new variant one at a time.
+
+  Date: 2026-04-16.
+
+- Decision: Rename `buildPageUrl` → `buildNotionUrl`.
+
+  Rationale: The function now produces URLs for pages and databases, and
+  "Page" in the name was misleading. No external consumers — safe rename.
 
   Date: 2026-04-16.
 
@@ -203,6 +262,13 @@ Compare the result against the original purpose.
 - Lesson: when adding a test for a helper currently colocated with IO code in a
   `*/Handler.hs` module, extract it into a pure sibling module first. The
   existing test-suite is deliberately factored to avoid Handler imports.
+- 2026-04-16, Milestone 5 (follow-up): browse now accepts database aliases
+  too. Implemented via parallel `*Among` variants of `resolveIdOrAlias`,
+  `resolveWithFzf`, and `selectAlias` that take `[ResourceType]` (empty =
+  any). `buildPageUrl` renamed to `buildNotionUrl`. Help text, metavar, and
+  the top-level `progDesc` in `Cli.hs` updated. 66/66 tests pass. Data
+  sources and views remain out of scope for the reasons recorded in the
+  Decision Log.
 
 
 ## Context and Orientation
@@ -902,3 +968,24 @@ produced by `resolveConfig`). No new files or directories are created by browse.
 `resolveWithFzf` already handles the "fzf not installed" case. The browser opener
 (`open` / `xdg-open` / `cmd /c start`) must be present on `PATH`; failure to
 launch surfaces as a standard `callProcess` IOException with a clear message.
+
+
+## Revisions
+
+- 2026-04-16 — **Added Milestone 5 (scope extension: databases).** The user
+  asked immediately after Milestone 4 for `ntn browse` to accept database
+  aliases in addition to page aliases. Extended `NotionCli.Alias.Resolve` and
+  `NotionCli.Fzf.AliasSelector` with parallel `*Among :: [ResourceType]`
+  functions (empty list = any type); existing singular helpers kept as thin
+  wrappers so other command handlers are unaffected. `Browse/Handler.hs` now
+  passes `[PageResource, DatabaseResource]`. Renamed `buildPageUrl` →
+  `buildNotionUrl` since the function is no longer page-specific, and renamed
+  the internal `BrowseOpts.pageRef` → `targetRef`. Parser metavar is now
+  `PAGE_OR_DATABASE`; `progDesc` in `Cli.hs` now reads "Open a Notion page or
+  database in the Notion app or browser". `help/browse.md` updated with
+  page+database examples and an explicit note that data-source and view
+  aliases are intentionally not offered (data sources are internal to
+  databases; views need a `?v=` query param that browse does not synthesize).
+  Code snippets earlier in this document that show the Milestone 1 handler
+  and `buildPageUrl` reflect the original shape — refer to the Milestone 5
+  checklist and the committed source for the current shape.

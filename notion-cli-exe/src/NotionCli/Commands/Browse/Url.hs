@@ -1,10 +1,12 @@
 module NotionCli.Commands.Browse.Url (
-    buildPageUrl,
+    buildNotionUrl,
 ) where
 
 import Data.Text qualified as Text
 import NotionCli.Prelude
 
-buildPageUrl :: Text -> Text
-buildPageUrl uuid =
+-- Build a Notion deep-link for any resource UUID (page or database).
+-- Notion routes by ID, so the same URL form works for both.
+buildNotionUrl :: Text -> Text
+buildNotionUrl uuid =
     "notion://www.notion.so/" <> Text.filter (/= '-') uuid

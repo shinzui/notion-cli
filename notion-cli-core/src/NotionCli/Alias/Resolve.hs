@@ -1,7 +1,9 @@
 module NotionCli.Alias.Resolve (
     resolveIdOrAlias,
+    resolveIdOrAliasAmong,
 ) where
 
+import Data.List (intercalate)
 import Data.Text qualified as Text
 import NotionCli.Alias.Db (getAlias, withAliasDb)
 import NotionCli.Alias.Types
@@ -12,16 +14,21 @@ import System.IO (hPutStrLn, stderr)
 
 {- | Resolve a string that is either a raw UUID, a Notion share URL, or an alias key.
 
-If the string looks like a UUID (contains hyphens and is 36 characters,
-or is 32 hex characters without hyphens), it is returned unchanged.
-If the string looks like a Notion URL, the 32-hex ID is extracted from it.
-Otherwise, it is looked up in the alias database for the given workspace.
-
 When @expectedType@ is provided, the alias must point to the matching
 resource type or an error is reported.
 -}
 resolveIdOrAlias :: FilePath -> Text -> Maybe ResourceType -> Text -> IO Text
-resolveIdOrAlias dir workspace expectedType keyOrId
+resolveIdOrAlias dir workspace expectedType =
+    resolveIdOrAliasAmong dir workspace (maybe [] pure expectedType)
+
+{- | Like 'resolveIdOrAlias' but accepts a list of allowed resource types.
+
+An empty list means no type restriction (any alias kind is accepted). A
+non-empty list accepts any alias whose type is in the list; aliases of
+any other type are rejected with an explanatory error.
+-}
+resolveIdOrAliasAmong :: FilePath -> Text -> [ResourceType] -> Text -> IO Text
+resolveIdOrAliasAmong dir workspace allowedTypes keyOrId
     | looksLikeUUID keyOrId = pure keyOrId
     | looksLikeNotionUrl keyOrId =
         case extractIdFromUrl keyOrId of
@@ -43,19 +50,19 @@ resolveIdOrAlias dir workspace expectedType keyOrId
                         <> "'."
                 exitFailure
             Just alias -> do
-                case expectedType of
-                    Just expected
-                        | resourceType alias /= expected -> do
-                            hPutStrLn stderr $
-                                "Error: Alias '"
-                                    <> Text.unpack keyOrId
-                                    <> "' points to a "
-                                    <> Text.unpack (resourceTypeToText (resourceType alias))
-                                    <> ", but a "
-                                    <> Text.unpack (resourceTypeToText expected)
-                                    <> " was expected."
-                            exitFailure
-                    _ -> pure ()
+                case allowedTypes of
+                    [] -> pure ()
+                    _ | resourceType alias `elem` allowedTypes -> pure ()
+                    expected -> do
+                        hPutStrLn stderr $
+                            "Error: Alias '"
+                                <> Text.unpack keyOrId
+                                <> "' points to a "
+                                <> Text.unpack (resourceTypeToText (resourceType alias))
+                                <> ", but a "
+                                <> intercalate " or " (map (Text.unpack . resourceTypeToText) expected)
+                                <> " was expected."
+                        exitFailure
                 pure $ resourceId alias
 
 {- | Heuristic: does this string look like a UUID?

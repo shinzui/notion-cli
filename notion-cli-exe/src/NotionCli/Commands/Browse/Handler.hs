@@ -5,19 +5,25 @@ module NotionCli.Commands.Browse.Handler (
 import Data.Text qualified as Text
 import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Commands.Browse.Types (BrowseCommand (..), BrowseOpts (..))
-import NotionCli.Commands.Browse.Url (buildPageUrl)
+import NotionCli.Commands.Browse.Url (buildNotionUrl)
 import NotionCli.Config.Types (ResolvedConfig (..))
 import NotionCli.Fzf (FzfConfig)
-import NotionCli.Fzf.AliasSelector (resolveWithFzf)
+import NotionCli.Fzf.AliasSelector (resolveWithFzfAmong)
 import NotionCli.Prelude
 import System.Info (os)
 import System.Process (callProcess)
 
 handleBrowseCommand :: FzfConfig -> ResolvedConfig -> BrowseCommand -> IO ()
-handleBrowseCommand fzfConfig config (Browse BrowseOpts{pageRef}) = do
+handleBrowseCommand fzfConfig config (Browse BrowseOpts{targetRef}) = do
     let ResolvedConfig{dataDir, workspaceName = ws} = config
-    resolvedId <- resolveWithFzf fzfConfig dataDir ws (Just PageResource) pageRef
-    openInBrowser (buildPageUrl resolvedId)
+    resolvedId <-
+        resolveWithFzfAmong
+            fzfConfig
+            dataDir
+            ws
+            [PageResource, DatabaseResource]
+            targetRef
+    openInBrowser (buildNotionUrl resolvedId)
 
 openInBrowser :: Text -> IO ()
 openInBrowser url = callProcess cmd args
