@@ -77,6 +77,10 @@ library
     NotionCli.Commands.Database.Parser
     NotionCli.Commands.Database.Print
     NotionCli.Commands.Database.Types
+    NotionCli.Commands.Group
+    NotionCli.Commands.Group.Handler
+    NotionCli.Commands.Group.Parser
+    NotionCli.Commands.Group.Types
     NotionCli.Commands.Help
     NotionCli.Commands.Help.Handler
     NotionCli.Commands.Help.Parser

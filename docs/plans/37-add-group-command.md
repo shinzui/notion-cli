@@ -68,20 +68,20 @@ here, even if it requires splitting a partially completed task into two ("done" 
     - [x] Add all three modules to `exposed-modules` in
           `notion-cli-core/notion-cli-core.cabal` (alphabetical).
     - [x] Confirm the build is clean: `nix develop --command cabal build notion-cli-core`.
-- [ ] Milestone 2 — Command scaffolding and wiring.
-    - [ ] Create `notion-cli-exe/src/NotionCli/Commands/Group/Types.hs` with
+- [x] Milestone 2 — Command scaffolding and wiring. _Completed 2026-04-16._
+    - [x] Create `notion-cli-exe/src/NotionCli/Commands/Group/Types.hs` with
           `GroupCommand` and per-subcommand option records.
-    - [ ] Create `notion-cli-exe/src/NotionCli/Commands/Group/Parser.hs` with
+    - [x] Create `notion-cli-exe/src/NotionCli/Commands/Group/Parser.hs` with
           `groupCommandParser`.
-    - [ ] Create `notion-cli-exe/src/NotionCli/Commands/Group/Handler.hs` with
+    - [x] Create `notion-cli-exe/src/NotionCli/Commands/Group/Handler.hs` with
           `handleGroupCommand` dispatch (stub implementations per subcommand).
-    - [ ] Create `notion-cli-exe/src/NotionCli/Commands/Group.hs` aggregator.
-    - [ ] Register all four modules under `exposed-modules` in
+    - [x] Create `notion-cli-exe/src/NotionCli/Commands/Group.hs` aggregator.
+    - [x] Register all four modules under `exposed-modules` in
           `notion-cli-exe/notion-cli-exe.cabal` (alphabetical).
-    - [ ] Wire `Group` into `notion-cli-exe/src/NotionCli/Cli.hs`: add constructor to
+    - [x] Wire `Group` into `notion-cli-exe/src/NotionCli/Cli.hs`: add constructor to
           `Command`, add `command "group" ...` to `commandsParser`, dispatch in
           `handleCommand`.
-    - [ ] Confirm `cabal build all` is clean and `ntn group --help` prints the
+    - [x] Confirm `cabal build all` is clean and `ntn group --help` prints the
           subcommand list.
 - [ ] Milestone 3 — `create`, `delete`, `list`, `rename` (no members yet).
     - [ ] Implement `handleCreate`, `handleDelete`, `handleList`, `handleRename`.

@@ -16,6 +16,7 @@ import NotionCli.Commands.Completions (CompletionsCommand, completionsCommandPar
 import NotionCli.Commands.Config (ConfigCommand, configCommandParser, handleConfigCommand)
 import NotionCli.Commands.DataSource (DataSourceCommand, dataSourceCommandParser, handleDataSourceCommand)
 import NotionCli.Commands.Database (DatabaseCommand, databaseCommandParser, handleDatabaseCommand)
+import NotionCli.Commands.Group (GroupCommand, groupCommandParser, handleGroupCommand)
 import NotionCli.Commands.Help (HelpCommand, handleHelpCommand, helpCommandParser)
 import NotionCli.Commands.Kit (KitCommand, handleKitCommand, kitCommandParser)
 import NotionCli.Commands.Page (PageCommand, handlePageCommand, pageCommandParser)
@@ -53,6 +54,7 @@ data Command
     | View !ViewCommand
     | Alias !AliasCommand
     | Agent !AgentCommand
+    | Group !GroupCommand
     | Kit !KitCommand
     deriving stock (Show)
 
@@ -88,6 +90,7 @@ commandsParser =
             <> command "search" (info (Search <$> searchCommandParser <**> helper) (progDesc "Search across the workspace"))
             <> command "user" (info (User <$> userCommandParser <**> helper) (progDesc "Manage Notion users"))
             <> command "alias" (info (Alias <$> aliasCommandParser <**> helper) (progDesc "Manage aliases for Notion resource IDs"))
+            <> command "group" (info (Group <$> groupCommandParser <**> helper) (progDesc "Organize pages and databases into named groups"))
             <> command "completions" (info (Completions <$> completionsCommandParser <**> helper) (progDesc "Generate shell completion scripts"))
             <> command "config" (info (Config <$> configCommandParser <**> helper) (progDesc "Manage configuration"))
             <> command "help" (info (Help <$> helpCommandParser <**> helper) (progDesc "Show help for commands and topics"))
@@ -163,6 +166,7 @@ handleCommand fzfConfig config methods = \case
     View viewCmd -> handleViewCommand fzfConfig config methods viewCmd
     Search searchCmd -> handleSearchCommand methods searchCmd
     User userCmd -> handleUserCommand config methods userCmd
+    Group groupCmd -> handleGroupCommand fzfConfig config methods groupCmd
     Completions _ -> error "unreachable: completions commands handled before client creation"
     Config _ -> error "unreachable: config commands handled before client creation"
     Help _ -> error "unreachable: help commands handled before client creation"
