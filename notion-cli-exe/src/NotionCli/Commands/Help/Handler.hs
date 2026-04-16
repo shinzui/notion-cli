@@ -36,6 +36,9 @@ filteringTopicContent = $(embedStringFile "help/filtering.md")
 fzfTopicContent :: Text
 fzfTopicContent = $(embedStringFile "help/fzf.md")
 
+groupsTopicContent :: Text
+groupsTopicContent = $(embedStringFile "help/groups.md")
+
 usersTopicContent :: Text
 usersTopicContent = $(embedStringFile "help/users.md")
 
@@ -51,6 +54,7 @@ helpTopics =
     , HelpTopic "databases" "Working with databases and data sources" databasesTopicContent
     , HelpTopic "filtering" "Advanced filtering and sorting for queries" filteringTopicContent
     , HelpTopic "fzf" "Interactive selection with fzf" fzfTopicContent
+    , HelpTopic "groups" "Organizing pages and databases into groups" groupsTopicContent
     , HelpTopic "kit" "Managing Claude Code skills and subagents" kitTopicContent
     , HelpTopic "pages" "Working with Notion pages" pagesTopicContent
     , HelpTopic "users" "Listing and retrieving workspace users" usersTopicContent

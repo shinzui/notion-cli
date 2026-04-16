@@ -105,13 +105,13 @@ here, even if it requires splitting a partially completed task into two ("done" 
     - [x] Implement `handleRefresh`: for every direct-id member of the group (and
           for the underlying resource of every alias-reference member whose cache
           entry is missing), call Notion and update the cache.
-- [ ] Milestone 6 — Help topic + mori.dhall registration.
-    - [ ] Write `notion-cli-exe/help/groups.md`.
-    - [ ] Register `groupsTopicContent` in
+- [x] Milestone 6 — Help topic + mori.dhall registration. _Completed 2026-04-16._
+    - [x] Write `notion-cli-exe/help/groups.md`.
+    - [x] Register `groupsTopicContent` in
           `notion-cli-exe/src/NotionCli/Commands/Help/Handler.hs` and insert the
           topic in `helpTopics` in alphabetical position.
-    - [ ] Add a `help-groups` `DocRef` entry to `mori.dhall`.
-    - [ ] Verify `ntn help groups` prints the file contents.
+    - [x] Add a `help-groups` `DocRef` entry to `mori.dhall`.
+    - [x] Verify `ntn help groups` prints the file contents.
 - [ ] Milestone 7 — Unit tests for name rendering and member-ref parsing.
     - [ ] Extract a pure module `NotionCli.Commands.Group.Render` for the member
           row formatter so it can be imported by the test suite (mirrors the

@@ -100,6 +100,12 @@ in  Schema.Project::{ project =
         , description = Some "Fzf integration guide"
         , location = Schema.DocLocation.LocalFile "notion-cli-exe/help/fzf.md"
         }
+      , Schema.DocRef::{ key = "help-groups"
+        , kind = Schema.DocKind.Guide
+        , audience = Schema.DocAudience.User
+        , description = Some "Groups of pages and databases reference"
+        , location = Schema.DocLocation.LocalFile "notion-cli-exe/help/groups.md"
+        }
       , Schema.DocRef::{ key = "help-command-aliases"
         , kind = Schema.DocKind.Guide
         , audience = Schema.DocAudience.User
