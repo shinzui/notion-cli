@@ -245,14 +245,20 @@ LISTING VIEWS
 
   ntn datasource views DATA_SOURCE_ID_OR_ALIAS
 
-  Lists all saved views (table, board, list, calendar, etc.) on a
-  data source:
+  Lists the saved views (table, board, list, calendar, etc.) defined
+  on the data source's owning database:
 
     ntn datasource views my-source
 
   Use --json for JSON output:
 
     ntn datasource views my-source --json
+
+  By default, views auto-created by linked_db blocks on other pages
+  are filtered out. Pass --include-linked to include them (useful for
+  auditing where a data source is embedded across the workspace):
+
+    ntn datasource views my-source --include-linked
 
 VIEW MANAGEMENT
 

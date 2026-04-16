@@ -141,6 +141,10 @@ dsViewsParser =
     DSViewsOpts
         <$> optional (Text.pack <$> strArgument (metavar "DATA_SOURCE_ID_OR_ALIAS" <> help "A Notion data source ID, alias, or share URL (uses FZF if not provided)"))
         <*> switch (long "json" <> help "Output raw JSON")
+        <*> switch
+            ( long "include-linked"
+                <> help "Include views from linked_db blocks on other pages (off by default)"
+            )
 
 dsSearchParser :: Parser DSSearchOpts
 dsSearchParser =

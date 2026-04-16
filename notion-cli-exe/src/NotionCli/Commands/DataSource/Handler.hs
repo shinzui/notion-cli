@@ -10,7 +10,7 @@ import Data.Text qualified as Text
 import Data.Text.IO qualified as TextIO
 import Data.Vector qualified as Vector
 import Notion.V1 (Methods (..))
-import Notion.V1.Common (UUID (..))
+import Notion.V1.Common (Parent (..), UUID (..))
 import Notion.V1.DataSources (DataSourceObject (..))
 import Notion.V1.DataSources qualified as DataSources
 import Notion.V1.Databases (DataSource (..), DatabaseObject (..))
@@ -105,13 +105,45 @@ handleDataSourceCommand fzfConfig config methods = \case
         case outputFormat of
             Json -> printQueryResultsJson pages
             _ -> printQueryResults pages
-    DSViews DSViewsOpts{dataSourceId = mDataSourceId, jsonOutput} -> do
+    DSViews DSViewsOpts{dataSourceId = mDataSourceId, jsonOutput, includeLinked} -> do
         let ResolvedConfig{dataDir = dir} = config
         resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just DataSourceResource) mDataSourceId
-        partialViews <-
-            paginateAll $ \cursor ->
-                listViews methods Nothing (Just (UUID resolvedId)) cursor Nothing
-        views <- Vector.mapM (\ViewObject{id = vid} -> retrieveView methods vid) partialViews
+        let dsUuid = UUID resolvedId
+        views <-
+            if includeLinked
+                then do
+                    partialViews <-
+                        paginateAll $ \cursor ->
+                            listViews methods Nothing (Just dsUuid) cursor Nothing
+                    Vector.mapM (\ViewObject{id = vid} -> retrieveView methods vid) partialViews
+                else do
+                    ds <- retrieveDataSource methods dsUuid
+                    let DataSourceObject{parent = dsParent} = ds
+                    case dsParent of
+                        DatabaseParent{databaseId = ownerDbId} -> do
+                            partialViews <-
+                                paginateAll $ \cursor ->
+                                    listViews methods (Just ownerDbId) Nothing cursor Nothing
+                            enriched <-
+                                Vector.mapM
+                                    (\ViewObject{id = vid} -> retrieveView methods vid)
+                                    partialViews
+                            pure $
+                                Vector.filter
+                                    ( \ViewObject{dataSourceId = mDsId} ->
+                                        mDsId == Just dsUuid
+                                    )
+                                    enriched
+                        _ -> do
+                            TextIO.hPutStrLn
+                                stderr
+                                "Warning: data source parent is not a database; falling back to linked-inclusive listing."
+                            partialViews <-
+                                paginateAll $ \cursor ->
+                                    listViews methods Nothing (Just dsUuid) cursor Nothing
+                            Vector.mapM
+                                (\ViewObject{id = vid} -> retrieveView methods vid)
+                                partialViews
         if jsonOutput
             then printViewsJson views
             else printViews views

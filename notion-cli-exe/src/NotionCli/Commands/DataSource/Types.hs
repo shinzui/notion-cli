@@ -50,6 +50,7 @@ data DSQueryOpts = DSQueryOpts
 data DSViewsOpts = DSViewsOpts
     { dataSourceId :: !(Maybe Text)
     , jsonOutput :: !Bool
+    , includeLinked :: !Bool
     }
     deriving stock (Show, Generic)
 
