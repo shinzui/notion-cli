@@ -79,7 +79,7 @@ in sync with reality at every stopping point.
           `other-modules`; imported and included in `test/Spec.hs`.
     - [x] `cabal test notion-cli-test` reports 66/66 passing, including the
           three new `Browse.buildPageUrl` tests.
-- [ ] Run `nix fmt` and commit.
+- [x] Run `nix fmt` and commit. 2026-04-16 (commit `f9ec4d3`).
 
 
 ## Surprises & Discoveries
