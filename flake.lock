@@ -140,16 +140,16 @@
     "notion-client-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1776364636,
-        "narHash": "sha256-nXHfGTvgswzIudCx/xjKwohEvY+CqoAfGSoczhr57r8=",
+        "lastModified": 1776379208,
+        "narHash": "sha256-j0U1gKGG8U7/J2kqLjucn4ivLIR5mOnFObu57b+0HNM=",
         "owner": "shinzui",
         "repo": "notion-client",
-        "rev": "a094981085f6c5bf21ac94881075052d711357d2",
+        "rev": "b73b0305202d8b5e40ce40cc71d0089ac0eccd47",
         "type": "github"
       },
       "original": {
         "owner": "shinzui",
-        "ref": "a094981",
+        "ref": "b73b030",
         "repo": "notion-client",
         "type": "github"
       }
