@@ -15,8 +15,9 @@ module NotionCli.Alias (
     -- * Resolution
     resolveIdOrAlias,
     resolveIdOrAliasAmong,
+    looksLikeUUID,
 ) where
 
 import NotionCli.Alias.Db (getAlias, listAliases, removeAlias, setAlias, withAliasDb)
-import NotionCli.Alias.Resolve (resolveIdOrAlias, resolveIdOrAliasAmong)
+import NotionCli.Alias.Resolve (looksLikeUUID, resolveIdOrAlias, resolveIdOrAliasAmong)
 import NotionCli.Alias.Types (Alias (..), ResourceType (..), resourceTypeFromText, resourceTypeToText)

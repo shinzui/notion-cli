@@ -88,14 +88,15 @@ here, even if it requires splitting a partially completed task into two ("done" 
     - [x] Implement `handleCreate`, `handleDelete`, `handleList`, `handleRename`.
     - [x] Smoke test: create, list, rename, delete a group in a throwaway data
           directory.
-- [ ] Milestone 4 — `add` and `remove` with id-or-alias resolution and name caching.
-    - [ ] Implement `handleAdd` for `--page ID_OR_ALIAS` and `--database ID_OR_ALIAS`.
-    - [ ] When the input looks like a UUID or share URL, normalize the id, call
+- [x] Milestone 4 — `add` and `remove` with id-or-alias resolution and name caching.
+      _Completed 2026-04-16._
+    - [x] Implement `handleAdd` for `--page ID_OR_ALIAS` and `--database ID_OR_ALIAS`.
+    - [x] When the input looks like a UUID or share URL, normalize the id, call
           `retrievePage` / `retrieveDatabase` to fetch the title, cache via
           `cacheResourceName`, insert a direct-id member.
-    - [ ] When the input is an alias key, look up the alias, verify its resource
+    - [x] When the input is an alias key, look up the alias, verify its resource
           type matches the flag, insert an alias-reference member.
-    - [ ] Implement `handleRemove` that removes a member by its 1-based position or
+    - [x] Implement `handleRemove` that removes a member by its 1-based position or
           by its alias key.
 - [ ] Milestone 5 — `show` and `refresh`.
     - [ ] Implement `handleShow`: render members with resolved titles (cache for
@@ -142,6 +143,11 @@ errors).
   `UPDATE groups ...`. This avoids an `FK violation` at the cascade.
 - (M1) `mapMaybe` is not re-exported from `NotionCli.Prelude`; imported from
   `Data.Maybe` directly in `Group/Db.hs`.
+- (M4) Rather than copying `extractPageTitleFromProps` into a new helper module,
+  promoted it into the existing `NotionCli.RichText` module so both
+  `Commands/Alias/Handler.hs` and `Commands/Group/Handler.hs` import the same
+  definition. This is a smaller, more consistent diff than the alternatives
+  suggested in the plan (copy or re-export from Alias.Handler).
 
 
 ## Decision Log

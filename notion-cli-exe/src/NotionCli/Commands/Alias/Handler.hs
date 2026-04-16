@@ -8,7 +8,6 @@ import Data.Aeson qualified as Aeson
 import Data.Aeson.Encode.Pretty qualified as Aeson.Pretty
 import Data.ByteString.Lazy qualified as LBS
 import Data.ByteString.Lazy.Char8 qualified as LBS8
-import Data.Map.Strict qualified
 import Data.Text qualified as Text
 import Data.Text.Encoding qualified as Text
 import Data.Text.IO qualified as Text
@@ -20,7 +19,6 @@ import Notion.V1.Databases (DatabaseObject (..))
 import Notion.V1.ListOf (ListOf (..))
 import Notion.V1.Pages (PageObject (..))
 import Notion.V1.Pagination (paginateAll)
-import Notion.V1.PropertyValue (PropertyValue (..))
 import Notion.V1.Search (SearchResult (..), parseSearchResults, _SearchRequest)
 import Notion.V1.Search qualified as Search
 import NotionCli.Alias.Db (RenameResult (..), countAliases, dbFilePath, getAlias, listAliases, removeAlias, renameAlias, setAlias, withAliasDb)
@@ -36,7 +34,7 @@ import NotionCli.Fzf (Candidate (..), FzfConfig, FzfResult (..), isFzfAvailable,
 import NotionCli.Fzf.AliasSelector (selectAlias)
 import NotionCli.Prelude
 import NotionCli.Pretty (bold, dim, sectionHeader)
-import NotionCli.RichText (extractPlainText, extractTitle)
+import NotionCli.RichText (extractPageTitleFromProps, extractTitle)
 import NotionCli.Url (extractIdFromUrl, looksLikeNotionUrl)
 import System.Directory (doesFileExist, getFileSize)
 import System.Exit (exitFailure)
@@ -243,17 +241,6 @@ formatSearchCandidate result =
             <> dim (resourceTypeToText rType)
             <> "  "
             <> dim (Text.take 12 rId <> "...")
-
-extractPageTitleFromProps :: Data.Map.Strict.Map Text PropertyValue -> Text
-extractPageTitleFromProps props =
-    case filter isTitleProp (Data.Map.Strict.elems props) of
-        (TitleValue _ rts : _) ->
-            let t = extractPlainText rts
-             in if Text.null t then "(untitled)" else t
-        _ -> "(untitled)"
-  where
-    isTitleProp (TitleValue _ _) = True
-    isTitleProp _ = False
 
 handleExport :: ResolvedConfig -> AliasExportOpts -> IO ()
 handleExport config AliasExportOpts{exportFormat} = do

@@ -2,37 +2,53 @@ module NotionCli.Commands.Group.Handler (
     handleGroupCommand,
 ) where
 
+import Control.Exception (SomeException, try)
 import Data.Text qualified as Text
 import Data.Text.IO qualified as Text
-import Notion.V1 (Methods)
+import Notion.V1 (Methods (..))
+import Notion.V1.Common (UUID (..))
+import Notion.V1.Databases (DatabaseObject (..))
+import Notion.V1.Pages (PageObject (..))
+import NotionCli.Alias (Alias (..), getAlias, looksLikeUUID, resourceTypeToText, withAliasDb)
 import NotionCli.Commands.Group.Types
 import NotionCli.Config.Types (ResolvedConfig (..))
 import NotionCli.Fzf (FzfConfig)
 import NotionCli.Group (
+    AddMemberResult (..),
     CreateResult (..),
     Group (..),
+    GroupMemberResourceType (..),
+    MemberKind (..),
     RenameGroupResult (..),
+    addMember,
+    cacheResourceName,
     countMembers,
     createGroup,
     deleteGroup,
     listGroups,
+    memberResourceTypeToAlias,
+    memberResourceTypeToText,
+    removeMember,
+    removeMemberByAlias,
     renameGroup,
     withGroupDb,
  )
 import NotionCli.Prelude
 import NotionCli.Pretty (bold, dim, sectionHeader)
+import NotionCli.RichText (extractPageTitleFromProps, extractTitle)
+import NotionCli.Url (extractIdFromUrl, looksLikeNotionUrl)
 import System.Exit (ExitCode (..), exitWith)
 import System.IO (hPutStrLn, stderr)
 
 handleGroupCommand :: FzfConfig -> ResolvedConfig -> Methods -> GroupCommand -> IO ()
-handleGroupCommand _fzfConfig config _methods = \case
+handleGroupCommand _fzfConfig config methods = \case
     GroupCreate opts -> handleCreate config opts
     GroupDelete opts -> handleDelete config opts
     GroupList -> handleList config
     GroupShow _ -> notImplemented "group show"
     GroupRename opts -> handleRename config opts
-    GroupAdd _ -> notImplemented "group add"
-    GroupRemove _ -> notImplemented "group remove"
+    GroupAdd opts -> handleAdd config methods opts
+    GroupRemove opts -> handleRemove config opts
     GroupRefresh _ -> notImplemented "group refresh"
 
 handleCreate :: ResolvedConfig -> GroupCreateOpts -> IO ()
@@ -81,9 +97,12 @@ handleList config = do
         ResolvedConfig{dataDir = dir} = config
     rows <- withGroupDb dir $ \conn -> do
         gs <- listGroups conn ws
-        forM' gs $ \g@Group{name = gName} -> do
-            n <- countMembers conn ws gName
-            pure (g, n)
+        traverse
+            ( \g@Group{name = gName} -> do
+                n <- countMembers conn ws gName
+                pure (g, n)
+            )
+            gs
     if null rows
         then
             Text.putStrLn $
@@ -99,8 +118,6 @@ handleList config = do
                         <> Text.pack (show count)
                         <> " members)"
                         <> maybe "" (\d -> "  " <> dim d) description
-  where
-    forM' xs f = traverse f xs
 
 handleRename :: ResolvedConfig -> GroupRenameOpts -> IO ()
 handleRename config GroupRenameOpts{oldName, newName} = do
@@ -131,6 +148,180 @@ handleRename config GroupRenameOpts{oldName, newName} = do
                     <> Text.unpack ws
                     <> "'."
             exitWith (ExitFailure 1)
+
+handleAdd :: ResolvedConfig -> Methods -> GroupAddOpts -> IO ()
+handleAdd config methods GroupAddOpts{name, resourceRef, skipValidation} = do
+    let ws = workspaceName config
+        ResolvedConfig{dataDir = dir} = config
+        (resType, rawInput) = case resourceRef of
+            GroupPageRef r -> (GroupPage, r)
+            GroupDatabaseRef r -> (GroupDatabase, r)
+    kind <- classifyInput dir ws resType rawInput
+    case kind of
+        DirectId resId -> do
+            when (not skipValidation) $ do
+                title <- validateAndFetchTitle methods resType resId
+                withGroupDb dir $ \conn -> cacheResourceName conn ws resType resId title
+            insertMember dir ws name resType kind
+        AliasRef _ ->
+            insertMember dir ws name resType kind
+
+insertMember :: FilePath -> Text -> Text -> GroupMemberResourceType -> MemberKind -> IO ()
+insertMember dir ws gName resType kind = do
+    result <- withGroupDb dir $ \conn -> addMember conn ws gName resType kind
+    case result of
+        AddOk pos -> do
+            let kindLabel = case kind of
+                    DirectId i -> "id " <> dim (Text.take 12 i <> "...")
+                    AliasRef k -> "alias " <> bold ("'" <> k <> "'")
+            Text.putStrLn $
+                "Added member #"
+                    <> Text.pack (show pos)
+                    <> " to group "
+                    <> bold ("'" <> gName <> "'")
+                    <> " ("
+                    <> memberResourceTypeToText resType
+                    <> " "
+                    <> kindLabel
+                    <> ")."
+        AddGroupMissing -> do
+            hPutStrLn stderr $
+                "Error: Group '"
+                    <> Text.unpack gName
+                    <> "' not found in workspace '"
+                    <> Text.unpack ws
+                    <> "'."
+            exitWith (ExitFailure 1)
+        AddDuplicateMember -> do
+            hPutStrLn stderr $
+                "Error: That member is already in group '" <> Text.unpack gName <> "'."
+            exitWith (ExitFailure 1)
+
+{- | Classify a user-supplied resource reference into a 'MemberKind'.
+
+The rules are: a string that looks like a UUID (hyphenated or 32-hex) is a
+direct id; a Notion share URL has its id extracted; otherwise the input is
+treated as an alias key, which must exist in this workspace and point at the
+same resource type as the flag (--page vs --database).
+-}
+classifyInput ::
+    FilePath ->
+    Text ->
+    GroupMemberResourceType ->
+    Text ->
+    IO MemberKind
+classifyInput dir ws resType raw
+    | looksLikeUUID raw = pure (DirectId (normalizeId raw))
+    | looksLikeNotionUrl raw =
+        case extractIdFromUrl raw of
+            Just rid -> pure (DirectId rid)
+            Nothing -> do
+                hPutStrLn stderr $
+                    "Error: Could not extract an ID from URL: " <> Text.unpack raw
+                exitWith (ExitFailure 1)
+    | otherwise = do
+        mAlias <- withAliasDb dir $ \conn -> getAlias conn ws raw
+        case mAlias of
+            Nothing -> do
+                hPutStrLn stderr $
+                    "Error: '"
+                        <> Text.unpack raw
+                        <> "' is not a UUID, share URL, or known alias in workspace '"
+                        <> Text.unpack ws
+                        <> "'.\n  Hint: create the alias first with 'ntn alias set "
+                        <> Text.unpack raw
+                        <> " --"
+                        <> Text.unpack (memberResourceTypeToText resType)
+                        <> " <ID>'."
+                exitWith (ExitFailure 1)
+            Just alias ->
+                let expected = memberResourceTypeToAlias resType
+                 in if resourceType (alias :: Alias) == expected
+                        then pure (AliasRef raw)
+                        else do
+                            hPutStrLn stderr $
+                                "Error: Alias '"
+                                    <> Text.unpack raw
+                                    <> "' points to a "
+                                    <> Text.unpack (resourceTypeToText (resourceType (alias :: Alias)))
+                                    <> ", but a "
+                                    <> Text.unpack (memberResourceTypeToText resType)
+                                    <> " was expected."
+                            exitWith (ExitFailure 1)
+  where
+    normalizeId t
+        | Text.length t == 32 = t
+        | otherwise = Text.filter (/= '-') t
+
+{- | Fetch a page or database by id and return its display title. On any failure
+(404, auth, network), exit with a precise error.
+-}
+validateAndFetchTitle :: Methods -> GroupMemberResourceType -> Text -> IO Text
+validateAndFetchTitle methods resType resId = do
+    result <- try @SomeException fetchTitle
+    case result of
+        Right title -> pure title
+        Left err -> do
+            hPutStrLn stderr $
+                "Error: Notion rejected the "
+                    <> Text.unpack (memberResourceTypeToText resType)
+                    <> " lookup for '"
+                    <> Text.unpack resId
+                    <> "'."
+            hPutStrLn stderr $ "  " <> show err
+            hPutStrLn stderr "Member was not added. Use --no-validate to skip this check."
+            exitWith (ExitFailure 1)
+  where
+    uuid = UUID resId
+    fetchTitle = case resType of
+        GroupPage -> do
+            PageObject{properties = props} <- retrievePage methods uuid
+            pure (extractPageTitleFromProps props)
+        GroupDatabase -> do
+            DatabaseObject{title = dbTitle} <- retrieveDatabase methods uuid
+            pure (extractTitle dbTitle)
+
+handleRemove :: ResolvedConfig -> GroupRemoveOpts -> IO ()
+handleRemove config GroupRemoveOpts{name, target} = do
+    let ws = workspaceName config
+        ResolvedConfig{dataDir = dir} = config
+    case target of
+        RemoveByPosition pos -> do
+            removed <- withGroupDb dir $ \conn -> removeMember conn ws name pos
+            if removed
+                then
+                    Text.putStrLn $
+                        "Removed member #"
+                            <> Text.pack (show pos)
+                            <> " from group "
+                            <> bold ("'" <> name <> "'")
+                            <> "."
+                else do
+                    hPutStrLn stderr $
+                        "Error: No member at position "
+                            <> show pos
+                            <> " in group '"
+                            <> Text.unpack name
+                            <> "'."
+                    exitWith (ExitFailure 1)
+        RemoveByAliasKey aliasKey -> do
+            removed <- withGroupDb dir $ \conn -> removeMemberByAlias conn ws name aliasKey
+            if removed
+                then
+                    Text.putStrLn $
+                        "Removed alias member "
+                            <> bold ("'" <> aliasKey <> "'")
+                            <> " from group "
+                            <> bold ("'" <> name <> "'")
+                            <> "."
+                else do
+                    hPutStrLn stderr $
+                        "Error: No alias member '"
+                            <> Text.unpack aliasKey
+                            <> "' in group '"
+                            <> Text.unpack name
+                            <> "'."
+                    exitWith (ExitFailure 1)
 
 notImplemented :: String -> IO ()
 notImplemented cmdName = do

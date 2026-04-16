@@ -1,6 +1,7 @@
 module NotionCli.Alias.Resolve (
     resolveIdOrAlias,
     resolveIdOrAliasAmong,
+    looksLikeUUID,
 ) where
 
 import Data.List (intercalate)
