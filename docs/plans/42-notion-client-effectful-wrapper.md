@@ -93,8 +93,8 @@ package end to end against a real Notion workspace.
 - [x] Milestone 1 — Spike inside `notion-cli` (`notion-cli-exe/src/NotionCli/Effectful/Spike.hs`) that wraps `Methods` behind a dynamic `Notion` effect and rewrites `handleSearchCommand` as an `Eff`-typed function. _(2026-04-17: spike compiles; `cabal run ntn-spike -- --workspace shinzui` prints the Yunjin bot user and five live search results. See Surprises & Discoveries re: the workspace name used.)_
 - [x] Milestone 2 — Promote the spike into a new package `notion-client-effectful` under `/Users/shinzui/Keikaku/bokuno/libraries/haskell/notion-client/notion-client-effectful/` and register it in that repo's `cabal.project` and `mori.dhall`. _(2026-04-17: package scaffolded with full 40-constructor `Notion` effect, `runNotion` interpreter, and re-export hub. `cabal build`, `cabal haddock` (100% coverage on effect and interpreter), and `cabal sdist` all pass from the notion-client repo. `mori show --full` now lists the package. `ghci :t Notion.V1.Effectful.retrievePage` yields the expected `(Notion :> es) => PageID -> Eff es PageObject`.)_
 - [x] Milestone 3 — Migrate `NotionCli.Commands.Search.Handler` in this repo to use the new package, removing the explicit `Methods` parameter from that handler. _(2026-04-17: handler body now runs inside `Eff`, built via new `NotionCli.Effectful.runCli`. `notion-client-effectful` added to the library `build-depends` and to `cabal.project`. Spike module, `app-spike/`, and `ntn-spike` stanza deleted. `cabal build notion-cli-exe` + `cabal test notion-cli-test` (126 passed). Stdout of `ntn search "plan 42" -w shinzui` is byte-identical to master (verified via a `/tmp/plan42-before` worktree checkout of commit `16ed714`). Note: the `Methods -> SearchCommand -> IO ()` signature was kept intact per plan spec — only the body was rewritten.)_
-- [ ] Milestone 4 — Update docs: `notion-client/README.md` gets an "Effectful usage" section; `notion-client-effectful` ships its own `README.md` and `CHANGELOG.md` starting at `0.1.0.0`.
-- [ ] Milestone 5 — Retrospective entry in Outcomes & Retrospective comparing the before/after call graph in `notion-cli-exe/src/NotionCli/Commands/Search/Handler.hs`.
+- [x] Milestone 4 — Update docs: `notion-client/README.md` gets an "Effectful usage" section; `notion-client-effectful` ships its own `README.md` and `CHANGELOG.md` starting at `0.1.0.0`. _(2026-04-17: notion-client `README.md` gains a `## Usage with effectful` section before `## API Coverage` that mirrors the plan's worked example and links to the companion package. Companion package README + CHANGELOG were created during Milestone 2; `cabal sdist notion-client-effectful` produces a clean tarball at `dist-newstyle/sdist/notion-client-effectful-0.1.0.0.tar.gz` without `extra-doc-files` warnings.)_
+- [x] Milestone 5 — Retrospective entry in Outcomes & Retrospective comparing the before/after call graph in `notion-cli-exe/src/NotionCli/Commands/Search/Handler.hs`. _(2026-04-17: filled Outcomes & Retrospective with before/after line counts, migration observations, and follow-up plan suggestions.)_
 
 
 ## Surprises & Discoveries
@@ -199,7 +199,88 @@ package end to end against a real Notion workspace.
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+### Summary (2026-04-17)
+
+All five milestones landed in a single afternoon across three
+commits in this repo (`903da54` spike, `3e786cd` migration of
+`handleSearchCommand`, plus the upcoming retrospective commit) and
+two commits in `libraries/haskell/notion-client` (`84365c4`
+`notion-client-effectful` 0.1.0.0, `7b52159` README update). The
+reader's goal from the Purpose / Big Picture section — to be able
+to write `(Notion :> es, Error NotionError :> es) => Eff es Text`
+against a real Notion workspace — is achievable today via
+`Notion.V1.Effectful` and was exercised end-to-end by the migrated
+`handleSearchCommand` (stdout byte-identical to the pre-migration
+binary on `ntn search "plan 42" -w shinzui`) and by the throwaway
+`ntn-spike` executable before it was deleted.
+
+### Before/after line and word counts
+
+`notion-cli-exe/src/NotionCli/Commands/Search/Handler.hs`:
+
+|            | Lines (`wc -l`) | Words (`wc -w`) |
+|------------|-----------------|-----------------|
+| Before (commit `16ed714`) | 36 | 167 |
+| After (this plan)         | 39 | 184 |
+
+The file grew by three lines and seventeen words. The growth is
+entirely from wrapping the fetch in `runCli …` / `case result of
+…` to route `NotionError` through `dieWithNotionError`; the API
+call itself (`search _SearchRequest{…}`) is one token shorter than
+before (`search methods _SearchRequest{…}` loses the explicit
+`methods` argument). The `Methods (..)` record-field import was
+also replaced with an import of `Methods` the type plus
+`Notion.V1.Effectful.search`, which is the structural change the
+plan optimised for.
+
+### Migration observations
+
+The migration felt easier than anticipated. The only friction points
+were mechanical:
+
+- `Notion.V1.Pagination.paginateAll` is `IO`-typed, so the handler
+  needed an `Eff`-typed equivalent. The generalised helper
+  `paginateAllEff` lives in `NotionCli.Effectful` and is a
+  near-mechanical transcription (`IO` → `Eff es`), reusable by any
+  subsequent handler that paginates. This is the one piece of
+  infrastructure the migration produced that was not already in the
+  companion package — a reasonable follow-up is to hoist
+  `paginateAllEff` into `notion-client-effectful` itself.
+
+- Name clashes between `Notion.V1` and `Notion.V1.Effectful` are
+  the expected cost of matching field names to smart-constructor
+  names. In `Search/Handler.hs` the resolution was to stop importing
+  `Methods (..)` (record fields) and instead import the type plus
+  the effectful `search`; no qualification was needed in this file.
+  Other handlers that currently import `Methods (..)` will need the
+  same one-line swap.
+
+- `runCli` is monomorphic in the effect row (it always peels
+  `[Notion, Error NotionError, IOE]`). That is fine for today's
+  migration but will need generalising once a handler wants to
+  stack additional effects (e.g. `Reader ResolvedConfig`, `Log`).
+
+- The migration did not reverse the pre-existing decision in
+  `docs/plans/completed/notion-cli.md` to keep the CLI on plain
+  `IO`: fourteen handlers still take `Methods -> … -> IO ()` and
+  are untouched.
+
+### Follow-ups
+
+- **Plan 43 (suggested):** migrate the remaining handlers group-by-group
+  (pages, blocks, users, comments, views, file uploads). The
+  natural order is by handler complexity — Comment and User are
+  similarly simple to Search; Page is the largest and likely last.
+
+- **Plan 44 (suggested):** promote `paginateAllEff` into
+  `notion-client-effectful` (as `Notion.V1.Effectful.Pagination`
+  or similar) so downstream callers do not reinvent it. Requires a
+  minor version bump to `0.2.0.0`.
+
+- **Publish `notion-client-effectful` to Hackage** once plan 43 has
+  landed and the constructor set has had a chance to stabilise
+  under real load. Until then the package is local-only via
+  `cabal.project`.
 
 
 ## Context and Orientation
