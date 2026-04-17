@@ -14,17 +14,20 @@ import NotionCli.Prelude
 data GroupMemberResourceType
     = GroupPage
     | GroupDatabase
+    | GroupDataSource
     deriving stock (Show, Eq)
 
 memberResourceTypeToText :: GroupMemberResourceType -> Text
 memberResourceTypeToText = \case
     GroupPage -> "page"
     GroupDatabase -> "database"
+    GroupDataSource -> "data-source"
 
 memberResourceTypeFromText :: Text -> Maybe GroupMemberResourceType
 memberResourceTypeFromText = \case
     "page" -> Just GroupPage
     "database" -> Just GroupDatabase
+    "data-source" -> Just GroupDataSource
     _ -> Nothing
 
 {- | Lift a member resource type to the broader alias 'ResourceType', so it can
@@ -34,6 +37,7 @@ memberResourceTypeToAlias :: GroupMemberResourceType -> ResourceType
 memberResourceTypeToAlias = \case
     GroupPage -> PageResource
     GroupDatabase -> DatabaseResource
+    GroupDataSource -> DataSourceResource
 
 data MemberKind
     = DirectId !Text

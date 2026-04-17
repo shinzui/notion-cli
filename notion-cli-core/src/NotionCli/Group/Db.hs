@@ -20,6 +20,7 @@ module NotionCli.Group.Db (
 ) where
 
 import Data.Maybe (mapMaybe)
+import Data.Text qualified as Text
 import Database.SQLite.Simple
 import NotionCli.Group.Types
 import NotionCli.Prelude
@@ -36,6 +37,19 @@ withGroupDb dir action = do
     withConnection dbPath $ \conn -> do
         execute_ conn "PRAGMA journal_mode=WAL"
         execute_ conn "PRAGMA foreign_keys = ON"
+        existingVersion <- queryUserVersion conn
+        case existingVersion of
+            0 -> do
+                tablesExist <- checkGroupMembersTable conn
+                when tablesExist $ runMigrationV0toV1 conn
+                setUserVersion conn 1
+            1 -> pure ()
+            n ->
+                error
+                    ( "groups.db is at schema version "
+                        <> show n
+                        <> "; this ntn binary understands up to 1"
+                    )
         execute_
             conn
             "CREATE TABLE IF NOT EXISTS groups (\
@@ -50,7 +64,7 @@ withGroupDb dir action = do
             \workspace TEXT NOT NULL, \
             \group_name TEXT NOT NULL, \
             \position INTEGER NOT NULL, \
-            \resource_type TEXT NOT NULL CHECK(resource_type IN ('page', 'database')), \
+            \resource_type TEXT NOT NULL CHECK(resource_type IN ('page', 'database', 'data-source')), \
             \member_kind TEXT NOT NULL CHECK(member_kind IN ('id', 'alias')), \
             \member_ref TEXT NOT NULL, \
             \added_at TEXT NOT NULL DEFAULT (datetime('now')), \
@@ -60,12 +74,73 @@ withGroupDb dir action = do
             conn
             "CREATE TABLE IF NOT EXISTS resource_names (\
             \workspace TEXT NOT NULL, \
-            \resource_type TEXT NOT NULL CHECK(resource_type IN ('page', 'database')), \
+            \resource_type TEXT NOT NULL CHECK(resource_type IN ('page', 'database', 'data-source')), \
             \resource_id TEXT NOT NULL, \
             \name TEXT NOT NULL, \
             \cached_at TEXT NOT NULL DEFAULT (datetime('now')), \
             \PRIMARY KEY (workspace, resource_type, resource_id))"
         action conn
+
+queryUserVersion :: Connection -> IO Int
+queryUserVersion conn = do
+    rows <- query_ conn "PRAGMA user_version" :: IO [Only Int]
+    case rows of
+        (Only v : _) -> pure v
+        [] -> pure 0
+
+setUserVersion :: Connection -> Int -> IO ()
+setUserVersion conn v =
+    -- PRAGMA does not support parameter binding.
+    execute_ conn (Query (Text.pack ("PRAGMA user_version = " <> show v)))
+
+checkGroupMembersTable :: Connection -> IO Bool
+checkGroupMembersTable conn = do
+    rows <-
+        query_
+            conn
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='group_members'" ::
+            IO [Only Int]
+    pure (not (null rows))
+
+runMigrationV0toV1 :: Connection -> IO ()
+runMigrationV0toV1 conn = withTransaction conn $ do
+    execute_
+        conn
+        "CREATE TABLE group_members_new (\
+        \workspace TEXT NOT NULL, \
+        \group_name TEXT NOT NULL, \
+        \position INTEGER NOT NULL, \
+        \resource_type TEXT NOT NULL CHECK(resource_type IN ('page', 'database', 'data-source')), \
+        \member_kind TEXT NOT NULL CHECK(member_kind IN ('id', 'alias')), \
+        \member_ref TEXT NOT NULL, \
+        \added_at TEXT NOT NULL DEFAULT (datetime('now')), \
+        \PRIMARY KEY (workspace, group_name, position), \
+        \FOREIGN KEY (workspace, group_name) REFERENCES groups(workspace, name) ON DELETE CASCADE)"
+    execute_
+        conn
+        "INSERT INTO group_members_new \
+        \(workspace, group_name, position, resource_type, member_kind, member_ref, added_at) \
+        \SELECT workspace, group_name, position, resource_type, member_kind, member_ref, added_at \
+        \FROM group_members"
+    execute_ conn "DROP TABLE group_members"
+    execute_ conn "ALTER TABLE group_members_new RENAME TO group_members"
+    execute_
+        conn
+        "CREATE TABLE resource_names_new (\
+        \workspace TEXT NOT NULL, \
+        \resource_type TEXT NOT NULL CHECK(resource_type IN ('page', 'database', 'data-source')), \
+        \resource_id TEXT NOT NULL, \
+        \name TEXT NOT NULL, \
+        \cached_at TEXT NOT NULL DEFAULT (datetime('now')), \
+        \PRIMARY KEY (workspace, resource_type, resource_id))"
+    execute_
+        conn
+        "INSERT INTO resource_names_new \
+        \(workspace, resource_type, resource_id, name, cached_at) \
+        \SELECT workspace, resource_type, resource_id, name, cached_at \
+        \FROM resource_names"
+    execute_ conn "DROP TABLE resource_names"
+    execute_ conn "ALTER TABLE resource_names_new RENAME TO resource_names"
 
 data CreateResult = CreateOk | CreateAlreadyExists
     deriving stock (Show, Eq)
