@@ -14,7 +14,7 @@ groupCommandParser =
             <> command "list" (info (pure GroupList <**> helper) (progDesc "List all groups for the current workspace"))
             <> command "show" (info (GroupShow <$> groupShowParser <**> helper) (progDesc "Show a group and its members"))
             <> command "rename" (info (GroupRename <$> groupRenameParser <**> helper) (progDesc "Rename a group"))
-            <> command "add" (info (GroupAdd <$> groupAddParser <**> helper) (progDesc "Add a page or database to a group"))
+            <> command "add" (info (GroupAdd <$> groupAddParser <**> helper) (progDesc "Add a page, database, or data source to a group"))
             <> command "remove" (info (GroupRemove <$> groupRemoveParser <**> helper) (progDesc "Remove a member from a group"))
             <> command "refresh" (info (GroupRefresh <$> groupRefreshParser <**> helper) (progDesc "Refresh cached titles for a group's members"))
         )
@@ -56,6 +56,7 @@ resourceRefParser :: Parser GroupResourceRef
 resourceRefParser =
     (GroupPageRef . Text.pack <$> strOption (long "page" <> metavar "ID_OR_ALIAS" <> help "A Notion page ID, share URL, or alias key"))
         <|> (GroupDatabaseRef . Text.pack <$> strOption (long "database" <> metavar "ID_OR_ALIAS" <> help "A Notion database ID, share URL, or alias key"))
+        <|> (GroupDataSourceRef . Text.pack <$> strOption (long "data-source" <> metavar "ID_OR_ALIAS" <> help "A Notion data source ID, share URL, or alias key"))
 
 groupRemoveParser :: Parser GroupRemoveOpts
 groupRemoveParser =

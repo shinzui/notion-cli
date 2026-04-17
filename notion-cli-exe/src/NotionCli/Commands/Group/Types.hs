@@ -56,6 +56,7 @@ data GroupAddOpts = GroupAddOpts
 data GroupResourceRef
     = GroupPageRef !Text
     | GroupDatabaseRef !Text
+    | GroupDataSourceRef !Text
     deriving stock (Show)
 
 data GroupRemoveOpts = GroupRemoveOpts

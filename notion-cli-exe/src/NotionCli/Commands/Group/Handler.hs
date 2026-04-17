@@ -8,6 +8,7 @@ import Data.Text.IO qualified as Text
 import Database.SQLite.Simple qualified
 import Notion.V1 (Methods (..))
 import Notion.V1.Common (UUID (..))
+import Notion.V1.DataSources (DataSourceObject (..))
 import Notion.V1.Databases (DatabaseObject (..))
 import Notion.V1.Pages (PageObject (..))
 import NotionCli.Alias (Alias (..), getAlias, looksLikeUUID, resourceTypeToText, withAliasDb)
@@ -162,6 +163,7 @@ handleAdd config methods GroupAddOpts{name, resourceRef, skipValidation} = do
         (resType, rawInput) = case resourceRef of
             GroupPageRef r -> (GroupPage, r)
             GroupDatabaseRef r -> (GroupDatabase, r)
+            GroupDataSourceRef r -> (GroupDataSource, r)
     kind <- classifyInput dir ws resType rawInput
     case kind of
         DirectId resId -> do
@@ -286,6 +288,9 @@ validateAndFetchTitle methods resType resId = do
         GroupDatabase -> do
             DatabaseObject{title = dbTitle} <- retrieveDatabase methods uuid
             pure (extractTitle dbTitle)
+        GroupDataSource -> do
+            DataSourceObject{title = dsTitle} <- retrieveDataSource methods uuid
+            pure (extractTitle dsTitle)
 
 handleRemove :: ResolvedConfig -> GroupRemoveOpts -> IO ()
 handleRemove config GroupRemoveOpts{name, target} = do

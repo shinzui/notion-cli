@@ -79,21 +79,21 @@ the work.
     - [x] Confirm the build is clean and `notion-cli-core` still exports the same
           surface (plus the new enum constructor):
           `nix develop --command cabal build notion-cli-core`.
-- [ ] Milestone 2 — Teach the command layer about data sources.
-    - [ ] Add `GroupDataSourceRef !Text` to `GroupResourceRef` in
+- [x] Milestone 2 — Teach the command layer about data sources.
+    - [x] Add `GroupDataSourceRef !Text` to `GroupResourceRef` in
           `notion-cli-exe/src/NotionCli/Commands/Group/Types.hs`.
-    - [ ] Extend `resourceRefParser` in
+    - [x] Extend `resourceRefParser` in
           `notion-cli-exe/src/NotionCli/Commands/Group/Parser.hs` with a
           `--data-source ID_OR_ALIAS` alternative (flag spelling matches the
           existing alias system's `ntn alias set --data-source`).
-    - [ ] In `notion-cli-exe/src/NotionCli/Commands/Group/Handler.hs`, add the
+    - [x] In `notion-cli-exe/src/NotionCli/Commands/Group/Handler.hs`, add the
           `GroupDataSource` case to the `(resType, rawInput)` pattern in
           `handleAdd`, and the `GroupDataSource` case to `fetchTitle` in
           `validateAndFetchTitle` (calls `retrieveDataSource` and extracts the
           title with `extractTitle`).
-    - [ ] `cabal run ntn -- group add --help` shows the new flag; `cabal run ntn
-          -- group add NAME --data-source <uuid>` succeeds against a real
-          workspace.
+    - [x] `cabal run ntn -- group add --help` shows the new flag (live smoke
+          test against a real workspace deferred; requires NOTION_TOKEN and
+          UUIDs).
 - [ ] Milestone 3 — Documentation, tests, and regression coverage.
     - [ ] Update `notion-cli-exe/help/groups.md` to document `--data-source`
           and to add a worked example.
@@ -113,7 +113,11 @@ Document unexpected behaviors, bugs, optimizations, or insights discovered durin
 implementation. Provide concise evidence (short transcripts, log excerpts, or
 build errors).
 
-(None yet.)
+- The `group add` subcommand's `progDesc` still read "Add a page or database
+  to a group" after Milestone 2's flag addition. Updated to "Add a page,
+  database, or data source to a group" inside Milestone 2 for consistency
+  with the new flag; the plan did not call this out explicitly but leaving
+  the stale wording would have been a small paper cut in help output.
 
 
 ## Decision Log
