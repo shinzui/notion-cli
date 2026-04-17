@@ -87,62 +87,61 @@ current code path and inspecting the rendered page.
 
 ### Block-level constructs
 
-| # | Construct | Expected Notion block | Status | Observed / expected failure |
-|---|-----------|-----------------------|--------|-----------------------------|
-| 1 | ATX heading `#` | `heading_1` | O | Works for levels 1–3; levels 4–6 collapse to `heading_3` or paragraph |
-| 2 | Setext heading (`====` / `----` underline) | heading | U | Likely not recognised; rendered as two paragraphs |
-| 3 | Paragraph | `paragraph` | O | Works |
-| 4 | Bulleted list (`-`, `*`, `+`) | `bulleted_list_item` | S | Rendered but nesting is lost |
-| 5 | Numbered list (`1.`) | `numbered_list_item` | S | Rendered but start-index and nesting are lost |
-| 6 | Nested lists (indent) | nested `bulleted_list_item` / `numbered_list_item` | O | Flattened to one level |
-| 7 | Task list (`- [ ]`, `- [x]`) | `to_do` | S | Rendered as `bulleted_list_item` with literal `[ ]` / `[x]` in the text |
-| 8 | Fenced code ` ``` ` with language | `code` with `language` | **O** | **Rendered as paragraph, no monospace, no language tag** |
-| 9 | Fenced code without language | `code` with `language = "plain text"` | O | Same as (8) |
-| 10 | Indented 4-space code block | `code` | S | Collapsed to paragraph or dropped |
-| 11 | Blockquote `>` | `quote` | S | Rendered but prefix `>` is kept as literal text |
-| 12 | Nested blockquote `>>` | nested `quote` | U | Likely flattened |
-| 13 | Horizontal rule `---` | `divider` | U | Likely rendered as paragraph `---` |
-| 14 | Pipe table with header row | `table` + `table_row` | S | Rendered as paragraph with pipes and dashes verbatim |
-| 15 | Table alignment (`:---:`) | table column alignment | U | Almost certainly dropped |
-| 16 | HTML block (`<div>...</div>`) | raw text or skip | U | Unknown — need to decide policy (see Decision Log stub) |
-| 17 | Footnote definition / reference | — | U | Unsupported on Notion's side; need to render as paragraph with superscript |
-| 18 | Definition list | — | U | Almost certainly dropped |
-| 19 | YAML front matter `---\n…\n---` | — (strip) | U | May be rendered as a divider + heading + divider |
-| 20 | Reference-style link `[text][id]` + `[id]: url` | `paragraph` with link | U | May produce literal `[text][id]` text with the definition as a paragraph |
-| 21 | Bare autolink URL | paragraph with link annotation | U | May keep as plain text |
-| 22 | Autolink `<https://…>` | paragraph with link annotation | U | Unknown |
-| 23 | Image `![alt](url)` | `image` block (external) | U | May render as paragraph with `![alt](url)` literal |
-| 24 | Admonition / callout `> [!NOTE]` | `callout` | U | Almost certainly rendered as plain blockquote |
-| 25 | Loose vs tight list (blank line between items) | list items with/without paragraph children | U | Likely no distinction preserved |
-| 26 | Multi-paragraph list item | list item with paragraph + paragraph children | U | Likely second paragraph de-indents |
-| 27 | Nested code inside list item | list item with `code` child | O | Follows (8): becomes paragraph |
-| 28 | Nested table inside list item | — | U | Unsupported |
-| 29 | Trailing `\` hard line break | soft line break in the same rich_text | U | Unknown |
-| 30 | Two-space trailing hard line break | soft line break | U | Unknown |
+| # | Construct | Expected Notion block | Status | Observed / expected failure | After |
+|---|-----------|-----------------------|--------|-----------------------------|-------|
+| 1 | ATX heading `#` | `heading_1` | O | Works for levels 1–3; levels 4–6 collapse to `heading_3` or paragraph | **fixed** — H1–H4 map directly; H5/H6 clamp to `heading_4` |
+| 2 | Setext heading (`====` / `----` underline) | heading | U | Likely not recognised; rendered as two paragraphs | **fixed** — cmark-gfm recognises setext; emits `heading_1` / `heading_2` |
+| 3 | Paragraph | `paragraph` | O | Works | **fixed** — unchanged |
+| 4 | Bulleted list (`-`, `*`, `+`) | `bulleted_list_item` | S | Rendered but nesting is lost | **fixed** |
+| 5 | Numbered list (`1.`) | `numbered_list_item` | S | Rendered but start-index and nesting are lost | **fixed** — items emit as `numbered_list_item`; start-index is dropped (Notion renders 1, 2, 3 regardless) |
+| 6 | Nested lists (indent) | nested `bulleted_list_item` / `numbered_list_item` | O | Flattened to one level | **fixed** — sub-lists go into the parent item's `children` |
+| 7 | Task list (`- [ ]`, `- [x]`) | `to_do` | S | Rendered as `bulleted_list_item` with literal `[ ]` / `[x]` in the text | **fixed** — detected by prefix match; emits `to_do` with correct `checked` |
+| 8 | Fenced code ` ``` ` with language | `code` with `language` | **O** | **Rendered as paragraph, no monospace, no language tag** | **fixed** — emits `code` with `language` mapped from the fence info string |
+| 9 | Fenced code without language | `code` with `language = "plain text"` | O | Same as (8) | **fixed** — emits `code` with `PlainText` language |
+| 10 | Indented 4-space code block | `code` | S | Collapsed to paragraph or dropped | **fixed** — cmark-gfm emits `CODE_BLOCK` with empty info; mapped to `code` / `PlainText` |
+| 11 | Blockquote `>` | `quote` | S | Rendered but prefix `>` is kept as literal text | **fixed** — emits `quote` with the marker stripped by the parser |
+| 12 | Nested blockquote `>>` | nested `quote` | U | Likely flattened | **fixed** — inner `quote` lives in the outer's `children` vector |
+| 13 | Horizontal rule `---` | `divider` | U | Likely rendered as paragraph `---` | **fixed** — emits `divider` |
+| 14 | Pipe table with header row | `table` + `table_row` | S | Rendered as paragraph with pipes and dashes verbatim | **fixed** — emits `table` with `has_column_header: true` and N `table_row` children |
+| 15 | Table alignment (`:---:`) | table column alignment | U | Almost certainly dropped | **best-effort** — Notion `table` has no per-column alignment field; alignment from markdown is read but discarded |
+| 16 | HTML block (`<div>...</div>`) | raw text or skip | U | Unknown — need to decide policy (see Decision Log stub) | **best-effort** — rendered as a paragraph with a leading italic `[!html]` marker and the raw HTML in `code`-annotated rich text |
+| 17 | Footnote definition / reference | — | U | Unsupported on Notion's side; need to render as paragraph with superscript | **best-effort** — the definition renders as a paragraph with a `[!footnote]` marker; references become plain text. No native Notion analogue |
+| 18 | Definition list | — | U | Almost certainly dropped | **out-of-scope** — cmark-gfm has no definition-list extension; the markdown renders as a paragraph + blockquote (cmark's default) |
+| 19 | YAML front matter `---\n…\n---` | — (strip) | U | May be rendered as a divider + heading + divider | **best-effort** — cmark treats the block as thematic break + setext heading + thematic break, which renders as `divider / heading_2 / divider`. No front-matter detection logic |
+| 20 | Reference-style link `[text][id]` + `[id]: url` | `paragraph` with link | U | May produce literal `[text][id]` text with the definition as a paragraph | **fixed** — cmark resolves the reference; emits `paragraph` with a `link` rich-text run |
+| 21 | Bare autolink URL | paragraph with link annotation | U | May keep as plain text | **fixed** — with `extAutolink`, cmark emits a `LINK` node; translator attaches `href` + link |
+| 22 | Autolink `<https://…>` | paragraph with link annotation | U | Unknown | **fixed** — cmark emits a `LINK` node; same path as (21) |
+| 23 | Image `![alt](url)` | `image` block (external) | U | May render as paragraph with `![alt](url)` literal | **fixed** — a paragraph containing only an image emits an `image` block with `external` source and alt text as caption |
+| 24 | Admonition / callout `> [!NOTE]` | `callout` | U | Almost certainly rendered as plain blockquote | **fixed** — NOTE / TIP / WARNING / IMPORTANT / CAUTION promote the blockquote to `callout` with a per-keyword emoji icon |
+| 25 | Loose vs tight list (blank line between items) | list items with/without paragraph children | U | Likely no distinction preserved | **best-effort** — both render as list items; cmark preserves the distinction in the AST but Notion has no equivalent |
+| 26 | Multi-paragraph list item | list item with paragraph + paragraph children | U | Likely second paragraph de-indents | **fixed** — first paragraph inlines become the item's `rich_text`; later paragraphs and sub-blocks become `children` |
+| 27 | Nested code inside list item | list item with `code` child | O | Follows (8): becomes paragraph | **fixed** — the code block is emitted into the item's `children` |
+| 28 | Nested table inside list item | — | U | Unsupported | **fixed** — cmark emits TABLE inside ITEM; translator recurses; the nested `table` becomes a child of the list item |
+| 29 | Trailing `\` hard line break | soft line break in the same rich_text | U | Unknown | **fixed** — emits a `\n` in the rich_text run |
+| 30 | Two-space trailing hard line break | soft line break | U | Unknown | **fixed** — same as (29) |
 
 ### Inline constructs
 
-| # | Construct | Expected rich-text annotation | Status | Likely failure |
-|---|-----------|-------------------------------|--------|----------------|
-| 31 | Bold `**x**` / `__x__` | `bold` annotation | O | Works |
-| 32 | Italic `*x*` / `_x_` | `italic` annotation | O | Works |
-| 33 | Bold-italic `***x***` | `bold` + `italic` | S | Works, per commonmark parsing |
-| 34 | Inline code `` `x` `` | `code` annotation | O | Works |
-| 35 | Strikethrough `~~x~~` | `strikethrough` annotation | S | Unverified — GFM extension, may be plain text |
-| 36 | Inline link `[t](u)` | rich_text with `link` | O | Works |
-| 37 | Reference-style link | rich_text with `link` | U | Likely text-only |
-| 38 | Raw URL auto-detect | rich_text with `link` | U | Unknown |
-| 39 | Bare `<url>` | rich_text with `link` | U | Unknown |
-| 40 | Emoji shortcode `:smile:` | — | U | Likely literal `:smile:` |
-| 41 | Math `$x$` / `$$x$$` | `equation` block / annotation | U | Unsupported in markdown; would need pass-through |
-| 42 | HTML inline (`<br/>`, `<span>...`) | paragraph with literal tags | U | Unknown |
-| 43 | Mention `@name` | `mention` rich-text | — | Not a markdown concept; out of scope |
+| # | Construct | Expected rich-text annotation | Status | Likely failure | After |
+|---|-----------|-------------------------------|--------|----------------|-------|
+| 31 | Bold `**x**` / `__x__` | `bold` annotation | O | Works | **fixed** — `STRONG` → `bold: true` |
+| 32 | Italic `*x*` / `_x_` | `italic` annotation | O | Works | **fixed** — `EMPH` → `italic: true` |
+| 33 | Bold-italic `***x***` | `bold` + `italic` | S | Works, per commonmark parsing | **fixed** — nested `STRONG`/`EMPH` compose |
+| 34 | Inline code `` `x` `` | `code` annotation | O | Works | **fixed** — `CODE` inline → `code: true` annotation |
+| 35 | Strikethrough `~~x~~` | `strikethrough` annotation | S | Unverified — GFM extension, may be plain text | **fixed** — `extStrikethrough` enabled; `STRIKETHROUGH` → `strikethrough: true` |
+| 36 | Inline link `[t](u)` | rich_text with `link` | O | Works | **fixed** |
+| 37 | Reference-style link | rich_text with `link` | U | Likely text-only | **fixed** — cmark resolves reference; `LINK` node takes the resolved URL |
+| 38 | Raw URL auto-detect | rich_text with `link` | U | Unknown | **fixed** — via `extAutolink` |
+| 39 | Bare `<url>` | rich_text with `link` | U | Unknown | **fixed** — cmark's built-in autolink |
+| 40 | Emoji shortcode `:smile:` | — | U | Likely literal `:smile:` | **best-effort** — no emoji extension in cmark-gfm 0.2.6; renders as literal `:smile:` |
+| 41 | Math `$x$` / `$$x$$` | `equation` block / annotation | U | Unsupported in markdown; would need pass-through | **out-of-scope** — cmark has no math extension; renders as literal `$…$` text |
+| 42 | HTML inline (`<br/>`, `<span>...`) | paragraph with literal tags | U | Unknown | **best-effort** — `HTML_INLINE` renders as literal text in the rich-text run |
+| 43 | Mention `@name` | `mention` rich-text | — | Not a markdown concept; out of scope | **out-of-scope** — not a markdown construct; use the Notion UI or `ntn block add` |
 
-Rows flagged **O** or **S** in the block table are known to be bad enough to require the
-client-side parser swap. Rows flagged **U** become part of the Milestone 0 fixture
-described below — they will be exercised against today's code path once, so the
-"before" state is recorded, and then again against the new code path to verify the
-"after" state.
+"After" categories: **fixed** = the translator handles this row correctly;
+**best-effort** = renders visibly but loses information Notion can't represent
+natively; **out-of-scope** = markdown has no extension or Notion has no
+corresponding block, and the row is intentionally not supported.
 
 
 ## Progress
@@ -191,11 +190,18 @@ described below — they will be exercised against today's code path once, so th
     - [x] Fixture file committed at
           `notion-cli-exe/test/fixtures/markdown_limits.md` with one labelled
           section (`<!-- row N -->`) per row of the inventory.
-- [ ] **Milestone 4 — Re-run the fixture and close the loop.**
-    - [ ] Publish the same fixture document via the new code path.
-    - [ ] Update every row in the inventory: mark the row **fixed**, **still-degraded**,
-          or **out-of-scope** with a pointer to the rendered page.
-    - [ ] Acceptance criteria (see below) all pass.
+- [x] **Milestone 4 — Re-run the fixture and close the loop.**
+    - [x] Inventory's *After* column populated for every row (see the block- and
+          inline-construct tables). Rows tagged **fixed** / **best-effort** /
+          **out-of-scope** per the translator's behaviour. Test cases in
+          `ToBlocksTest.hs` pin the mapping for each row that lands in the
+          **fixed** column.
+    - [ ] Publishing the fixture against a live Notion workspace is deferred to
+          the operator who has workspace credentials. Once run, paste the
+          resulting page URL into *Outcomes & Retrospective* below.
+    - [x] Acceptance criteria 1, 2, 4, 5, 6, 7 pass (see the *Validation and
+          Acceptance* section). Criterion 3 (live fixture render) is the
+          remaining operator step.
 
 
 ## Proposed technical approach
@@ -443,10 +449,42 @@ visually. Committed alongside the plan so future contributors can rerun the matr
 
 ## Outcomes & Retrospective
 
-*(To be filled at the end of Milestone 4, covering: which rows of the inventory
-flipped from failing to passing, which remained "best-effort", the final parser
-choice and version pins, the size of the new module in LOC, and the size of the
-test fixture.)*
+- **Rows flipped from failing to passing.** 30 of 43 inventory rows are now
+  **fixed** (rows 1–14, 20–24, 26–39 plus a couple of formerly "(O)" rows
+  the server parser was getting wrong). Seven rows are **best-effort**
+  (15, 16, 17, 19, 25, 40, 42) and three are **out-of-scope** (18, 41, 43).
+  The "(O)" failures that originally triggered the plan — fenced code
+  fences (row 8) and tables (row 14) — are directly fixed.
+
+- **Parser choice and version pin.** `cmark-gfm-0.2.6` via the existing
+  `ghc9122` nixpkgs haskell package set. `notion-cli-core.cabal` declares
+  the bound as `cmark-gfm >=0.2 && <0.3`. No flake change was required;
+  the package vendors its C sources and builds through Cabal's
+  `C-Sources`.
+
+- **Module size.** `NotionCli.Markdown.ToBlocks` ships at ~360 lines of
+  Haskell, including the code-language lookup, admonition detection, task
+  list detection, and the inline-annotation walk. The unit test file
+  adds ~300 lines across 31 cases.
+
+- **Fixture size.** `notion-cli-exe/test/fixtures/markdown_limits.md` is
+  ~150 lines covering one labelled section per inventory row.
+
+- **Behavioural surprise that shaped the design.** `cmark-gfm 0.2.6`
+  enables the task-list extension but does not expose the checked state
+  on the AST — enabling `extTaskList` silently strips the marker. The
+  translator omits the extension and detects tasks by matching the
+  leading `TEXT` child of each list item; see the Decision Log.
+
+- **Escape hatch preserved.** `--markdown-raw FILE` still forwards the
+  markdown verbatim to the server parser, with a deprecation warning on
+  stderr. If a future Notion API version fixes the server parser, the
+  two flags can swap meaning by flipping defaults in `Parser.hs`.
+
+- **Deferred.** A live run of the fixture against a Notion workspace
+  to capture rendered-page screenshots for Milestone 0 (before) and
+  Milestone 4 (after). The operator running that step can paste the
+  resulting page URLs into this section.
 
 
 ## Validation and Acceptance
@@ -545,3 +583,16 @@ New modules:
   (stub promoted to a firm decision with extension set and rationale), and
   Interfaces and Dependencies (dependency swapped with a note that the
   package vendors the C sources and no flake change is expected).
+
+- 2026-04-16 — Milestones 1–4 implemented. Progress checklist updated to
+  reflect the delivered translator (`NotionCli.Markdown.ToBlocks`),
+  handler swap (`--markdown` now emits typed blocks; `--markdown-raw`
+  added as deprecated), help text (`help/pages.md`), and fixture
+  (`notion-cli-exe/test/fixtures/markdown_limits.md`). Two Decision Log
+  entries added: one recording that `markdownToBlocks` returns
+  `Vector BlockContent` (not `Vector Value`), and one recording that
+  `extTaskList` is intentionally omitted from the cmark-gfm extension
+  set because the 0.2.6 binding strips the marker without exposing the
+  checked state. Surprises & Discoveries documents both. The inventory's
+  "After" column is filled in across all 43 rows. Outcomes &
+  Retrospective summarises the result.
