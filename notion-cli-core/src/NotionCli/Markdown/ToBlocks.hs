@@ -16,6 +16,7 @@ import CMarkGFM (
     extTable,
     optFootnotes,
  )
+import Data.Maybe (maybeToList)
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Vector (Vector)
@@ -53,7 +54,7 @@ without changing the signature.
 -}
 markdownToBlocks :: Text -> Either Text (Vector BlockContent)
 markdownToBlocks src =
-    let Node _ _ topLevel = commonmarkToNode opts exts src
+    let Node _ _ topLevel = commonmarkToNode opts exts (stripFrontMatter src)
      in Right (Vector.fromList (concatMap blockNode topLevel))
   where
     opts = [optFootnotes]
@@ -63,6 +64,43 @@ markdownToBlocks src =
     -- we detect tasks ourselves in 'taskListState' by pattern-matching on
     -- the leading TEXT child of a list item.
     exts = [extStrikethrough, extTable, extAutolink]
+
+{- | Strip a leading YAML front-matter block of the shape
+
+>    ---\n<body>\n---\n
+
+from the source text. Returns the input unchanged if the document does
+not begin with @---\\n@, or if no closing @\\n---\\n@ (or @\\n---@ at
+EOF) is found.
+
+Matching is deliberately narrow: only a contiguous @---@ fence at the
+very start of the document is stripped. An interior @---@ that happens
+to be a thematic break is left alone.
+-}
+stripFrontMatter :: Text -> Text
+stripFrontMatter src
+    | Just rest <- Text.stripPrefix "---\n" src =
+        case findClose rest of
+            Just remainder -> remainder
+            Nothing -> src
+    | otherwise = src
+  where
+    -- Locate the closing @---@ fence. It must appear at the start of a
+    -- line, either followed by a newline (body continues) or at EOF.
+    -- Skips past occurrences of @\\n---@ that are not a line by themselves
+    -- (e.g., @\\n---foo@).
+    findClose t =
+        case Text.breakOn "\n---" t of
+            (_, "") -> Nothing
+            (_, after) ->
+                let afterFence = Text.drop 4 after -- drop "\n---"
+                 in case Text.uncons afterFence of
+                        Just ('\n', r) -> Just r
+                        Nothing -> Just ""
+                        Just _ ->
+                            -- Not a closing fence; skip past this "\n"
+                            -- and keep looking in what remains.
+                            findClose (Text.drop 1 after)
 
 -- ---------------------------------------------------------------------------
 -- Block-level translation
@@ -83,7 +121,7 @@ blockNode (Node _ nt children) = case nt of
     ITEM -> blockItemFallback children
     THEMATIC_BREAK -> [dividerBlock]
     TABLE aligns -> [tableBlock aligns children]
-    HTML_BLOCK raw -> [htmlBlock raw]
+    HTML_BLOCK raw -> maybeToList (htmlBlock raw)
     FOOTNOTE_DEFINITION -> [footnoteDefinition children]
     CUSTOM_BLOCK _ _ -> paragraphFromChildren children
     DOCUMENT -> concatMap blockNode children
@@ -94,13 +132,29 @@ blockNode (Node _ nt children) = case nt of
 {- | Produce paragraph blocks from a list of children. If the paragraph
 contains a single block-level IMAGE and no other meaningful content,
 produce an image block instead.
+
+Paragraphs whose rich text is entirely empty or whitespace are dropped;
+Notion does not need a \"blank line\" block to produce visual spacing.
 -}
 paragraphFromChildren :: [Node] -> [BlockContent]
 paragraphFromChildren children = case children of
     [Node _ (IMAGE url title) altChildren] ->
-        [ imageBlockFrom url title altChildren
-        ]
-    _ -> [paragraphBlock (inlineNodes children)]
+        [imageBlockFrom url title altChildren]
+    _ -> maybeToList (nonEmptyParagraph (inlineNodes children))
+
+{- | Build a paragraph block unless the given rich text is effectively
+empty (no runs, or all runs contain only whitespace). Returns 'Nothing'
+when the paragraph would add nothing visible.
+-}
+nonEmptyParagraph :: Vector RichText -> Maybe BlockContent
+nonEmptyParagraph rts
+    | Vector.null rts = Nothing
+    | all isWhitespaceRun (Vector.toList rts) = Nothing
+    | otherwise = Just (paragraphBlock rts)
+  where
+    isWhitespaceRun RichText{plainText = t} =
+        Text.all isSpaceOrBreak t
+    isSpaceOrBreak c = c == ' ' || c == '\t' || c == '\n' || c == '\r'
 
 {- | A list item with its parent list's attributes. Recognises GitHub task
 list syntax (@[ ]@ / @[x]@) on the leading paragraph and emits a to_do
@@ -479,26 +533,50 @@ cellRichText (Node _ _ inlines) = inlineNodes inlines
 {- | Render a raw HTML block as a paragraph with a @[!html]@ marker. The
 exact HTML is preserved as literal text so the operator can see what
 was dropped and correct it after the fact.
+
+HTML blocks that contain only an HTML comment (possibly surrounded by
+whitespace) are dropped entirely: they are invisible in every other
+markdown renderer and authors typically use them as section markers
+or TODOs that should not appear in the rendered page.
 -}
-htmlBlock :: Text -> BlockContent
-htmlBlock raw =
-    let marker =
-            RichText
-                { plainText = "[!html] "
-                , href = Nothing
-                , annotations = defaultAnnotations{italic = True}
-                , type_ = "text"
-                , content = TextContentWrapper TextContent{content = "[!html] ", link = Nothing}
-                }
-        body =
-            RichText
-                { plainText = Text.stripEnd raw
-                , href = Nothing
-                , annotations = defaultAnnotations{code = True}
-                , type_ = "text"
-                , content = TextContentWrapper TextContent{content = Text.stripEnd raw, link = Nothing}
-                }
-     in paragraphBlock (Vector.fromList [marker, body])
+htmlBlock :: Text -> Maybe BlockContent
+htmlBlock raw
+    | isHtmlCommentOnly raw = Nothing
+    | otherwise =
+        let marker =
+                RichText
+                    { plainText = "[!html] "
+                    , href = Nothing
+                    , annotations = defaultAnnotations{italic = True}
+                    , type_ = "text"
+                    , content = TextContentWrapper TextContent{content = "[!html] ", link = Nothing}
+                    }
+            body =
+                RichText
+                    { plainText = Text.stripEnd raw
+                    , href = Nothing
+                    , annotations = defaultAnnotations{code = True}
+                    , type_ = "text"
+                    , content = TextContentWrapper TextContent{content = Text.stripEnd raw, link = Nothing}
+                    }
+         in Just (paragraphBlock (Vector.fromList [marker, body]))
+
+{- | Is the given HTML block body entirely a single HTML comment (with
+optional surrounding whitespace)? Handles multi-line comments.
+-}
+isHtmlCommentOnly :: Text -> Bool
+isHtmlCommentOnly raw =
+    let trimmed = Text.strip raw
+     in case Text.stripPrefix "<!--" trimmed of
+            Nothing -> False
+            Just afterOpen -> case Text.stripSuffix "-->" afterOpen of
+                Nothing -> False
+                Just inner ->
+                    -- Reject if the inner text contains another @-->@, which
+                    -- would mean the block has multiple comments or trailing
+                    -- content after a comment. Rare in practice; err on the
+                    -- side of preserving such blocks as @[!html]@.
+                    not ("-->" `Text.isInfixOf` inner)
 
 -- ---------------------------------------------------------------------------
 -- Footnotes
@@ -543,9 +621,76 @@ imageBlockFrom url _title altChildren =
 {- | Convert a list of inline nodes into a rich text vector under the
 default annotation set. Nested emphasis/strong/code/strikethrough/link
 compose by OR-ing annotations.
+
+After inline-node walking, 'mergeBreaks' folds adjacent runs together
+when their annotations and link state agree, and absorbs pure-@\\n@
+runs into a neighbouring run. This keeps the per-block @rich_text@
+array well under Notion's 100-entry cap on paragraphs with many soft
+breaks.
 -}
 inlineNodes :: [Node] -> Vector RichText
-inlineNodes = Vector.fromList . concatMap (inlineNode defaultAnnotations Nothing)
+inlineNodes = mergeBreaks . Vector.fromList . concatMap (inlineNode defaultAnnotations Nothing)
+
+{- | Fold a rich text vector so that consecutive runs which share
+annotations, link state, @href@, and type are concatenated into a
+single run. A pure-@\\n@ break run is always merged into an adjacent
+run (the preceding one if it matches, otherwise the following one).
+
+Before:
+
+>    [ "hello"                              -- plain
+>    , "\\n"                                -- plain
+>    , "world"                              -- plain
+>    ]
+
+After:
+
+>    [ "hello\\nworld" ]
+
+The resulting document renders identically in Notion but consumes one
+entry in the block's @rich_text@ array instead of three.
+-}
+mergeBreaks :: Vector RichText -> Vector RichText
+mergeBreaks = Vector.fromList . go . Vector.toList
+  where
+    go [] = []
+    go (x : rest) = goAccum x rest
+
+    goAccum acc [] = [acc]
+    goAccum acc (y : ys)
+        | canMerge acc y = goAccum (concatRuns acc y) ys
+        | isNewlineRun y =
+            -- Fold this break into the following run if it is compatible.
+            case ys of
+                (z : zs) | canMerge y z -> goAccum acc (concatRuns y z : zs)
+                _ -> acc : goAccum y ys
+        | otherwise = acc : goAccum y ys
+
+    isNewlineRun RichText{plainText = t} = t == "\n"
+
+    canMerge a@RichText{content = ca} b@RichText{content = cb} =
+        annotations a == annotations b
+            && href a == href b
+            && type_ a == type_ b
+            && sameTextLink ca cb
+
+    sameTextLink ca cb = case (ca, cb) of
+        (TextContentWrapper TextContent{link = la}, TextContentWrapper TextContent{link = lb}) ->
+            la == lb
+        _ -> False
+
+    concatRuns a@RichText{content = ca} b =
+        let t = plainText a <> plainText b
+            link' = case ca of
+                TextContentWrapper TextContent{link = l} -> l
+                _ -> Nothing
+         in RichText
+                { plainText = t
+                , href = href a
+                , annotations = annotations a
+                , type_ = type_ a
+                , content = TextContentWrapper TextContent{content = t, link = link'}
+                }
 
 {- | Walk an inline node, threading the current annotation set and any
 ambient link. Unsupported nodes fall back to plain text.

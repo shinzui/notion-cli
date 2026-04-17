@@ -35,6 +35,7 @@ tests =
         , admonitions
         , codeLanguages
         , tables
+        , pruning
         ]
 
 -- ---------------------------------------------------------------------------
@@ -315,6 +316,48 @@ codeLanguages =
             case parse "```dogescript\nx\n```" of
                 [CodeBlock{language = PlainText}] -> pure ()
                 other -> assertFailure ("expected PlainText fallback, got " <> show other)
+        ]
+
+-- ---------------------------------------------------------------------------
+-- Phase A pruning (plan 41)
+-- ---------------------------------------------------------------------------
+
+pruning :: TestTree
+pruning =
+    testGroup
+        "plan 41: translator pruning"
+        [ testCase "HTML comment alone produces no blocks" $
+            parse "<!-- just a comment -->\n" @?= []
+        , testCase "multi-line HTML comment produces no blocks" $
+            parse "<!--\nrow 1\n-->\n" @?= []
+        , testCase "non-comment HTML still emits a paragraph" $
+            case parse "<div>hi</div>\n" of
+                [ParagraphBlock{richText = rt}] ->
+                    let firstRun = Vector.toList rt !! 0
+                     in plainText firstRun @?= "[!html] "
+                other -> assertFailure ("expected a paragraph, got " <> show other)
+        , testCase "comment followed by heading only emits the heading" $
+            blockTypes (parse "<!-- row 1 -->\n# Hello\n") @?= ["heading_1"]
+        , testCase "YAML front matter is stripped; body still parses" $
+            blockTypes (parse "---\ntitle: x\nauthor: y\n---\n\n# Body\n")
+                @?= ["heading_1"]
+        , testCase "YAML front matter alone produces no blocks" $
+            parse "---\ntitle: x\n---\n" @?= []
+        , testCase "interior '---' (thematic break) is not treated as front matter" $
+            -- Document does not start with '---\\n', so no stripping happens.
+            blockTypes (parse "# Heading\n\n---\n\npara\n")
+                @?= ["heading_1", "divider", "paragraph"]
+        , testCase "blank-only paragraph produces no block" $
+            parse "   \n" @?= []
+        , testCase "soft-broken paragraph merges into a single run" $
+            case parse "line one\nline two\nline three\n" of
+                [b@ParagraphBlock{}] -> do
+                    let rts = richTexts b
+                    length rts @?= 1
+                    case rts of
+                        [rt] -> plainText rt @?= "line one\nline two\nline three"
+                        _ -> assertFailure "expected one run"
+                other -> assertFailure ("expected one paragraph, got " <> show other)
         ]
 
 -- ---------------------------------------------------------------------------
