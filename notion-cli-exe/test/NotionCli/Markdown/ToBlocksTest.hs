@@ -7,6 +7,7 @@ Each test covers one row of the limitation inventory in
 module NotionCli.Markdown.ToBlocksTest (tests) where
 
 import Data.Text (Text)
+import Data.Text.IO qualified as TextIO
 import Data.Vector qualified as Vector
 import Notion.V1.BlockContent (
     BlockContent (..),
@@ -36,6 +37,7 @@ tests =
         , codeLanguages
         , tables
         , pruning
+        , fixtureRegression
         ]
 
 -- ---------------------------------------------------------------------------
@@ -358,6 +360,25 @@ pruning =
                         [rt] -> plainText rt @?= "line one\nline two\nline three"
                         _ -> assertFailure "expected one run"
                 other -> assertFailure ("expected one paragraph, got " <> show other)
+        ]
+
+-- ---------------------------------------------------------------------------
+-- Fixture block-count regression (plan 41 acceptance item 3)
+-- ---------------------------------------------------------------------------
+
+fixtureRegression :: TestTree
+fixtureRegression =
+    testGroup
+        "plan 41: fixture block-count regression"
+        [ testCase "markdown_limits.md produces 62 blocks after Phase A pruning" $ do
+            -- The plan-40 fixture has 42 HTML-comment markers plus one
+            -- YAML front-matter block (3 divider/heading/divider emit
+            -- points); both are dropped by Phase A. The exact post-Phase-A
+            -- count is asserted here to make future regressions loud.
+            src <- TextIO.readFile "test/fixtures/markdown_limits.md"
+            case markdownToBlocks src of
+                Left err -> assertFailure ("markdownToBlocks failed: " <> show err)
+                Right blocks -> Vector.length blocks @?= 62
         ]
 
 -- ---------------------------------------------------------------------------

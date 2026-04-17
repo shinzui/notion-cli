@@ -3,6 +3,7 @@ module NotionCli.Commands.Page.Handler (
     fetchParentSchema,
 ) where
 
+import Control.Exception (SomeException, try)
 import Control.Lens ((&), (.~))
 import Control.Monad (unless, when)
 import Data.Foldable (for_)
@@ -11,8 +12,11 @@ import Data.Map.Strict qualified as Map
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.IO qualified as TextIO
+import Data.Vector (Vector)
 import Data.Vector qualified as Vector
 import Notion.V1 (Methods (..))
+import Notion.V1.BlockContent (BlockContent)
+import Notion.V1.Blocks (AppendBlockChildren (..))
 import Notion.V1.Common (Parent (..), UUID (..))
 import Notion.V1.DataSources (DataSourceObject (..))
 import Notion.V1.Databases (DataSource (..), DatabaseObject (..))
@@ -33,6 +37,7 @@ import NotionCli.Config.Types (ResolvedConfig (..))
 import NotionCli.FileUpload (uploadFile)
 import NotionCli.Fzf (FzfConfig)
 import NotionCli.Fzf.AliasSelector (resolveWithFzf)
+import NotionCli.Markdown.Chunk (ChunkError (..), chunkForCreate)
 import NotionCli.Markdown.ToBlocks (markdownToBlocks)
 import NotionCli.MimeType (inferMimeType)
 import NotionCli.Pagination (fetchAll)
@@ -155,24 +160,51 @@ handlePageCommand resolveUser fzfConfig config methods = \case
                         , content = TextContentWrapper TextContent{content = title, link = Nothing}
                         }
             props = Map.fromList (("title", titleValue titleRichText) : parsedProps)
-        request <- case markdownSource of
-            NoMarkdown -> pure (mkCreatePage parent props)
+        -- Build the create request and, for parsed markdown only, the
+        -- list of additional chunks to append after the page exists.
+        (request, restChunks, totalBlocks) <- case markdownSource of
+            NoMarkdown -> pure (mkCreatePage parent props, [], 0)
             ParsedMarkdown path -> do
                 src <- TextIO.readFile path
                 case markdownToBlocks src of
                     Left err -> do
                         TextIO.hPutStrLn stderr $ "Error: markdown parse failed: " <> err
                         exitFailure
-                    Right blocks ->
-                        pure (mkCreatePage parent props & #children .~ Just blocks)
+                    Right blocks -> case chunkForCreate 100 blocks of
+                        Left (BlockTooLarge ix n) -> do
+                            TextIO.hPutStrLn stderr $
+                                "Error: block at index "
+                                    <> Text.pack (show ix)
+                                    <> " contains "
+                                    <> Text.pack (show n)
+                                    <> " nested blocks (Notion limit is 100 per request). "
+                                    <> "Reduce the size of this block or split it across multiple top-level blocks."
+                            exitFailure
+                        Right (firstChunk, rest) ->
+                            let total = Vector.length blocks
+                             in pure
+                                    ( mkCreatePage parent props & #children .~ Just firstChunk
+                                    , rest
+                                    , total
+                                    )
             RawMarkdown path -> do
                 TextIO.hPutStrLn stderr "warning: --markdown-raw is deprecated and will be removed in a future release; prefer --markdown (client-side parser)."
                 src <- TextIO.readFile path
-                pure (mkCreatePage parent props & #markdown .~ Just src)
+                pure (mkCreatePage parent props & #markdown .~ Just src, [], 0)
         PageObject{id = pageId, url} <- createPage methods request
         TextIO.putStrLn $ "Created page: " <> url
         let UUID pageIdText = pageId
         TextIO.putStrLn $ "Page ID: " <> pageIdText
+        -- Append any remaining chunks. On failure, report the batch
+        -- index plus the page URL so the operator can clean up.
+        unless (null restChunks) $ do
+            appendRemainingChunks methods pageId url (length restChunks + 1) restChunks
+            TextIO.putStrLn $
+                "Appended "
+                    <> Text.pack (show totalBlocks)
+                    <> " blocks across "
+                    <> Text.pack (show (length restChunks + 1))
+                    <> " batches."
         for_ parsedProps $ \(propName, _) ->
             TextIO.putStrLn $ "  Set " <> bold propName
         let mAliasKey = case (aliasKey, autoAlias) of
@@ -291,6 +323,45 @@ uploadFileAssignment methods (propName, path) = do
         contentType = inferMimeType path
     uploadId <- uploadFile methods path fileName contentType
     pure (propName, fileUploadFilesValue [(fileName, uploadId)])
+
+{- | Send the tail chunks produced by 'chunkForCreate' to
+@appendBlockChildren@. The first argument is the total number of
+batches (create call + appends) so the error message can name which
+batch failed in 1-indexed form. On any failure, print a clear error
+that names the batch and surfaces the page URL, then 'exitFailure'.
+
+Chunks are appended in source order with @position = Nothing@, which
+Notion treats as \"append at end\" — the default. This preserves the
+document order across requests.
+-}
+appendRemainingChunks :: Methods -> UUID -> Text -> Int -> [Vector BlockContent] -> IO ()
+appendRemainingChunks methods pageId pageUrl totalBatches = goBatch 2
+  where
+    -- The first batch is the 'CreatePage' call itself, so the tail
+    -- chunks start at batch 2.
+    goBatch _ [] = pure ()
+    goBatch k (chunk : rest) = do
+        result <-
+            try @SomeException $
+                appendBlockChildren
+                    methods
+                    pageId
+                    AppendBlockChildren{children = chunk, position = Nothing}
+        case result of
+            Left e -> do
+                TextIO.hPutStrLn stderr $
+                    "Error: appended "
+                        <> Text.pack (show (k - 1))
+                        <> " of "
+                        <> Text.pack (show totalBatches)
+                        <> " batches; page "
+                        <> pageUrl
+                        <> " contains partial content. "
+                        <> "Re-run with --markdown after deleting it, or append the remaining blocks manually. "
+                        <> "Cause: "
+                        <> Text.pack (show e)
+                exitFailure
+            Right _ -> goBatch (k + 1) rest
 
 -- | Resolve the property schema from a page's parent.
 fetchParentSchema :: Methods -> Parent -> IO (Maybe (Map.Map Text PropertySchema))

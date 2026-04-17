@@ -246,70 +246,46 @@ any realistic document.
           comment-before-heading, YAML body, YAML alone, interior `---`
           preserved, blank paragraph, soft-break merging).
 
-- [ ] **Milestone 2 — Phase B: chunking helper.**
-    - [ ] New module `NotionCli.Markdown.Chunk` exposing:
+- [x] **Milestone 2 — Phase B: chunking helper.** *(done 2026-04-16)*
+    - [x] Added `NotionCli.Markdown.Chunk` exposing `ChunkError`,
+          `chunkForCreate`, and `recursiveBlockCount`.
+    - [x] `recursiveBlockCount` walks every constructor of
+          `BlockContent` that carries a `children` field (paragraph,
+          heading 1–4, list items, to_do, toggle, quote, callout,
+          table, column, column_list, synced_block, tab, meeting
+          notes, template); leaves count as 1.
+    - [x] Registered in `notion-cli-core.cabal` `exposed-modules`.
 
-              chunkForCreate
-                :: Int                           -- ^ per-request budget; 100 in production
-                -> Vector BlockContent
-                -> Either ChunkError (Vector BlockContent, [Vector BlockContent])
+- [x] **Milestone 3 — Wire the handler.** *(done 2026-04-16)*
+    - [x] Rewrote the `ParsedMarkdown` arm in
+          `notion-cli-exe/src/NotionCli/Commands/Page/Handler.hs` to
+          call `chunkForCreate 100` and split into a `CreatePage` call
+          + zero or more `appendBlockChildren` calls. `BlockTooLarge`
+          exits without calling Notion.
+    - [x] Added `appendRemainingChunks` helper: on any append failure,
+          surfaces the batch index (1-indexed) and page URL via
+          `stderr` and exits non-zero. The error message now also
+          includes the underlying exception for debuggability.
+    - [x] When `length restChunks > 0`, prints
+          `Appended <N> blocks across <K> batches.` to stdout after
+          the final append succeeds.
 
-              recursiveBlockCount :: BlockContent -> Int
-
-              data ChunkError = BlockTooLarge !Int !Int  -- index, recursive count
-                deriving (Eq, Show)
-
-    - [ ] `recursiveBlockCount` walks the `children` field of every
-          constructor that has one (paragraph, heading 1–4, list items,
-          to_do, toggle, quote, callout, table, column, column_list,
-          synced_block — see `Notion.V1.BlockContent`). Leaves count
-          as 1.
-    - [ ] Add `Chunk` to `notion-cli-core.cabal`'s `exposed-modules`.
-
-- [ ] **Milestone 3 — Wire the handler.**
-    - [ ] In `notion-cli-exe/src/NotionCli/Commands/Page/Handler.hs`,
-          replace the `Right blocks -> pure (mkCreatePage … & #children …)`
-          arm with the chunked path:
-
-          1. `chunkForCreate 100 blocks`.
-          2. `Left (BlockTooLarge ix count)` →
-             `Error: block at index <ix> contains <count> nested
-             blocks (Notion limit is 100 per request). Reduce the size
-             of this block or split it across multiple top-level
-             blocks.` and `exitFailure`. **Notion is not called.**
-          3. `Right (firstChunk, restChunks)`:
-             - `CreatePage` with `children = Just firstChunk`.
-             - For each subsequent chunk, call
-               `appendBlockChildren methods pageId
-                  AppendBlockChildren{children = chunk, position = Nothing}`.
-             - On any append failure, print
-               `Error: appended <k> of <total> batches; page <url>
-               contains partial content. Re-run with --markdown after
-               deleting it, or append the remaining blocks manually.`
-               and `exitFailure`.
-    - [ ] When `length restChunks > 0`, after success, print
-          `Appended <N> blocks across <K> batches.`
-          (N = total blocks, K = 1 + length restChunks).
-
-- [ ] **Milestone 4 — Tests.**
-    - [ ] Unit tests `notion-cli-exe/test/NotionCli/Markdown/ChunkTest.hs`:
-          empty, exactly-100, 101, 250-leaf-blocks, list-of-99 +
-          paragraph (must not co-pack because adding the paragraph
-          would exceed budget), list-of-150 (must error), mixed
-          leaf+nested. These tests construct `BlockContent` values
-          directly and do **not** depend on any external file, so they
-          run anywhere.
-    - [ ] Add `ChunkTest` to `notion-cli-exe.cabal`'s test-suite
-          `other-modules`.
-    - [ ] New synthetic fixture
-          `notion-cli-exe/test/fixtures/markdown_large.md` —
-          mechanically generated document with ≥150 top-level blocks
-          (e.g., 150 short paragraphs interspersed with a handful of
-          headings). Used to exercise the end-to-end translator + chunker
-          pipeline in unit tests without depending on any external file.
-          A regression test asserts that `markdownToBlocks` of this
-          fixture, fed to `chunkForCreate 100`, produces exactly two
-          chunks (the first of size 100, the second of the remainder).
+- [x] **Milestone 4 — Tests.** *(done 2026-04-16)*
+    - [x] Added `NotionCli.Markdown.ChunkTest` with unit cases for
+          empty input, exactly-100, 101 (100 + 1-tail),
+          250-leaf-blocks (100 + 100 + 50), boundary-full list item +
+          trailing paragraph (must not co-pack), list-of-150 (rejected
+          as `BlockTooLarge`), and mixed leaf/nested packing. Plus the
+          end-to-end `markdown_large.md` pipeline assertion.
+    - [x] Registered `ChunkTest` in `notion-cli-exe.cabal`
+          `other-modules` and wired into `test/Spec.hs`.
+    - [x] Created `notion-cli-exe/test/fixtures/markdown_large.md`
+          (155 top-level blocks — 150 short paragraphs + 5 section
+          headings). The `largeFixturePipeline` test asserts
+          `markdownToBlocks` → `chunkForCreate 100` produces 2 chunks.
+    - [x] Added `fixtureRegression` in `ToBlocksTest`: asserts
+          `markdown_limits.md` produces exactly 62 blocks after
+          Phase A pruning.
 
 - [ ] **Milestone 5 — Manual smoke (deferred to operator).**
     - [ ] **Real-world failing document.** The publishing failure that

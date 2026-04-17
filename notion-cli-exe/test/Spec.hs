@@ -3,6 +3,7 @@ module Main (main) where
 import NotionCli.Commands.Browse.UrlTest qualified
 import NotionCli.Commands.DataSource.FilterTest qualified
 import NotionCli.Commands.Group.RenderTest qualified
+import NotionCli.Markdown.ChunkTest qualified
 import NotionCli.Markdown.ToBlocksTest qualified
 import NotionCli.UrlTest qualified
 import Test.Tasty
@@ -19,4 +20,5 @@ tests =
         , NotionCli.Commands.Browse.UrlTest.tests
         , NotionCli.Commands.Group.RenderTest.tests
         , NotionCli.Markdown.ToBlocksTest.tests
+        , NotionCli.Markdown.ChunkTest.tests
         ]

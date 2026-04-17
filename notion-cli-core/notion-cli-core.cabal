@@ -42,6 +42,7 @@ library
     NotionCli.Group
     NotionCli.Group.Db
     NotionCli.Group.Types
+    NotionCli.Markdown.Chunk
     NotionCli.Markdown.ToBlocks
     NotionCli.Prelude
     NotionCli.Url
