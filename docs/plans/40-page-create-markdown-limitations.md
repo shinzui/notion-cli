@@ -596,3 +596,17 @@ New modules:
   checked state. Surprises & Discoveries documents both. The inventory's
   "After" column is filled in across all 43 rows. Outcomes &
   Retrospective summarises the result.
+
+- 2026-04-16 — Follow-up. The translator shipped here turned out to
+  be necessary but not sufficient to publish real documents: it
+  emitted one block per `<!-- row N -->` marker and three for YAML
+  front matter, and the handler sent the whole block vector in a
+  single `CreatePage.children` array, tripping Notion's undocumented-
+  in-this-plan 100-block-per-request limit on anything past a couple
+  of sections. Both problems are addressed in
+  `docs/plans/41-chunk-page-create-children-100-block-limit.md`, which
+  prunes the translator (drop HTML comments, strip YAML front matter,
+  skip empty paragraphs, merge soft/hard break runs) and splits large
+  documents across `CreatePage` + follow-up `appendBlockChildren`
+  calls. The plan-40 fixture's block count dropped from well over 100
+  (one-per-row noise dominated) to 62 after Phase A pruning.

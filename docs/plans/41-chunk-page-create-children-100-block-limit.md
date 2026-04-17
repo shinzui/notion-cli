@@ -327,8 +327,8 @@ any realistic document.
           heading/divider artefacts, (c) the document fits in a single
           create call (no `Appended …` line).
 
-- [ ] **Milestone 6 — Update plan 40's retrospective.**
-    - [ ] Append a one-paragraph follow-up note to
+- [x] **Milestone 6 — Update plan 40's retrospective.** *(done 2026-04-16)*
+    - [x] Appended a follow-up note to
           `docs/plans/40-page-create-markdown-limitations.md` under
           *Outcomes & Retrospective* pointing at this plan.
 
@@ -544,4 +544,32 @@ Module signatures that must exist at the end of Milestone 2:
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+- 2026-04-16 — Milestones 1–4 and 6 landed. Phase A pruning (HTML
+  comments, YAML front matter, empty paragraphs, rich-text break
+  merging) reduced the plan-40 fixture from well over 100 blocks to
+  62; the new `fixtureRegression` test pins that number so future
+  changes surface immediately. Phase B's `NotionCli.Markdown.Chunk`
+  handles the transport split: `chunkForCreate 100` returns
+  `(firstChunk, restChunks)`, the handler sends the first chunk via
+  `CreatePage.children`, then one `appendBlockChildren` call per
+  remaining chunk. `BlockTooLarge` is surfaced before any API call.
+  The summary line `Appended <N> blocks across <K> batches.` is
+  printed only when batching actually happened, so small documents
+  retain their pre-existing output.
+
+  What's still open: **Milestone 5 (operator smoke)**. The tests
+  validate that the translator + chunker pipeline is self-consistent,
+  but only a live `ntn page create` against a real workspace can
+  confirm that `appendBlockChildren` with `position = Nothing`
+  genuinely preserves source order on the server side, and that the
+  resulting page is editable. The QualifiedAgent masterplan at
+  `/Users/shinzui/Keikaku/work/microtan/mls-service-v2-master/docs/masterplans/1-qualified-agent-domain-extensions.md`
+  is the ground-truth document; the synthetic
+  `notion-cli-exe/test/fixtures/markdown_large.md` is available as a
+  portable second smoke. Running either against a live workspace is
+  the remaining acceptance step and is intentionally deferred to the
+  operator so this plan does not make network calls.
+
+- Footnote collection into a single trailing block (audit row A5) was
+  deliberately left alone. Revisit only if real documents start
+  producing long footnote sections.
