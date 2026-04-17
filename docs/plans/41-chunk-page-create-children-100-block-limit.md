@@ -468,6 +468,16 @@ Module signatures that must exist at the end of Milestone 2:
   heading. No divider-heading-divider artefacts appear, so
   acceptance criterion Milestone-5(b) is still met.
 
+- Code-block language mapping round-trips cleanly end-to-end.
+  Verified 2026-04-16 against the "CLI Test Database" data source:
+  fences `typescript`, `ts`, `py`, `cpp`, `c#`, `f#`, `vb.net` come
+  back from Notion as `typescript`, `typescript`, `python`, `c++`,
+  `c#`, `f#`, `vb.net` respectively; unknown (`dogescript`) and
+  empty fences both fall back to `plain text`. The indented
+  4-space and `haskell`-tagged fences in the plan-40 fixture also
+  came back with the expected languages. URL:
+  <https://www.notion.so/plan-41-smoke-code-languages-34599d8a8dd881e286b5ecab7a0104fd>.
+
 - Notion's `ntn page get … --markdown` renderer strips intra-block
   newlines — the soft-break merging introduced in Phase A collapses
   a paragraph to a single run, but the server echoes it back as one
