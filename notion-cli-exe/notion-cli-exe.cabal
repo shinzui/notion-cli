@@ -109,7 +109,7 @@ library
     NotionCli.Commands.View.Parser
     NotionCli.Commands.View.Print
     NotionCli.Commands.View.Types
-    NotionCli.Effectful.Spike
+    NotionCli.Effectful
     NotionCli.FileUpload
     NotionCli.Fzf
     NotionCli.Fzf.AliasSelector
@@ -137,6 +137,7 @@ library
     lens >=5.2 && <5.4,
     notion-cli-core,
     notion-client >=0.7 && <0.8,
+    notion-client-effectful >=0.1 && <0.2,
     optparse-applicative >=0.18 && <0.20,
     process >=1.6 && <1.8,
     scientific >=0.3 && <0.4,
@@ -185,18 +186,3 @@ executable ntn
   build-depends:
     base >=4.18 && <5,
     notion-cli-exe,
-
--- SPIKE: throwaway executable for plan 42 milestone 1.
--- Removed once handleSearchCommand migrates to notion-client-effectful.
-executable ntn-spike
-  import: common
-  main-is: Main.hs
-  hs-source-dirs: app-spike
-  build-depends:
-    base >=4.18 && <5,
-    effectful >=2.5 && <3,
-    notion-cli-core,
-    notion-cli-exe,
-    notion-client >=0.7 && <0.8,
-    text >=2.0 && <2.2,
-    vector >=0.13 && <0.14,
