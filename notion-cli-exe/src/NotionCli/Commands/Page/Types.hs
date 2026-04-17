@@ -8,6 +8,7 @@ module NotionCli.Commands.Page.Types (
     ParentRef (..),
     OutputFormat (..),
     AssignOp (..),
+    MarkdownSource (..),
 ) where
 
 import NotionCli.Prelude
@@ -29,13 +30,26 @@ data PageGetOpts = PageGetOpts
 data PageCreateOpts = PageCreateOpts
     { parentRef :: !ParentRef
     , title :: !Text
-    , markdownFile :: !(Maybe FilePath)
+    , markdownSource :: !MarkdownSource
     , propAssignments :: ![(Text, AssignOp, Text)]
     , fileAssignments :: ![(Text, FilePath)]
     , aliasKey :: !(Maybe Text)
     , autoAlias :: !Bool
     }
     deriving stock (Show, Generic)
+
+{- | Source of the page body's markdown content.
+
+'ParsedMarkdown' routes the file through the client-side cmark-gfm
+translator and sends the result as typed Notion blocks. 'RawMarkdown'
+preserves the old server-side pass-through (deprecated) for operators
+whose documents happen to render acceptably under Notion's parser.
+-}
+data MarkdownSource
+    = NoMarkdown
+    | ParsedMarkdown !FilePath
+    | RawMarkdown !FilePath
+    deriving stock (Show)
 
 data ParentRef
     = DatabaseRef !Text

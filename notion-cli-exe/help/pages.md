@@ -57,9 +57,14 @@ CREATING A PAGE FROM MARKDOWN
 
     ntn page create --database tasks --title "My Page" --markdown notes.md
 
-  The file contents are sent directly to the Notion API, which
-  supports headings, lists, code blocks, blockquotes, bold, italic,
-  inline code, and other standard markdown syntax.
+  The file is parsed client-side with cmark-gfm (GitHub's CommonMark /
+  GFM parser) and converted to typed Notion blocks before the API call.
+  Supported constructs include headings (1–4), paragraphs, bulleted /
+  numbered / nested lists, task lists ([ ] / [x]), fenced and indented
+  code blocks with language hints, pipe tables, blockquotes (with
+  GitHub-style admonition callouts: > [!NOTE] / TIP / WARNING /
+  IMPORTANT / CAUTION), dividers, block-level images, and the usual
+  inline annotations (bold, italic, strikethrough, inline code, links).
 
   The --markdown flag is optional. When omitted, a title-only page
   is created with no body content. The --title flag always sets the
@@ -68,6 +73,14 @@ CREATING A PAGE FROM MARKDOWN
   This works with any parent type:
 
     ntn page create --page notes --title "Sub-page" --markdown doc.md
+
+  DEPRECATED: --markdown-raw FILE forwards the markdown verbatim to
+  Notion's server-side parser (the pre-client-side-parser behaviour).
+  It is kept as an escape hatch for documents that happen to render
+  acceptably under the server parser and is scheduled for removal one
+  release after the client-side parser ships. Using it prints a
+  deprecation warning on stderr. --markdown and --markdown-raw are
+  mutually exclusive.
 
 CREATING A PAGE WITH PROPERTIES
 

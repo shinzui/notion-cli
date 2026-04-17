@@ -175,14 +175,22 @@ described below — they will be exercised against today's code path once, so th
     - [x] Unit tests in `notion-cli-exe/test/NotionCli/Markdown/ToBlocksTest.hs` with
           golden cases for every row that maps to an existing `BlockContent`
           constructor. 31 new test cases; all 105 tests pass.
-- [ ] **Milestone 3 — Swap the handler over.**
-    - [ ] `Handler.hs` stops setting `CreatePage.markdown`. When `--markdown FILE` is
-          supplied, it reads the file, runs `markdownToBlocks`, and sets
-          `CreatePage.children` on the request. If parsing fails, the CLI exits non-zero
-          with the parser's error message and does not call Notion.
-    - [ ] `--markdown-raw` flag added, documented as deprecated, sets
-          `CreatePage.markdown` like today and prints a stderr warning.
-    - [ ] `page create --help` lists both flags and their stability notes.
+- [x] **Milestone 3 — Swap the handler over.**
+    - [x] `Handler.hs` no longer sets `CreatePage.markdown` on the `--markdown`
+          path. It reads the file, runs `markdownToBlocks`, and sets
+          `CreatePage.children` on the request. Parse failures exit non-zero with
+          the error message and do not call Notion.
+    - [x] `--markdown-raw FILE` flag added. Sets `CreatePage.markdown` like the
+          pre-swap behaviour and prints `warning: --markdown-raw is deprecated…`
+          on stderr. Mutually exclusive with `--markdown` (enforced by the
+          `optparse-applicative` alternative).
+    - [x] `page create --help` and `notion-cli-exe/help/pages.md` document both
+          flags; the new help prose lists the supported markdown constructs
+          (headings, lists, code with language, tables, admonitions, images,
+          etc.) and calls out `--markdown-raw` as DEPRECATED.
+    - [x] Fixture file committed at
+          `notion-cli-exe/test/fixtures/markdown_limits.md` with one labelled
+          section (`<!-- row N -->`) per row of the inventory.
 - [ ] **Milestone 4 — Re-run the fixture and close the loop.**
     - [ ] Publish the same fixture document via the new code path.
     - [ ] Update every row in the inventory: mark the row **fixed**, **still-degraded**,

@@ -28,11 +28,12 @@ import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Commands.Page.Links (extractLinks, printLinks, printLinksJson)
 import NotionCli.Commands.Page.Print (extractTitle, printPage, printPageJson, printPageProps, printPagePropsJson)
 import NotionCli.Commands.Page.PropertyParse (parsePropertyValue)
-import NotionCli.Commands.Page.Types (AssignOp (..), OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageGetOpts (..), PageLinksOpts (..), PagePropsOpts (..), PageSetOpts (..), ParentRef (..))
+import NotionCli.Commands.Page.Types (AssignOp (..), MarkdownSource (..), OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageGetOpts (..), PageLinksOpts (..), PagePropsOpts (..), PageSetOpts (..), ParentRef (..))
 import NotionCli.Config.Types (ResolvedConfig (..))
 import NotionCli.FileUpload (uploadFile)
 import NotionCli.Fzf (FzfConfig)
 import NotionCli.Fzf.AliasSelector (resolveWithFzf)
+import NotionCli.Markdown.ToBlocks (markdownToBlocks)
 import NotionCli.MimeType (inferMimeType)
 import NotionCli.Pagination (fetchAll)
 import NotionCli.Pretty (bold)
@@ -109,7 +110,7 @@ handlePageCommand resolveUser fzfConfig config methods = \case
                 TextIO.putStrLn $ "Updated page: " <> updatedUrl
                 for_ allProps $ \(propName, _) ->
                     TextIO.putStrLn $ "  Set " <> bold propName
-    PageCreate PageCreateOpts{parentRef, title, markdownFile, propAssignments, fileAssignments, aliasKey, autoAlias} -> do
+    PageCreate PageCreateOpts{parentRef, title, markdownSource, propAssignments, fileAssignments, aliasKey, autoAlias} -> do
         let ResolvedConfig{dataDir = dir} = config
         -- Reject += and -= operators on create: there is no existing value to
         -- append to or remove from.
@@ -154,10 +155,20 @@ handlePageCommand resolveUser fzfConfig config methods = \case
                         , content = TextContentWrapper TextContent{content = title, link = Nothing}
                         }
             props = Map.fromList (("title", titleValue titleRichText) : parsedProps)
-        mMarkdown <- case markdownFile of
-            Nothing -> pure Nothing
-            Just path -> Just <$> TextIO.readFile path
-        let request = mkCreatePage parent props & #markdown .~ mMarkdown
+        request <- case markdownSource of
+            NoMarkdown -> pure (mkCreatePage parent props)
+            ParsedMarkdown path -> do
+                src <- TextIO.readFile path
+                case markdownToBlocks src of
+                    Left err -> do
+                        TextIO.hPutStrLn stderr $ "Error: markdown parse failed: " <> err
+                        exitFailure
+                    Right blocks ->
+                        pure (mkCreatePage parent props & #children .~ Just blocks)
+            RawMarkdown path -> do
+                TextIO.hPutStrLn stderr "warning: --markdown-raw is deprecated and will be removed in a future release; prefer --markdown (client-side parser)."
+                src <- TextIO.readFile path
+                pure (mkCreatePage parent props & #markdown .~ Just src)
         PageObject{id = pageId, url} <- createPage methods request
         TextIO.putStrLn $ "Created page: " <> url
         let UUID pageIdText = pageId

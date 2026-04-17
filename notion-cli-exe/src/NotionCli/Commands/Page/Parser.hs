@@ -3,7 +3,7 @@ module NotionCli.Commands.Page.Parser (
 ) where
 
 import Data.Text qualified as Text
-import NotionCli.Commands.Page.Types (AssignOp (..), OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageGetOpts (..), PageLinksOpts (..), PagePropsOpts (..), PageSetOpts (..), ParentRef (..))
+import NotionCli.Commands.Page.Types (AssignOp (..), MarkdownSource (..), OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageGetOpts (..), PageLinksOpts (..), PagePropsOpts (..), PageSetOpts (..), ParentRef (..))
 import Options.Applicative
 
 pageCommandParser :: Parser PageCommand
@@ -33,11 +33,17 @@ pageCreateParser =
     PageCreateOpts
         <$> parentRefParser
         <*> (Text.pack <$> strOption (long "title" <> metavar "TITLE" <> help "The title for the new page"))
-        <*> optional (strOption (long "markdown" <> metavar "FILE" <> help "Path to a markdown file for the page body"))
+        <*> markdownSourceParser
         <*> many (option parsePropAssignment (long "prop" <> metavar "NAME=VALUE" <> help "Set a property value on the new page (repeatable)"))
         <*> many (option parseFileAssignment (long "file" <> metavar "NAME=PATH" <> help "Upload a local file to a file property (repeatable)"))
         <*> optional (Text.pack <$> strOption (long "alias" <> metavar "KEY" <> help "Create an alias for the new page with this key"))
         <*> switch (long "auto-alias" <> help "Automatically create an alias derived from the page title")
+
+markdownSourceParser :: Parser MarkdownSource
+markdownSourceParser =
+    let parsed = ParsedMarkdown <$> strOption (long "markdown" <> metavar "FILE" <> help "Path to a markdown file; parsed client-side into Notion blocks")
+        raw = RawMarkdown <$> strOption (long "markdown-raw" <> metavar "FILE" <> help "Path to a markdown file; sent to Notion's server-side parser (DEPRECATED — see --markdown)")
+     in parsed <|> raw <|> pure NoMarkdown
 
 pageLinksParser :: Parser PageLinksOpts
 pageLinksParser =
