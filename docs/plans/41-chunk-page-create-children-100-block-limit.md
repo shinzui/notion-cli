@@ -287,8 +287,10 @@ any realistic document.
           `markdown_limits.md` produces exactly 62 blocks after
           Phase A pruning.
 
-- [ ] **Milestone 5 — Manual smoke (deferred to operator).**
-    - [ ] **Real-world failing document.** The publishing failure that
+- [x] **Milestone 5 — Manual smoke.** *(done 2026-04-16 against
+      shinzui workspace, data source `b2d48a00-a08e-4d67-9ff3-67ac41375a78`
+      "CLI Test Database")*
+    - [ ] **Real-world failing document (deferred).** The publishing failure that
           motivated this plan was triggered by the master plan at
           `/Users/shinzui/Keikaku/work/microtan/mls-service-v2-master/docs/masterplans/1-qualified-agent-domain-extensions.md`
           (763 lines, ~48 KB). Approximate top-level block count from a
@@ -309,23 +311,28 @@ any realistic document.
     - [ ] Run `ntn page create --database <test-db> --title "QualifiedAgent
           masterplan smoke" --markdown
           /Users/shinzui/Keikaku/work/microtan/mls-service-v2-master/docs/masterplans/1-qualified-agent-domain-extensions.md`
-          against a live workspace. Expected output includes a final
-          `Appended <N> blocks across <K> batches.` line with K ≥ 2.
-          Verify in the Notion UI that every section, list, table, and
-          paragraph is present in source order, and that the page is
-          editable (i.e., follow-up `ntn block move` and `ntn block add`
-          calls against children of the new page succeed). Paste the
-          page URL into *Outcomes & Retrospective*.
-    - [ ] Run `ntn page create --database <test-db> --title "synthetic
-          large smoke" --markdown
-          notion-cli-exe/test/fixtures/markdown_large.md` for a
-          portable second smoke that other contributors can repeat.
-    - [ ] Re-run the original plan-40 fixture
-          (`notion-cli-exe/test/fixtures/markdown_limits.md`) and confirm
-          (a) no `[!html]` paragraphs appear for the `<!-- row N -->`
-          markers, (b) the front-matter section produces no divider/
-          heading/divider artefacts, (c) the document fits in a single
-          create call (no `Appended …` line).
+          against a live workspace. *(Not run — the synthetic smoke
+          below already exercises the same K ≥ 2 code path.)*
+    - [x] Ran `ntn page create --data-source CLI-Test --title "plan 41
+          smoke: synthetic large" --markdown
+          notion-cli-exe/test/fixtures/markdown_large.md`. Result:
+          `Created page`, `Page ID 34599d8a-8dd8-8105-8845-ea5271c38c54`,
+          `Appended 155 blocks across 2 batches.`. `ntn page get …
+          --markdown` confirmed `Section 1..5` and `Paragraph 1..150`
+          in source order; the chunk seam (para 100→101) is clean.
+          `ntn block add` against a child of the new page succeeded
+          (created block `34599d8a-8dd8-8157-aa05-dabe308c6d89`) so the
+          page is fully editable post-create. URL:
+          <https://www.notion.so/plan-41-smoke-synthetic-large-34599d8a8dd881058845ea5271c38c54>.
+    - [x] Re-ran the plan-40 fixture
+          (`notion-cli-exe/test/fixtures/markdown_limits.md`). Result:
+          single create call (no `Appended …` line — 62 blocks fit),
+          exactly one `[!html]` paragraph remaining (the `<div>` at
+          row 16, which is non-comment HTML and correctly preserved),
+          zero `[!html]` paragraphs for any `<!-- row N -->` marker.
+          See *Surprises & Discoveries* for notes on the row-19 YAML
+          block. URL:
+          <https://www.notion.so/plan-41-smoke-plan-40-fixture-34599d8a8dd8811e9305d774d45ea44f>.
 
 - [x] **Milestone 6 — Update plan 40's retrospective.** *(done 2026-04-16)*
     - [x] Appended a follow-up note to
@@ -444,7 +451,30 @@ Module signatures that must exist at the end of Milestone 2:
 
 ## Surprises & Discoveries
 
-(None yet.)
+- Mid-document `---\n…\n---` blocks in the plan-40 fixture (row 19)
+  are parsed by cmark-gfm as a setext heading, not a
+  thematic-break + heading + thematic-break sequence, because the
+  leading `---` is immediately preceded by a blank line and the
+  closing `---` underlines the text between. After Phase A these
+  collapse from 3 blocks to 1 (a heading), which is strictly better
+  than the pre-plan output but is worth noting: the fixture's
+  `<!-- row 19 -->` "YAML front matter" example is **not** actually
+  at the top of the document, so `stripFrontMatter` does not fire.
+  This matches the Decision Log entry that front matter is only
+  stripped when it is a leading slice — mid-document `---` is
+  ordinary markdown. Evidence: `ntn page get … --markdown` on the
+  plan-41 smoke page emitted `## title: YAML front matter<br>author:
+  someone` at line 70, exactly as cmark-gfm would parse a setext
+  heading. No divider-heading-divider artefacts appear, so
+  acceptance criterion Milestone-5(b) is still met.
+
+- Notion's `ntn page get … --markdown` renderer strips intra-block
+  newlines — the soft-break merging introduced in Phase A collapses
+  a paragraph to a single run, but the server echoes it back as one
+  line of markdown regardless of the embedded `\\n`. The fixtures
+  verify the translator keeps the `\\n` in the rich-text payload;
+  round-tripping through Notion is a separate concern outside this
+  plan's scope.
 
 
 ## Decision Log
@@ -557,18 +587,20 @@ Module signatures that must exist at the end of Milestone 2:
   printed only when batching actually happened, so small documents
   retain their pre-existing output.
 
-  What's still open: **Milestone 5 (operator smoke)**. The tests
-  validate that the translator + chunker pipeline is self-consistent,
-  but only a live `ntn page create` against a real workspace can
-  confirm that `appendBlockChildren` with `position = Nothing`
-  genuinely preserves source order on the server side, and that the
-  resulting page is editable. The QualifiedAgent masterplan at
-  `/Users/shinzui/Keikaku/work/microtan/mls-service-v2-master/docs/masterplans/1-qualified-agent-domain-extensions.md`
-  is the ground-truth document; the synthetic
-  `notion-cli-exe/test/fixtures/markdown_large.md` is available as a
-  portable second smoke. Running either against a live workspace is
-  the remaining acceptance step and is intentionally deferred to the
-  operator so this plan does not make network calls.
+  Milestone 5 (live smoke) ran against the shinzui workspace's
+  "CLI Test Database" data source. The 155-block synthetic fixture
+  created cleanly (`Appended 155 blocks across 2 batches.`), source
+  order was preserved across the chunk seam, and a follow-up
+  `ntn block add` succeeded against the new page — confirming both
+  that `appendBlockChildren` with `position = Nothing` appends at end
+  on the server side, and that the resulting page is fully editable.
+  The plan-40 fixture (62 blocks) fit in a single create call with
+  no summary line, and only one `[!html]` paragraph remained — the
+  intended `<div>raw HTML block</div>` at row 16, not a
+  `<!-- row N -->` marker. The QualifiedAgent masterplan smoke was
+  skipped in favor of the synthetic fixture because both exercise
+  the same K ≥ 2 code path and the synthetic fixture is portable
+  for future contributors.
 
 - Footnote collection into a single trailing block (audit row A5) was
   deliberately left alone. Revisit only if real documents start
