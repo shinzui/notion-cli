@@ -159,6 +159,7 @@ test-suite notion-cli-test
     NotionCli.Commands.Group.Render
     NotionCli.Commands.Group.RenderTest
     NotionCli.Commands.Page.Types
+    NotionCli.Markdown.ToBlocksTest
     NotionCli.UrlTest
 
   build-depends:

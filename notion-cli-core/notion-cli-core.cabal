@@ -42,15 +42,19 @@ library
     NotionCli.Group
     NotionCli.Group.Db
     NotionCli.Group.Types
+    NotionCli.Markdown.ToBlocks
     NotionCli.Prelude
     NotionCli.Url
 
   build-depends:
     aeson >=2.2 && <2.3,
     base >=4.18 && <5,
+    cmark-gfm >=0.2 && <0.3,
     containers >=0.6 && <0.8,
     directory >=1.3 && <1.5,
     filepath >=1.4 && <1.6,
     kdl-hs >=1.0 && <1.1,
+    notion-client >=0.7 && <0.8,
     sqlite-simple >=0.4.18 && <0.5,
     text >=2.0 && <2.2,
+    vector >=0.13 && <0.14,
