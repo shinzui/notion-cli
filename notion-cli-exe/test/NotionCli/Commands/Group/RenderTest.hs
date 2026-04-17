@@ -53,6 +53,28 @@ tests =
                         Nothing
             assertContains "(alias 'tasks' missing)" row
             assertContains "(alias: tasks)" row
+        , testCase "direct-id data-source member shows type 'data-source' and (direct id)" $ do
+            let row =
+                    renderMemberRow
+                        5
+                        GroupDataSource
+                        (DirectId "e3f4a2b0111122223333444455556677")
+                        (Just "e3f4a2b0111122223333444455556677")
+                        (Just "Engineering Tasks")
+            assertContains "data-source" row
+            assertContains "Engineering Tasks" row
+            assertContains "(direct id)" row
+        , testCase "alias-reference data-source member shows type and (alias: KEY)" $ do
+            let row =
+                    renderMemberRow
+                        6
+                        GroupDataSource
+                        (AliasRef "sprint-velocity")
+                        (Just "ff11aa22334455667788aabbccddeeff")
+                        (Just "Sprint Velocity")
+            assertContains "data-source" row
+            assertContains "Sprint Velocity" row
+            assertContains "(alias: sprint-velocity)" row
         ]
 
 assertContains :: Text -> Text -> Assertion

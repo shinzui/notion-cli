@@ -1,10 +1,10 @@
 GROUPS
 
-  Groups bundle a set of Notion pages and databases under a short,
-  user-chosen name. Each group is an ordered list of members, where
-  every member is either a *direct id* (a Notion page or database
-  identified by its UUID) or an *alias reference* (a pointer to a
-  page or database alias; see "ntn help aliases").
+  Groups bundle a set of Notion pages, databases, and data sources
+  under a short, user-chosen name. Each group is an ordered list of
+  members, where every member is either a *direct id* (a Notion
+  resource identified by its UUID) or an *alias reference* (a pointer
+  to an alias; see "ntn help aliases").
 
   Use groups to keep a curated list of related resources you return
   to often — a reading list, a sprint backlog, a set of dashboards —
@@ -28,11 +28,12 @@ CREATING A GROUP
 
 ADDING MEMBERS
 
-  ntn group add NAME --page    ID_OR_ALIAS [--no-validate]
-  ntn group add NAME --database ID_OR_ALIAS [--no-validate]
+  ntn group add NAME --page        ID_OR_ALIAS [--no-validate]
+  ntn group add NAME --database    ID_OR_ALIAS [--no-validate]
+  ntn group add NAME --data-source ID_OR_ALIAS [--no-validate]
 
-  Exactly one of --page or --database must be given. The argument
-  may be:
+  Exactly one of --page, --database, or --data-source must be given.
+  The argument may be:
 
     * a 32-hex or hyphenated UUID,
     * a Notion share URL (the id is extracted automatically), or
@@ -53,8 +54,8 @@ ADDING MEMBERS
   that row.
 
   An alias reference's resource type must match the flag: an alias
-  pointing at a database cannot be added with --page, and vice
-  versa.
+  pointing at a database cannot be added with --page, and an alias
+  pointing at a page cannot be added with --data-source, and so on.
 
   Adding the same member twice (same id-or-alias and same kind) is
   rejected with an error.
@@ -79,11 +80,12 @@ SHOWING A GROUP
   Prints the group header (name, member count, optional
   description) followed by one row per member:
 
-    Group: reading-list   (2 members)
+    Group: reading-list   (3 members)
     Description: books to read
 
-      1. page       Weekly Notes  33299d8a8dd8...   (direct id)
-      2. page       Task Tracker  ab12cdef9876...   (alias: tasks)
+      1. page         Weekly Notes        33299d8a8dd8...   (direct id)
+      2. page         Task Tracker        ab12cdef9876...   (alias: tasks)
+      3. data-source  Engineering Tasks   e3f4a2b01111...   (alias: eng)
 
   When a member's title is not cached, the title field reads
   `(name not cached — run 'ntn group refresh NAME')`. When an
@@ -145,4 +147,5 @@ DATA DIRECTORY
 RELATED
 
   ntn help aliases       Managing aliases for resource IDs
+  ntn help databases     Working with databases and data sources
   ntn help fzf           Interactive selection with fzf

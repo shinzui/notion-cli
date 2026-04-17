@@ -94,16 +94,16 @@ the work.
     - [x] `cabal run ntn -- group add --help` shows the new flag (live smoke
           test against a real workspace deferred; requires NOTION_TOKEN and
           UUIDs).
-- [ ] Milestone 3 — Documentation, tests, and regression coverage.
-    - [ ] Update `notion-cli-exe/help/groups.md` to document `--data-source`
+- [x] Milestone 3 — Documentation, tests, and regression coverage.
+    - [x] Update `notion-cli-exe/help/groups.md` to document `--data-source`
           and to add a worked example.
-    - [ ] Extend `notion-cli-exe/test/NotionCli/Commands/Group/RenderTest.hs`
+    - [x] Extend `notion-cli-exe/test/NotionCli/Commands/Group/RenderTest.hs`
           with two new cases: a direct-id data-source member and an
           alias-reference data-source member. Assert the row contains
           `data-source` in the type column.
-    - [ ] `nix develop --command cabal test notion-cli-test` passes with six
+    - [x] `nix develop --command cabal test notion-cli-test` passes with six
           `Group.renderMemberRow` cases (four existing, two new).
-- [ ] Final — Run `nix fmt` and commit milestone-by-milestone with `ExecPlan:` and
+- [x] Final — Run `nix fmt` and commit milestone-by-milestone with `ExecPlan:` and
       `Intention:` trailers.
 
 
@@ -171,7 +171,25 @@ Record every decision made while working on the plan.
 Summarize outcomes, gaps, and lessons learned at major milestones or at
 completion. Compare the result against the original purpose.
 
-(To be filled during and after implementation.)
+- All three milestones landed as designed. `ntn group add --data-source
+  ID_OR_ALIAS` is now accepted; `group show` renders the `data-source`
+  type in the member rows; the SQLite schema was migrated in place via
+  `PRAGMA user_version = 0 -> 1`.
+- Test suite grew from four to six `Group.renderMemberRow` cases; all 72
+  tests in `notion-cli-test` pass on the final build.
+- Live end-to-end smoke test against a real Notion workspace (adding a
+  data-source UUID and an alias-reference data source, then
+  `ntn group show`) was deferred because it requires `NOTION_TOKEN` and
+  real UUIDs. The unit test coverage plus the passing build gives high
+  confidence; the live smoke test can be performed opportunistically by
+  anyone with a workspace and follows the session shown in the Purpose
+  section.
+- Build-cache gotcha: during Milestone 3, manual `find -delete` on
+  `dist-newstyle` confused cabal's incremental state and produced a
+  binary that ran but reported "Up to date" while missing the TH splice
+  update. The real fix was to let cabal rebuild on its own after
+  removing the `x/` exe tree. This is a build-system quirk, not a code
+  issue, but worth remembering.
 
 
 ## Context and Orientation
