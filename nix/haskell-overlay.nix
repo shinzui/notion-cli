@@ -10,6 +10,10 @@ final: prev: {
     notion-client-src
     { }));
 
+  notion-client-effectful = dontCheck (doJailbreak (final.callCabal2nix "notion-client-effectful"
+    "${notion-client-src}/notion-client-effectful"
+    { }));
+
   notion-cli-core = dontCheck (doJailbreak (final.callCabal2nix "notion-cli-core"
     ../notion-cli-core
     { }));

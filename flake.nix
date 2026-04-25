@@ -11,7 +11,7 @@
     haskell-nix.url = "github:shinzui/haskell-nix";
 
     # On Hackage but not in nixpkgs — fetch source for callCabal2nix
-    notion-client-src = { url = "github:shinzui/notion-client/b73b030"; flake = false; };
+    notion-client-src = { url = "github:shinzui/notion-client/7b52159"; flake = false; };
   };
 
   outputs = { self, nixpkgs, flake-utils, treefmt-nix, pre-commit-hooks, ... }@inputs:
