@@ -1,6 +1,14 @@
-# Add Block Operations
+---
+id: 14
+slug: block-operations
+title: "Add Block Operations"
+kind: exec-plan
+created_at: 2026-03-31T14:24:09Z
+intention: "intention_01kn22117eev9vhjn4phd0jpmp"
+---
 
-Intention: intention_01kn22117eev9vhjn4phd0jpmp
+
+# Add Block Operations
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

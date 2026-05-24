@@ -1,6 +1,14 @@
-# Add --limit flag to `ntn datasource query`
+---
+id: 34
+slug: add-limit-flag-to-datasource-query
+title: "Add --limit flag to ntn datasource query"
+kind: exec-plan
+created_at: 2026-04-15T18:44:11Z
+intention: "intention_01khwkz03me9vt8pwjqh95s9rx"
+---
 
-Intention: intention_01khwkz03me9vt8pwjqh95s9rx
+
+# Add --limit flag to `ntn datasource query`
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

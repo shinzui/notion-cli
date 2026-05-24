@@ -1,6 +1,14 @@
-# Add FZF Integration for Interactive Resource Selection
+---
+id: 7
+slug: add-fzf-integration
+title: "Add FZF Integration for Interactive Resource Selection"
+kind: exec-plan
+created_at: 2026-03-30T15:40:17Z
+intention: "intention_01kmzhnyhre04b79f6ma2903dq"
+---
 
-Intention: intention_01kmzhnyhre04b79f6ma2903dq
+
+# Add FZF Integration for Interactive Resource Selection
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

@@ -1,6 +1,14 @@
-# Make the `notion-client` API ergonomic for `effectful`-based callers
+---
+id: 42
+slug: notion-client-effectful-wrapper
+title: "Make the notion-client API ergonomic for effectful-based callers"
+kind: exec-plan
+created_at: 2026-04-17T22:04:24Z
+intention: "intention_01kpep4dqrer7t440qs186mppc"
+---
 
-Intention: intention_01kpep4dqrer7t440qs186mppc
+
+# Make the `notion-client` API ergonomic for `effectful`-based callers
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

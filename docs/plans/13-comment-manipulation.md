@@ -1,6 +1,14 @@
-# Add full comment manipulation to the comments command
+---
+id: 13
+slug: comment-manipulation
+title: "Add full comment manipulation to the comments command"
+kind: exec-plan
+created_at: 2026-03-31T04:21:14Z
+intention: "intention_01kn10p0n9ee0s5yhkfpk7wxfr"
+---
 
-Intention: intention_01kn10p0n9ee0s5yhkfpk7wxfr
+
+# Add full comment manipulation to the comments command
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

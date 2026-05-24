@@ -1,6 +1,14 @@
-# Add resolve-comments skill to notion-cli-kit
+---
+id: 27
+slug: resolve-comments-skill
+title: "Add resolve-comments skill to notion-cli-kit"
+kind: exec-plan
+created_at: 2026-04-06T23:59:11Z
+intention: "intention_01knjjnswyepdbmymxcfpj4a7t"
+---
 
-Intention: intention_01knjjnswyepdbmymxcfpj4a7t
+
+# Add resolve-comments skill to notion-cli-kit
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

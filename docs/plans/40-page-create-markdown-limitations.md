@@ -1,6 +1,14 @@
-# Fix `ntn page create --markdown`: enumerate every limitation and replace the server-side pass-through with a client-side parser
+---
+id: 40
+slug: page-create-markdown-limitations
+title: "Fix ntn page create --markdown: enumerate every limitation and replace the server-side pass-through with a client-side parser"
+kind: exec-plan
+created_at: 2026-04-17T04:37:37Z
+intention: "intention_01kpce1psjef6sp7x4gs386pky"
+---
 
-Intention: intention_01kpce1psjef6sp7x4gs386pky
+
+# Fix `ntn page create --markdown`: enumerate every limitation and replace the server-side pass-through with a client-side parser
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

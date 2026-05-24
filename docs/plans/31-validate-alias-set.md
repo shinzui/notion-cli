@@ -1,3 +1,12 @@
+---
+id: 31
+slug: validate-alias-set
+title: "Validate resources when setting aliases"
+kind: exec-plan
+created_at: 2026-04-14T00:41:52Z
+---
+
+
 # Validate resources when setting aliases
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,

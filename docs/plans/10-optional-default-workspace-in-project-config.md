@@ -1,3 +1,12 @@
+---
+id: 10
+slug: optional-default-workspace-in-project-config
+title: "Make project config's workspace field optional and rename to default-workspace"
+kind: exec-plan
+created_at: 2026-03-30T19:33:35Z
+---
+
+
 # Make project config's workspace field optional and rename to default-workspace
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,

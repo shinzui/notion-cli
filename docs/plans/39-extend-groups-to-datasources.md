@@ -1,6 +1,14 @@
-# Extend `ntn group` to support data sources alongside pages and databases
+---
+id: 39
+slug: extend-groups-to-datasources
+title: "Extend ntn group to support data sources alongside pages and databases"
+kind: exec-plan
+created_at: 2026-04-17T00:10:01Z
+intention: "intention_01kpc2wezmemgvk62nczkzm90w"
+---
 
-Intention: intention_01kpc2wezmemgvk62nczkzm90w
+
+# Extend `ntn group` to support data sources alongside pages and databases
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

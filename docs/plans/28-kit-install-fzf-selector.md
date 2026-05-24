@@ -1,3 +1,12 @@
+---
+id: 28
+slug: kit-install-fzf-selector
+title: "Add FZF interactive selector to kit install"
+kind: exec-plan
+created_at: 2026-04-07T01:38:15Z
+---
+
+
 # Add FZF interactive selector to `kit install`
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,

@@ -1,6 +1,14 @@
-# Rename executable from notion-cli to ntn
+---
+id: 24
+slug: rename-executable-to-ntn
+title: "Rename executable from notion-cli to ntn"
+kind: exec-plan
+created_at: 2026-04-01T15:21:50Z
+intention: "intention_01kn4s3m68ek0rnwqe0c8vsze6"
+---
 
-Intention: intention_01kn4s3m68ek0rnwqe0c8vsze6
+
+# Rename executable from notion-cli to ntn
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

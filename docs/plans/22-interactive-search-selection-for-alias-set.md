@@ -1,6 +1,14 @@
-# Interactive search selection for alias set
+---
+id: 22
+slug: interactive-search-selection-for-alias-set
+title: "Interactive search selection for alias set"
+kind: exec-plan
+created_at: 2026-04-01T14:05:30Z
+intention: "intention_01kmzhnyhre04b79f6ma2903dq"
+---
 
-Intention: intention_01kmzhnyhre04b79f6ma2903dq
+
+# Interactive search selection for alias set
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

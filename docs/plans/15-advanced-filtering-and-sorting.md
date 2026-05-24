@@ -1,6 +1,14 @@
-# Advanced Filtering and Multi-Key Sorting for Data Source Queries
+---
+id: 15
+slug: advanced-filtering-and-sorting
+title: "Advanced Filtering and Multi-Key Sorting for Data Source Queries"
+kind: exec-plan
+created_at: 2026-03-31T14:36:27Z
+intention: "intention_01kn223v46e25t1c3gj9wtrcbh"
+---
 
-Intention: intention_01kn223v46e25t1c3gj9wtrcbh
+
+# Advanced Filtering and Multi-Key Sorting for Data Source Queries
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

@@ -1,6 +1,14 @@
-# Add View Management Commands
+---
+id: 19
+slug: view-management
+title: "Add View Management Commands"
+kind: exec-plan
+created_at: 2026-03-31T15:17:37Z
+intention: "intention_01kn26gbf2etc8fem9m73jjer6"
+---
 
-Intention: intention_01kn26gbf2etc8fem9m73jjer6
+
+# Add View Management Commands
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

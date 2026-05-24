@@ -1,6 +1,14 @@
-# File Uploads and File Property Management
+---
+id: 17
+slug: file-uploads-and-file-property-management
+title: "File Uploads and File Property Management"
+kind: exec-plan
+created_at: 2026-03-31T16:05:15Z
+intention: "intention_01kn24s6dzehhacmscrersm04h"
+---
 
-Intention: intention_01kn24s6dzehhacmscrersm04h
+
+# File Uploads and File Property Management
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

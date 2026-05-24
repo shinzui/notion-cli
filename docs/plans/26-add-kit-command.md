@@ -1,6 +1,14 @@
-# Add Kit Command for Distributable Skills and Subagents
+---
+id: 26
+slug: add-kit-command
+title: "Add Kit Command for Distributable Skills and Subagents"
+kind: exec-plan
+created_at: 2026-04-04T04:30:35Z
+intention: "intention_01kn9xz1e6evh8f7yx5a7fp972"
+---
 
-Intention: intention_01kn9xz1e6evh8f7yx5a7fp972
+
+# Add Kit Command for Distributable Skills and Subagents
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

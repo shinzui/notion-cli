@@ -1,6 +1,14 @@
-# Cache User Names by UUID per Workspace
+---
+id: 29
+slug: user-name-cache
+title: "Cache User Names by UUID per Workspace"
+kind: exec-plan
+created_at: 2026-04-10T00:25:16Z
+intention: "intention_01knt6kevxeq69jb8css8jb3yq"
+---
 
-Intention: intention_01knt6kevxeq69jb8css8jb3yq
+
+# Cache User Names by UUID per Workspace
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

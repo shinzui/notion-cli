@@ -1,6 +1,14 @@
-# Add Database and Data Source Commands to the CLI
+---
+id: 5
+slug: add-database-and-datasource-commands
+title: "Add Database and Data Source Commands to the CLI"
+kind: exec-plan
+created_at: 2026-03-30T05:26:19Z
+intention: "intention_01kmyd8ahae85t3yb4vxejyv8d"
+---
 
-Intention: intention_01kmyd8ahae85t3yb4vxejyv8d
+
+# Add Database and Data Source Commands to the CLI
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

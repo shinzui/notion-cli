@@ -1,6 +1,14 @@
-# Add sharing and unsharing of resources
+---
+id: 20
+slug: sharing-and-unsharing-resources
+title: "Add sharing and unsharing of resources"
+kind: exec-plan
+created_at: 2026-03-31T15:26:45Z
+intention: "intention_01kn278w8mef8agyxnfx4v8cj3"
+---
 
-Intention: intention_01kn278w8mef8agyxnfx4v8cj3
+
+# Add sharing and unsharing of resources
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

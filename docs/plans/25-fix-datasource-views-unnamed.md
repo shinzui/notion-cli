@@ -1,3 +1,12 @@
+---
+id: 25
+slug: fix-datasource-views-unnamed
+title: "Fix datasource views always showing \"(unnamed)\" for view names"
+kind: exec-plan
+created_at: 2026-04-02T13:13:41Z
+---
+
+
 # Fix datasource views always showing "(unnamed)" for view names
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,

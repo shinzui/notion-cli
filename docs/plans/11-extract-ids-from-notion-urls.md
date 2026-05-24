@@ -1,6 +1,14 @@
-# Extract IDs from Notion Share URLs
+---
+id: 11
+slug: extract-ids-from-notion-urls
+title: "Extract IDs from Notion Share URLs"
+kind: exec-plan
+created_at: 2026-03-30T20:53:33Z
+intention: "intention_01kn06bg14eq28tcfvsv8jpm7g"
+---
 
-Intention: intention_01kn06bg14eq28tcfvsv8jpm7g
+
+# Extract IDs from Notion Share URLs
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

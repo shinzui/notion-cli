@@ -1,6 +1,14 @@
-# Extract links from a Notion page
+---
+id: 9
+slug: extract-links-from-page
+title: "Extract links from a Notion page"
+kind: exec-plan
+created_at: 2026-03-31T03:37:12Z
+intention: "intention_01kmzpyfm7ev8bge8cd231hm8r"
+---
 
-Intention: intention_01kmzpyfm7ev8bge8cd231hm8r
+
+# Extract links from a Notion page
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

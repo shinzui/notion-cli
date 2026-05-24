@@ -1,3 +1,12 @@
+---
+id: 30
+slug: fix-block-update-list-start-index
+title: "Fix ntn block update failing on numbered list items with list_start_index"
+kind: exec-plan
+created_at: 2026-04-09T23:57:20Z
+---
+
+
 # Fix `ntn block update` failing on numbered list items with `list_start_index`
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,

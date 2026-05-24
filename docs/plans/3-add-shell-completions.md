@@ -1,6 +1,14 @@
-# Add Shell Completion Generation (Bash, Zsh, Fish)
+---
+id: 3
+slug: add-shell-completions
+title: "Add Shell Completion Generation (Bash, Zsh, Fish)"
+kind: exec-plan
+created_at: 2026-03-30T02:52:23Z
+intention: "intention_01kmya3p2be67btn2315gp023r"
+---
 
-Intention: intention_01kmya3p2be67btn2315gp023r
+
+# Add Shell Completion Generation (Bash, Zsh, Fish)
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

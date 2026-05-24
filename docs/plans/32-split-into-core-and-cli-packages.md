@@ -1,3 +1,12 @@
+---
+id: 32
+slug: split-into-core-and-cli-packages
+title: "Split notion-cli into core and cli Cabal packages"
+kind: exec-plan
+created_at: 2026-04-14T03:24:28Z
+---
+
+
 # Split notion-cli into core and cli Cabal packages
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,

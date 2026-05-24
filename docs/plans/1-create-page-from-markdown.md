@@ -1,6 +1,14 @@
-# Create a Notion page from a markdown file
+---
+id: 1
+slug: create-page-from-markdown
+title: "Create a Notion page from a markdown file"
+kind: exec-plan
+created_at: 2026-03-29T23:52:47Z
+intention: "intention_01kmxxrhdee15vc8nrjg9002x8"
+---
 
-Intention: intention_01kmxxrhdee15vc8nrjg9002x8
+
+# Create a Notion page from a markdown file
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

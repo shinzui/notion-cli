@@ -1,6 +1,14 @@
-# Show data source IDs in `ntn search` output
+---
+id: 35
+slug: show-datasource-id-in-search
+title: "Show data source IDs in ntn search output"
+kind: exec-plan
+created_at: 2026-04-15T18:50:32Z
+intention: "intention_01khwkz03me9vt8pwjqh95s9rx"
+---
 
-Intention: intention_01khwkz03me9vt8pwjqh95s9rx
+
+# Show data source IDs in `ntn search` output
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

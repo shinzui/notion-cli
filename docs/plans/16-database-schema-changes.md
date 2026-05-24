@@ -1,6 +1,14 @@
-# Add support to change the schema of a database
+---
+id: 16
+slug: database-schema-changes
+title: "Add support to change the schema of a database"
+kind: exec-plan
+created_at: 2026-03-31T14:59:33Z
+intention: "intention_01kn23jb84exkb8ftbjx1grydy"
+---
 
-Intention: intention_01kn23jb84exkb8ftbjx1grydy
+
+# Add support to change the schema of a database
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

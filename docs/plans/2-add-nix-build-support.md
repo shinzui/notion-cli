@@ -1,3 +1,12 @@
+---
+id: 2
+slug: add-nix-build-support
+title: "Add Nix Build Support Using Shared Haskell-Nix Infrastructure"
+kind: exec-plan
+created_at: 2026-03-30T02:06:28Z
+---
+
+
 # Add Nix Build Support Using Shared Haskell-Nix Infrastructure
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,

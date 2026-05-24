@@ -1,6 +1,14 @@
-# Improve bidirectional relation ergonomics
+---
+id: 18
+slug: improve-bidirectional-relations
+title: "Improve bidirectional relation ergonomics"
+kind: exec-plan
+created_at: 2026-04-01T14:16:10Z
+intention: "intention_01kn250zp2ekmthvn439x9ktnb"
+---
 
-Intention: intention_01kn250zp2ekmthvn439x9ktnb
+
+# Improve bidirectional relation ergonomics
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

@@ -1,6 +1,14 @@
-# Add support to view and change properties on pages in a database
+---
+id: 12
+slug: view-and-change-page-properties
+title: "Add support to view and change properties on pages in a database"
+kind: exec-plan
+created_at: 2026-03-31T04:00:46Z
+intention: "intention_01kn0zez2ne3zb4qg11vwbj7v5"
+---
 
-Intention: intention_01kn0zez2ne3zb4qg11vwbj7v5
+
+# Add support to view and change properties on pages in a database
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

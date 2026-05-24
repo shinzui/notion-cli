@@ -1,6 +1,14 @@
-# Add --prop and --file flags to `ntn page create`
+---
+id: 33
+slug: add-prop-flag-to-page-create
+title: "Add --prop and --file flags to ntn page create"
+kind: exec-plan
+created_at: 2026-04-15T18:23:03Z
+intention: "intention_01khwkz03me9vt8pwjqh95s9rx"
+---
 
-Intention: intention_01khwkz03me9vt8pwjqh95s9rx
+
+# Add --prop and --file flags to `ntn page create`
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

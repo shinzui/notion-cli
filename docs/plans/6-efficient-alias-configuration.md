@@ -1,6 +1,14 @@
-# Efficient Alias Configuration
+---
+id: 6
+slug: efficient-alias-configuration
+title: "Efficient Alias Configuration"
+kind: exec-plan
+created_at: 2026-03-30T14:25:06Z
+intention: "intention_01kmzg935yegerbk2bvfmmsgmg"
+---
 
-Intention: intention_01kmzg935yegerbk2bvfmmsgmg
+
+# Efficient Alias Configuration
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

@@ -1,6 +1,14 @@
-# Add `ntn browse` command to open a Notion page in the browser
+---
+id: 36
+slug: add-browse-command
+title: "Add ntn browse command to open a Notion page in the browser"
+kind: exec-plan
+created_at: 2026-04-16T21:33:34Z
+intention: "intention_01kpc20qm7enhbnr8cav2t5vnr"
+---
 
-Intention: intention_01kpc20qm7enhbnr8cav2t5vnr
+
+# Add `ntn browse` command to open a Notion page in the browser
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

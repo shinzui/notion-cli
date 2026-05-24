@@ -1,6 +1,14 @@
-# Add `ntn group` command for grouping pages and databases
+---
+id: 37
+slug: add-group-command
+title: "Add ntn group command for grouping pages and databases"
+kind: exec-plan
+created_at: 2026-04-16T21:57:54Z
+intention: "intention_01kpc2wezmemgvk62nczkzm90w"
+---
 
-Intention: intention_01kpc2wezmemgvk62nczkzm90w
+
+# Add `ntn group` command for grouping pages and databases
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

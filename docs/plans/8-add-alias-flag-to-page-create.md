@@ -1,6 +1,14 @@
-# Add --alias flag to page create command
+---
+id: 8
+slug: add-alias-flag-to-page-create
+title: "Add --alias flag to page create command"
+kind: exec-plan
+created_at: 2026-03-30T15:48:13Z
+intention: "intention_01kmznzynxe6q8w1nad2bdadbq"
+---
 
-Intention: intention_01kmznzynxe6q8w1nad2bdadbq
+
+# Add --alias flag to page create command
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

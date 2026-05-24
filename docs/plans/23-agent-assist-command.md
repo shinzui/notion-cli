@@ -1,6 +1,14 @@
-# Add Agent Assist Command
+---
+id: 23
+slug: agent-assist-command
+title: "Add Agent Assist Command"
+kind: exec-plan
+created_at: 2026-04-01T13:59:16Z
+intention: "intention_01kn3pvqnbeczrz8szmhwxdgav"
+---
 
-Intention: intention_01kn3pvqnbeczrz8szmhwxdgav
+
+# Add Agent Assist Command
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

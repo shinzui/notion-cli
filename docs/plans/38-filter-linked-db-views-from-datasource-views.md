@@ -1,6 +1,14 @@
-# Filter linked database views from `ntn datasource views` output
+---
+id: 38
+slug: filter-linked-db-views-from-datasource-views
+title: "Filter linked database views from ntn datasource views output"
+kind: exec-plan
+created_at: 2026-04-16T22:06:47Z
+intention: "intention_01kpc3r64qe7t8kevk8jtacwtn"
+---
 
-Intention: intention_01kpc3r64qe7t8kevk8jtacwtn
+
+# Filter linked database views from `ntn datasource views` output
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

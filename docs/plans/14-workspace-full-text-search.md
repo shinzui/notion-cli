@@ -1,6 +1,14 @@
-# Add Full-Text Search Across the Workspace
+---
+id: 14
+slug: workspace-full-text-search
+title: "Add Full-Text Search Across the Workspace"
+kind: exec-plan
+created_at: 2026-03-31T13:53:07Z
+intention: "intention_01kn2206etezdbs084xxaha921"
+---
 
-Intention: intention_01kn2206etezdbs084xxaha921
+
+# Add Full-Text Search Across the Workspace
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.

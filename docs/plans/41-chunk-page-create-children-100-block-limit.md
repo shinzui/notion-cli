@@ -1,6 +1,14 @@
-# Reduce wasted blocks and chunk around the 100-block limit in `ntn page create --markdown`
+---
+id: 41
+slug: chunk-page-create-children-100-block-limit
+title: "Reduce wasted blocks and chunk around the 100-block limit in ntn page create --markdown"
+kind: exec-plan
+created_at: 2026-04-17T04:48:19Z
+intention: "intention_01kpce1psjef6sp7x4gs386pky"
+---
 
-Intention: intention_01kpce1psjef6sp7x4gs386pky
+
+# Reduce wasted blocks and chunk around the 100-block limit in `ntn page create --markdown`
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.
