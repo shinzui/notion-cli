@@ -8,7 +8,10 @@
     pre-commit-hooks.url = "github:cachix/git-hooks.nix";
 
     # Shared Haskell patch management
-    haskell-nix.url = "github:shinzui/haskell-nix";
+    haskell-nix = {
+      url = "github:shinzui/haskell-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     # On Hackage but not in nixpkgs — fetch source for callCabal2nix
     notion-client-src = { url = "github:shinzui/notion-client/7b52159"; flake = false; };
