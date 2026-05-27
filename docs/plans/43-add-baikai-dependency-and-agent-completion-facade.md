@@ -44,8 +44,8 @@ Use a checklist to summarize granular steps. Every stopping point must be docume
 here, even if it requires splitting a partially completed task into two ("done" vs.
 "remaining"). This section must always reflect the actual current state of the work.
 
-- [ ] M1: Wire baikai into the build (cabal.project, notion-cli-exe.cabal).
-- [ ] M1: `cabal build all` succeeds with no warnings beyond pre-existing ones.
+- [x] M1: Wire baikai into the build (cabal.project, notion-cli-exe.cabal).
+- [x] M1: `cabal build all` succeeds with no warnings beyond pre-existing ones.
 - [ ] M2: Add `NotionCli.Commands.Agent.Completion` module with provider types.
 - [ ] M2: Add `responseText` helper that flattens an assistant `Response` to `Text`.
 - [ ] M2: Add `registerAgentProviders :: IO ()` that calls baikai's four `register` actions.

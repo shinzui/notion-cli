@@ -1,7 +1,30 @@
 packages:
   notion-cli-core
   notion-cli-exe
+  ../baikai/baikai
+  ../baikai/baikai-claude
+  ../baikai/baikai-openai
 
 optional-packages:
   ../libraries/haskell/notion-client/notion-client.cabal
   ../libraries/haskell/notion-client/notion-client-effectful/notion-client-effectful.cabal
+
+write-ghc-environment-files: never
+
+source-repository-package
+  type: git
+  location: https://github.com/shinzui/streamly-project
+  tag: f8e33b5600f5ddadc17ce5d9a8e45a16c09899cb
+  subdir: streamly
+
+source-repository-package
+  type: git
+  location: https://github.com/shinzui/streamly-project
+  tag: f8e33b5600f5ddadc17ce5d9a8e45a16c09899cb
+  subdir: streamly/core
+
+package streamly
+  tests: False
+
+package streamly-core
+  tests: False

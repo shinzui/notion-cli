@@ -123,6 +123,9 @@ library
   build-depends:
     aeson >=2.2 && <2.3,
     aeson-pretty >=0.8 && <0.9,
+    baikai,
+    baikai-claude,
+    baikai-openai,
     base >=4.18 && <5,
     bytestring >=0.11 && <0.13,
     containers >=0.6 && <0.8,
