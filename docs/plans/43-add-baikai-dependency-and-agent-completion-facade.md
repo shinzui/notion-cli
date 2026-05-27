@@ -49,8 +49,8 @@ here, even if it requires splitting a partially completed task into two ("done" 
 - [x] M2: Add `NotionCli.Commands.Agent.Completion` module with provider types.
 - [x] M2: Add `responseText` helper that flattens an assistant `Response` to `Text`.
 - [x] M2: Add `registerAgentProviders :: IO ()` that calls baikai's four `register` actions.
-- [ ] M3: Add `test/NotionCli/Commands/Agent/CompletionTest.hs` with unit tests.
-- [ ] M3: `cabal test notion-cli-test` passes including the new test group.
+- [x] M3: Add `test/NotionCli/Commands/Agent/CompletionTest.hs` with unit tests.
+- [x] M3: `cabal test notion-cli-test` passes including the new test group.
 
 
 ## Surprises & Discoveries
@@ -58,7 +58,21 @@ here, even if it requires splitting a partially completed task into two ("done" 
 Document unexpected behaviors, bugs, optimizations, or insights discovered during
 implementation. Provide concise evidence.
 
-(None yet.)
+- The umbrella `Baikai` module re-exports several records that share field names
+  (`api`, `provider`, `modelId`) — notably `Baikai.Model`, `Baikai.Response`,
+  `Baikai.AgentAssetLayout`, and `Baikai.InteractiveLaunchResult`. Using the
+  qualified selector form (`Baikai.api m`) is therefore ambiguous even when `m`
+  has a known type. Resolved by enabling `OverloadedRecordDot` in
+  `CompletionTest.hs` and using dot-syntax field access (`m.api`). The facade
+  module itself was unaffected because it uses record-update syntax, where the
+  target type is known from the surrounding record value.
+
+- The test suite uses `hs-source-dirs: test src`, so adding the new module to
+  `library.exposed-modules` is not enough; the test stanza's `other-modules`
+  must also list `NotionCli.Commands.Agent.Completion` *and* the test stanza's
+  `build-depends` must include `baikai-claude` and `baikai-openai` (not just
+  `baikai`), because the source file is recompiled for the test binary and
+  needs the same direct deps as the library build.
 
 
 ## Decision Log
@@ -96,7 +110,19 @@ Record every decision made while working on the plan.
 Summarize outcomes, gaps, and lessons learned at major milestones or at completion.
 Compare the result against the original purpose.
 
-(To be filled during and after implementation.)
+- All three milestones landed on plan. `cabal build all` is clean, no new
+  warnings. `cabal test notion-cli-test` reports 136 tests passing including the
+  new `Agent.Completion` group with 10 subtests across `providerFromText`,
+  `buildBaikaiModel`, and the default-config sanity check.
+- The facade public API matches the spec verbatim: `AgentProvider(..)`,
+  `AgentModelConfig(..)`, `defaultAgentModelConfig`, `providerFromText`,
+  `providerToText`, `AgentCompletionRequest`, `buildBaikaiModel`,
+  `registerAgentProviders`, `runAgentCompletion`, `responseText`. EP-44 is
+  unblocked.
+- The two surprises above (qualified-field ambiguity, test build-depends) cost
+  a single short edit each. Worth carrying forward as a heads-up for the EP-44
+  test module, which will use the same `hs-source-dirs: test src` pattern and
+  consume the same Baikai-derived types.
 
 
 ## Context and Orientation

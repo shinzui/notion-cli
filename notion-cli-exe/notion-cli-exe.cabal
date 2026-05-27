@@ -159,6 +159,8 @@ test-suite notion-cli-test
     src
 
   other-modules:
+    NotionCli.Commands.Agent.Completion
+    NotionCli.Commands.Agent.CompletionTest
     NotionCli.Commands.Browse.Url
     NotionCli.Commands.Browse.UrlTest
     NotionCli.Commands.DataSource.Filter
@@ -173,6 +175,9 @@ test-suite notion-cli-test
 
   build-depends:
     aeson >=2.2 && <2.3,
+    baikai,
+    baikai-claude,
+    baikai-openai,
     base >=4.18 && <5,
     containers >=0.6 && <0.8,
     notion-cli-core,

@@ -1,5 +1,6 @@
 module Main (main) where
 
+import NotionCli.Commands.Agent.CompletionTest qualified
 import NotionCli.Commands.Browse.UrlTest qualified
 import NotionCli.Commands.DataSource.FilterTest qualified
 import NotionCli.Commands.Group.RenderTest qualified
@@ -21,4 +22,5 @@ tests =
         , NotionCli.Commands.Group.RenderTest.tests
         , NotionCli.Markdown.ToBlocksTest.tests
         , NotionCli.Markdown.ChunkTest.tests
+        , NotionCli.Commands.Agent.CompletionTest.tests
         ]
