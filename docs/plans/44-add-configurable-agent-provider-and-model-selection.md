@@ -62,8 +62,8 @@ the new `Agent.Config` group pass.
 
 ## Progress
 
-- [ ] M1: Extend `AssistOpts` and `assistOptsParser` with `--provider` and `--model`.
-- [ ] M1: `ntn agent assist --provider claude-cli --model sonnet --debug` still prints the prompt.
+- [x] M1: Extend `AssistOpts` and `assistOptsParser` with `--provider` and `--model`.
+- [x] M1: `ntn agent assist --provider claude-cli --model sonnet --debug` still prints the prompt.
 - [ ] M2: Extend the KDL decoders for user and project config with an optional `agent` stanza.
 - [ ] M2: `ntn agent assist --debug` still prints the prompt with an `agent` block present in config.
 - [ ] M3: Implement `NotionCli.Commands.Agent.Config` with the precedence resolver.

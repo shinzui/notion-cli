@@ -124,7 +124,7 @@ The principles that drove the boundaries:
 | # | Title | Path | Hard Deps | Soft Deps | Status |
 |---|-------|------|-----------|-----------|--------|
 | 43 | Add baikai dependency and agent completion facade | docs/plans/43-add-baikai-dependency-and-agent-completion-facade.md | None | None | Complete |
-| 44 | Add configurable agent provider and model selection | docs/plans/44-add-configurable-agent-provider-and-model-selection.md | EP-43 | None | Not Started |
+| 44 | Add configurable agent provider and model selection | docs/plans/44-add-configurable-agent-provider-and-model-selection.md | EP-43 | None | In Progress |
 | 45 | Migrate `ntn agent assist` to baikai interactive launcher | docs/plans/45-migrate-ntn-agent-assist-to-baikai-interactive-launcher.md | EP-43, EP-44 | None | Not Started |
 | 46 | Document and validate configurable `ntn agent` | docs/plans/46-document-and-validate-configurable-ntn-agent.md | EP-45 | None | Not Started |
 
@@ -212,7 +212,7 @@ and the milestone. This section provides an at-a-glance view of the entire initi
 - [x] EP-43: Add baikai packages to cabal.project and notion-cli-exe.cabal, build cleanly
 - [x] EP-43: Introduce `NotionCli.Commands.Agent.Completion` module with provider types
 - [x] EP-43: Add `AgentCompletionSpec` unit tests for parsing and model construction
-- [ ] EP-44: Extend `AssistOpts` with `--provider` and `--model` parsers
+- [x] EP-44: Extend `AssistOpts` with `--provider` and `--model` parsers
 - [ ] EP-44: Add `NTN_AGENT_PROVIDER` / `NTN_AGENT_MODEL` env var support
 - [ ] EP-44: Extend KDL decoders with optional `agent { provider ...; model ... }` stanza
 - [ ] EP-44: Add `NotionCli.Commands.Agent.Config` precedence resolver with tests

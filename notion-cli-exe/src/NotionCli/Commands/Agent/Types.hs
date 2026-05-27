@@ -3,10 +3,14 @@ module NotionCli.Commands.Agent.Types (
     AssistOpts (..),
 ) where
 
+import Data.Text (Text)
+
 data AssistOpts = AssistOpts
     { debug :: !Bool
+    , agentProvider :: !(Maybe Text)
+    , agentModel :: !(Maybe Text)
     }
-    deriving stock (Show)
+    deriving stock (Show, Eq)
 
 data AgentCommand
     = AgentAssist !AssistOpts
