@@ -66,8 +66,8 @@ the new `Agent.Config` group pass.
 - [x] M1: `ntn agent assist --provider claude-cli --model sonnet --debug` still prints the prompt.
 - [x] M2: Extend the KDL decoders for user and project config with an optional `agent` stanza.
 - [x] M2: `ntn agent assist --debug` still prints the prompt with an `agent` block present in config.
-- [ ] M3: Implement `NotionCli.Commands.Agent.Config` with the precedence resolver.
-- [ ] M3: Implement `loadAgentModelConfig` and constants for env var / config-key names.
+- [x] M3: Implement `NotionCli.Commands.Agent.Config` with the precedence resolver.
+- [x] M3: Implement `loadAgentModelConfig` and constants for env var / config-key names.
 - [ ] M4: Add `NotionCli.Commands.Agent.ConfigTest` with pure precedence tests.
 - [ ] M4: `cabal test notion-cli-test` passes including the new test group.
 

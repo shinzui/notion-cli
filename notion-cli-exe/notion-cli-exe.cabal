@@ -36,6 +36,7 @@ library
     NotionCli.CommandAlias
     NotionCli.Commands.Agent
     NotionCli.Commands.Agent.Completion
+    NotionCli.Commands.Agent.Config
     NotionCli.Commands.Agent.Handler
     NotionCli.Commands.Agent.Parser
     NotionCli.Commands.Agent.Types
