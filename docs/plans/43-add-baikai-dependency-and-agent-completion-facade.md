@@ -46,9 +46,9 @@ here, even if it requires splitting a partially completed task into two ("done" 
 
 - [x] M1: Wire baikai into the build (cabal.project, notion-cli-exe.cabal).
 - [x] M1: `cabal build all` succeeds with no warnings beyond pre-existing ones.
-- [ ] M2: Add `NotionCli.Commands.Agent.Completion` module with provider types.
-- [ ] M2: Add `responseText` helper that flattens an assistant `Response` to `Text`.
-- [ ] M2: Add `registerAgentProviders :: IO ()` that calls baikai's four `register` actions.
+- [x] M2: Add `NotionCli.Commands.Agent.Completion` module with provider types.
+- [x] M2: Add `responseText` helper that flattens an assistant `Response` to `Text`.
+- [x] M2: Add `registerAgentProviders :: IO ()` that calls baikai's four `register` actions.
 - [ ] M3: Add `test/NotionCli/Commands/Agent/CompletionTest.hs` with unit tests.
 - [ ] M3: `cabal test notion-cli-test` passes including the new test group.
 

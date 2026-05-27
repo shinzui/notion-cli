@@ -210,7 +210,7 @@ Track milestone-level progress across all child plans. Each entry names the chil
 and the milestone. This section provides an at-a-glance view of the entire initiative.
 
 - [x] EP-43: Add baikai packages to cabal.project and notion-cli-exe.cabal, build cleanly
-- [ ] EP-43: Introduce `NotionCli.Commands.Agent.Completion` module with provider types
+- [x] EP-43: Introduce `NotionCli.Commands.Agent.Completion` module with provider types
 - [ ] EP-43: Add `AgentCompletionSpec` unit tests for parsing and model construction
 - [ ] EP-44: Extend `AssistOpts` with `--provider` and `--model` parsers
 - [ ] EP-44: Add `NTN_AGENT_PROVIDER` / `NTN_AGENT_MODEL` env var support
