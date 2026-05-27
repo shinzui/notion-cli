@@ -214,7 +214,7 @@ and the milestone. This section provides an at-a-glance view of the entire initi
 - [x] EP-43: Add `AgentCompletionSpec` unit tests for parsing and model construction
 - [x] EP-44: Extend `AssistOpts` with `--provider` and `--model` parsers
 - [ ] EP-44: Add `NTN_AGENT_PROVIDER` / `NTN_AGENT_MODEL` env var support
-- [ ] EP-44: Extend KDL decoders with optional `agent { provider ...; model ... }` stanza
+- [x] EP-44: Extend KDL decoders with optional `agent { provider ...; model ... }` stanza
 - [ ] EP-44: Add `NotionCli.Commands.Agent.Config` precedence resolver with tests
 - [ ] EP-45: Rewrite `launchClaude` as `launchConfiguredAgent` over baikai launchers
 - [ ] EP-45: Add `-threaded` to the `ntn` executable, register providers in handler

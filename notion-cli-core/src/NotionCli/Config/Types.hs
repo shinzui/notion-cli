@@ -24,6 +24,8 @@ data UserConfig = UserConfig
     { defaultWorkspace :: !(Maybe Text)
     , workspaces :: !(Map Text WorkspaceConfig)
     , commandAliases :: !(Map Text Text)
+    , agentProvider :: !(Maybe Text)
+    , agentModel :: !(Maybe Text)
     }
     deriving stock (Show, Eq)
 
@@ -37,6 +39,8 @@ data WorkspaceConfig = WorkspaceConfig
 data ProjectConfig = ProjectConfig
     { defaultWorkspace :: !(Maybe Text)
     , dataDir :: !(Maybe Text)
+    , agentProvider :: !(Maybe Text)
+    , agentModel :: !(Maybe Text)
     }
     deriving stock (Show, Eq)
 
@@ -79,7 +83,7 @@ defaultBaseUrl :: Text
 defaultBaseUrl = "https://api.notion.com/v1"
 
 defaultUserConfig :: UserConfig
-defaultUserConfig = UserConfig Nothing Map.empty Map.empty
+defaultUserConfig = UserConfig Nothing Map.empty Map.empty Nothing Nothing
 
 {- | Decoder for the user-level config file.
 
@@ -101,6 +105,11 @@ command-alias {
     pl "page list"
     cs "comment show"
 }
+
+agent {
+    provider "claude-cli"
+    model "sonnet"
+}
 @
 -}
 userConfigDecoder :: KDL.DocumentDecoder UserConfig
@@ -112,11 +121,19 @@ userConfigDecoder = KDL.document $ do
             KDL.children $ do
                 rawMap <- KDL.remainingNodesWith (KDL.arg @Text)
                 pure $ Map.mapMaybe listToMaybe rawMap
+    (mProv, mMod) <- KDL.option (Nothing, Nothing) $
+        KDL.nodeWith "agent" $
+            KDL.children $ do
+                p <- KDL.optional $ KDL.argAt @Text "provider"
+                m <- KDL.optional $ KDL.argAt @Text "model"
+                pure (p, m)
     pure
         UserConfig
             { defaultWorkspace = defWs
             , workspaces = Map.fromList wsList
             , commandAliases = cmdAliases
+            , agentProvider = mProv
+            , agentModel = mMod
             }
   where
     workspaceEntryDecoder :: KDL.NodeDecoder (Text, WorkspaceConfig)
@@ -141,14 +158,30 @@ Expected KDL format:
 @
 default-workspace "work"
 data-dir ".ntn"
+
+agent {
+    provider "codex-cli"
+}
 @
 
 The legacy field name @workspace@ is also accepted. If both are present,
-@default-workspace@ takes precedence. Both fields are optional.
+@default-workspace@ takes precedence. All fields are optional.
 -}
 projectConfigDecoder :: KDL.DocumentDecoder ProjectConfig
 projectConfigDecoder = KDL.document $ do
     mDefWs <- KDL.optional $ KDL.argAt @Text "default-workspace"
     mLegacyWs <- KDL.optional $ KDL.argAt @Text "workspace"
     ddir <- KDL.optional $ KDL.argAt @Text "data-dir"
-    pure ProjectConfig{defaultWorkspace = mDefWs <|> mLegacyWs, dataDir = ddir}
+    (mProv, mMod) <- KDL.option (Nothing, Nothing) $
+        KDL.nodeWith "agent" $
+            KDL.children $ do
+                p <- KDL.optional $ KDL.argAt @Text "provider"
+                m <- KDL.optional $ KDL.argAt @Text "model"
+                pure (p, m)
+    pure
+        ProjectConfig
+            { defaultWorkspace = mDefWs <|> mLegacyWs
+            , dataDir = ddir
+            , agentProvider = mProv
+            , agentModel = mMod
+            }
