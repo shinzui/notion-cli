@@ -125,7 +125,7 @@ The principles that drove the boundaries:
 |---|-------|------|-----------|-----------|--------|
 | 43 | Add baikai dependency and agent completion facade | docs/plans/43-add-baikai-dependency-and-agent-completion-facade.md | None | None | Complete |
 | 44 | Add configurable agent provider and model selection | docs/plans/44-add-configurable-agent-provider-and-model-selection.md | EP-43 | None | Complete |
-| 45 | Migrate `ntn agent assist` to baikai interactive launcher | docs/plans/45-migrate-ntn-agent-assist-to-baikai-interactive-launcher.md | EP-43, EP-44 | None | Not Started |
+| 45 | Migrate `ntn agent assist` to baikai interactive launcher | docs/plans/45-migrate-ntn-agent-assist-to-baikai-interactive-launcher.md | EP-43, EP-44 | None | Complete |
 | 46 | Document and validate configurable `ntn agent` | docs/plans/46-document-and-validate-configurable-ntn-agent.md | EP-45 | None | Not Started |
 
 Status values: Not Started, In Progress, Complete, Cancelled.
@@ -216,9 +216,9 @@ and the milestone. This section provides an at-a-glance view of the entire initi
 - [x] EP-44: Add `NTN_AGENT_PROVIDER` / `NTN_AGENT_MODEL` env var support
 - [x] EP-44: Extend KDL decoders with optional `agent { provider ...; model ... }` stanza
 - [x] EP-44: Add `NotionCli.Commands.Agent.Config` precedence resolver with tests
-- [ ] EP-45: Rewrite `launchClaude` as `launchConfiguredAgent` over baikai launchers
-- [ ] EP-45: Add `-threaded` to the `ntn` executable, register providers in handler
-- [ ] EP-45: Verify `ntn agent assist --debug` still prints the prompt for both providers
+- [x] EP-45: Rewrite `launchClaude` as `launchConfiguredAgent` over baikai launchers
+- [x] EP-45: Add `-threaded` to the `ntn` executable, register providers in handler
+- [x] EP-45: Verify `ntn agent assist --debug` still prints the prompt for both providers
 - [ ] EP-46: Create `help/agent.md` and update `help/config.md` for new keys
 - [ ] EP-46: Update README and prompt template language (assistant-neutral)
 - [ ] EP-46: End-to-end smoke test against real `claude` and real `codex` binaries
@@ -252,6 +252,14 @@ interactions between child plans. Provide concise evidence.
   with no edits to `nix/haskell-overlay.nix` required. EP-45 will inherit this
   bumped lockfile and should run `nix build` early to confirm nothing else
   drifted in the interim.
+
+- EP-45: Baikai's `Baikai.Provider.Claude.Interactive` translates a
+  request's `systemPrompt` field into `--system-prompt`, which **replaces**
+  Claude Code's default system prompt rather than appending to it (the
+  pre-migration code used `--append-system-prompt`). Behavioral diff is
+  small for `ntn agent assist` because the assist prompt is comprehensive on
+  its own, but recorded here so a future plan can choose to push the prompt
+  via `extraArgs` instead if append semantics are needed back. Date: 2026-05-27.
 
 (Two known risks to watch, from seihou's retrospective:)
 

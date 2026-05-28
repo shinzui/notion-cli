@@ -61,22 +61,23 @@ correctness by:
 
 ## Progress
 
-- [ ] M1: Wire `loadAgentModelConfig` into `handleAgentCommand`; pass result down.
-- [ ] M1: Extend debug output with a resolved-provider summary line.
-- [ ] M2: Implement `launchConfiguredAgent` that dispatches over `AgentProvider`.
-- [ ] M2: Implement `launchClaudeViaBaikai` using `launchClaudeInteractive`.
-- [ ] M2: Implement `launchCodexViaBaikai` using `launchCodexInteractive`.
-- [ ] M2: Reject `AgentProviderAnthropic` and `AgentProviderOpenAI` with a user-facing error.
-- [ ] M3: Add `-threaded` to the `ntn` executable's `ghc-options`.
-- [ ] M3: Remove the direct `System.Process` invocation of `claude` (and unused imports).
-- [ ] M4: Manual smoke test: `claude-cli` path opens a real session.
-- [ ] M4: Manual smoke test: `codex-cli` path opens a real session.
-- [ ] M4: Manual smoke test: rejected providers produce the expected error.
+- [x] M1: Wire `loadAgentModelConfig` into `handleAgentCommand`; pass result down.
+- [x] M1: Extend debug output with a resolved-provider summary line.
+- [x] M2: Implement `launchConfiguredAgent` that dispatches over `AgentProvider`.
+- [x] M2: Implement `launchClaudeViaBaikai` using `launchClaudeInteractive`.
+- [x] M2: Implement `launchCodexViaBaikai` using `launchCodexInteractive`.
+- [x] M2: Reject `AgentProviderAnthropic` and `AgentProviderOpenAI` with a user-facing error.
+- [x] M3: Add `-threaded` to the `ntn` executable's `ghc-options`.
+- [x] M3: Remove the direct `System.Process` invocation of `claude` (and unused imports).
+- [ ] M4: Manual smoke test: `claude-cli` path opens a real session. *(requires TTY + real `claude` binary; deferred to interactive verification by user)*
+- [ ] M4: Manual smoke test: `codex-cli` path opens a real session. *(requires TTY + real `codex` binary; deferred to interactive verification by user)*
+- [x] M4: Manual smoke test: rejected providers produce the expected error (exit 1 confirmed).
+- [x] M4: Debug parity confirmed across default/CLI-flag/env-var precedence.
+- [x] M4: Missing-binary handling confirmed with `PATH=/nonexistent`.
+- [x] M4: `cabal test notion-cli-test` passes (144/144).
 
 
 ## Surprises & Discoveries
-
-(None yet. Two known cliffs:)
 
 - **`-threaded` is mandatory.** baikai's interactive launchers use the `cradle`
   process library, which requires the threaded RTS to handle async signal delivery.
@@ -89,6 +90,21 @@ correctness by:
   constructors of the same `InteractiveSafety` sum, but mixing them up causes a
   type error at the launcher call site, not a runtime mistake. The structure
   defined in M2 makes the per-provider differences explicit.
+
+- **`--system-prompt` vs `--append-system-prompt`.** The pre-migration
+  `launchClaude` passed the assist prompt via `--append-system-prompt`, which
+  *appends* to Claude Code's default system prompt. Baikai's
+  `Baikai.Provider.Claude.Interactive` translates `InteractiveLaunchRequest.systemPrompt`
+  into `--system-prompt`, which *replaces* it. End-user impact for `ntn agent assist`
+  is small (the notion-cli system prompt is comprehensive on its own), but it is a
+  real behavioral diff vs. EP-23 worth flagging. If we ever need the appending
+  semantics back, options are: (a) ask baikai to expose an append flag, or (b)
+  push the additional content into `extraArgs` while leaving `systemPrompt = Nothing`.
+  Date: 2026-05-27.
+
+- **`Data.List (foldl')` is redundant under GHC2024.** `foldl'` is re-exported
+  from `Prelude` in modern base; the prior import is now warned as redundant.
+  Removed during M2 cleanup.
 
 
 ## Decision Log

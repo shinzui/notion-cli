@@ -196,6 +196,7 @@ executable ntn
   import: common
   main-is: Main.hs
   hs-source-dirs: app
+  ghc-options: -threaded
   build-depends:
     base >=4.18 && <5,
     notion-cli-exe,
