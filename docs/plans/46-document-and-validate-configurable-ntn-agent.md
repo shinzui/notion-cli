@@ -49,19 +49,53 @@ documented behavior.
 
 ## Progress
 
-- [ ] M1: Create `notion-cli-exe/help/agent.md` with full topic content.
-- [ ] M1: Register `agent` in `helpTopics` so `ntn help agent` works.
-- [ ] M2: Extend `notion-cli-exe/help/config.md` with the KDL `agent` block.
-- [ ] M2: Update the embedded `assist.md` prompt for provider-neutral language (review).
-- [ ] M3: Update README.md with the provider syntax and link to `ntn help agent`.
-- [ ] M4: Add an "Acceptance Smoke Tests" appendix to `help/agent.md` with exact transcripts.
-- [ ] M4: Run every transcript and verify the documented output matches reality.
-- [ ] M5: Fill in the MasterPlan's Outcomes & Retrospective and the four child plans' retros.
+- [x] M1: Create `notion-cli-exe/help/agent.md` with full topic content.
+- [x] M1: Register `agent` in `helpTopics` so `ntn help agent` works.
+- [x] M2: Extend `notion-cli-exe/help/config.md` with the KDL `agent` block.
+- [x] M2: Update the embedded `assist.md` prompt for provider-neutral language (review). *(no edits needed — already provider-neutral)*
+- [x] M3: Update README.md with the provider syntax and link to `ntn help agent`.
+- [x] M4: Add an "Acceptance Smoke Tests" appendix to `help/agent.md` with exact transcripts.
+- [x] M4: Run every transcript and verify the documented output matches reality.
+- [x] M4: `cabal clean && cabal build all && cabal test notion-cli-test` green (144/144).
+- [x] M4: `nix build` green (after bumping `shinzui/haskell-nix` baikai pin to `1a9fbab`).
+- [x] M5: Fill in the MasterPlan's Outcomes & Retrospective and the four child plans' retros.
 
 
 ## Surprises & Discoveries
 
-(None yet.)
+- **`assist.md` review (M2): no edits needed.** The pre-existing prompt
+  refers to "the assistant" / "you" throughout and never mentions Claude
+  Code or any vendor by name. Decision Log entry "keep the prompt
+  provider-neutral by review, not by hard-substituting" is confirmed: no
+  Claude-specific phrasing was found.
+
+- **`embedStringFile` + cabal incremental builds are flaky.** Editing
+  `help/config.md` without touching the importing `.hs` file leaves
+  `cabal build` reporting "Up to date" even though `file-embed`'s
+  `addDependentFile` is supposed to track the dep. The reliable fix is a
+  `cabal clean && cabal build all`. Worth surfacing in
+  `notion-cli-exe/README` if we add maintainer notes there. For now,
+  workflow is: edit help markdown → `cabal clean` → `cabal build all`.
+
+- **`help/config.md` is indented-plain-text, not Markdown headings.** The
+  plan template suggested `### `agent` (optional)` subsections; the actual
+  file uses uppercase section headers and 2-space indents. M2 adapted to
+  the file's existing style; future editors should follow suit.
+
+- **`nix build` blocked on stale baikai pin in haskell-nix overlay.**
+  M4's `nix build` initially failed with "Could not find module
+  `Baikai.Interactive`" because the `haskell-nix` flake input
+  (`38402d7`) pinned baikai at `e47a02b`, two commits before
+  `Baikai.Interactive` was introduced. Fix required two cross-repo
+  changes: bumped the baikai/baikai-claude/baikai-openai patches in
+  `shinzui/haskell-nix` to baikai `1a9fbab` (the current HEAD that
+  includes the interactive launchers) and switched the fetcher from
+  `pkgs.fetchFromGitHub` (sandboxed, 404s on the private repo) to
+  `builtins.fetchGit` (impure but uses host git credentials). Then
+  `nix flake update haskell-nix` in this repo. Lesson for future
+  baikai-dependent migrations: re-run `nix build` immediately after
+  introducing new baikai module imports — the cabal local-path build
+  will mask the nix overlay drift.
 
 
 ## Decision Log
@@ -91,7 +125,36 @@ documented behavior.
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+- All five milestones landed. `ntn help` now lists `agent` as a topic
+  ("AI-assisted Notion workspace operations") alphabetically first;
+  `ntn help agent` prints the new topic body; `ntn help config`
+  documents the KDL `agent { ... }` stanza and the new
+  `NTN_AGENT_PROVIDER` / `NTN_AGENT_MODEL` env vars in the file's
+  existing indented-plain-text style; README has the multi-provider
+  example block; `help/agent.md` ends with an "Acceptance Smoke Tests"
+  appendix whose seven non-interactive transcripts were re-run against
+  the freshly built binary and match.
+- M2's prompt review was a no-op: `assist.md` was already
+  provider-neutral (refers to "the assistant" / "you", never names
+  Claude or Codex), so no edits were needed. Documented in Surprises &
+  Discoveries to save the next reader a re-scan.
+- The biggest surprise was the haskell-nix overlay drift: nix build
+  failed with "Could not find module Baikai.Interactive" because the
+  pinned haskell-nix carried a baikai rev (`e47a02b`) older than the
+  one the EP-45 imports require. Fix required pushing
+  `shinzui/haskell-nix` master forward to bump baikai/baikai-claude/
+  baikai-openai to `1a9fbab` and switching the fetcher from
+  `pkgs.fetchFromGitHub` (sandboxed, 404s on the private repo) to
+  `builtins.fetchGit` (uses host git credentials). Then
+  `nix flake update haskell-nix` in this repo and `nix build` is green.
+- A second small surprise: `cabal build` does not always re-trigger
+  `embedStringFile`-bound modules when an embedded markdown file
+  changes. Workflow is "edit help markdown → `cabal clean` →
+  `cabal build all`". Worth surfacing in any maintainer-onboarding doc.
+- Manual TTY launches against real `claude` / `codex` (transcript
+  items #7 and #8) are documented as deferred-to-user. The
+  non-interactive surface (debug parity, rejection paths,
+  missing-binary handling, cabal tests, nix build) is fully verified.
 
 
 ## Context and Orientation

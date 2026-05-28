@@ -62,11 +62,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1779755008,
-        "narHash": "sha256-Cin6MRr+qo7tR8gmQrA/ebyoc5/tBcjhMHLzJ4+G11M=",
+        "lastModified": 1779940492,
+        "narHash": "sha256-U+Dov3k3HySBWfA9R8bmnNPnXU6lJ6GSDIwo78dr8Wg=",
         "owner": "shinzui",
         "repo": "haskell-nix",
-        "rev": "38402d75e07744efaed7e25091d4c3c976c91ee8",
+        "rev": "9dc1bd147a6551395681df0d9b4ffd72713842a2",
         "type": "github"
       },
       "original": {

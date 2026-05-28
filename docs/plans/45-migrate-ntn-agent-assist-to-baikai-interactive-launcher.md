@@ -143,7 +143,35 @@ correctness by:
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+- All four milestones landed on plan. The hand-rolled `System.Process`
+  invocation of `claude` is gone; `launchConfiguredAgent` dispatches over
+  `AgentProvider` and calls into baikai's `launchClaudeInteractive` or
+  `launchCodexInteractive`. `--provider anthropic` and `--provider openai`
+  are rejected with a clear user-facing error and exit 1. `cabal build all`
+  is clean (no new warnings); `cabal test notion-cli-test` is 144/144.
+  Debug parity verified across the full precedence chain (CLI flag → env
+  var → project KDL → user KDL → default).
+- One behavioral diff worth carrying forward: baikai's interactive Claude
+  launcher uses `--system-prompt` (replace), not `--append-system-prompt`
+  (append) like the pre-migration code. The notion-cli assist prompt is
+  comprehensive enough on its own that this is functionally invisible, but
+  any future plan that needs append semantics should either ask baikai for
+  an append flag or shift the prompt content into `extraArgs`.
+- `--permission-mode plan` is passed via `extraArgs` since
+  `InteractiveSafety` does not model it. The Codex equivalent is
+  `CodexSandbox CodexWorkspaceWrite CodexApprovalOnRequest` (matches
+  seihou's choice).
+- Manual TTY launches against real `claude` / `codex` (M4 items 1-4) were
+  not exercised in the implementation environment; they require a human at
+  a TTY and are documented in EP-46's transcript appendix as
+  deferred-to-user. All non-interactive checks (debug parity, rejection
+  paths, missing-binary, test suite) pass.
+- The biggest cliff was the cross-environment baikai pin drift: cabal
+  build uses `../baikai/baikai` (local) and sees `Baikai.Interactive`; the
+  haskell-nix overlay's GitHub pin was two commits behind and didn't.
+  EP-46 paid this cost — see its Surprises section. A "new baikai
+  import → re-run `nix build` immediately" rule belongs in any future
+  baikai-integration template.
 
 
 ## Context and Orientation

@@ -126,7 +126,7 @@ The principles that drove the boundaries:
 | 43 | Add baikai dependency and agent completion facade | docs/plans/43-add-baikai-dependency-and-agent-completion-facade.md | None | None | Complete |
 | 44 | Add configurable agent provider and model selection | docs/plans/44-add-configurable-agent-provider-and-model-selection.md | EP-43 | None | Complete |
 | 45 | Migrate `ntn agent assist` to baikai interactive launcher | docs/plans/45-migrate-ntn-agent-assist-to-baikai-interactive-launcher.md | EP-43, EP-44 | None | Complete |
-| 46 | Document and validate configurable `ntn agent` | docs/plans/46-document-and-validate-configurable-ntn-agent.md | EP-45 | None | Not Started |
+| 46 | Document and validate configurable `ntn agent` | docs/plans/46-document-and-validate-configurable-ntn-agent.md | EP-45 | None | Complete |
 
 Status values: Not Started, In Progress, Complete, Cancelled.
 Hard Deps and Soft Deps reference other rows by their EP-N prefix.
@@ -219,9 +219,9 @@ and the milestone. This section provides an at-a-glance view of the entire initi
 - [x] EP-45: Rewrite `launchClaude` as `launchConfiguredAgent` over baikai launchers
 - [x] EP-45: Add `-threaded` to the `ntn` executable, register providers in handler
 - [x] EP-45: Verify `ntn agent assist --debug` still prints the prompt for both providers
-- [ ] EP-46: Create `help/agent.md` and update `help/config.md` for new keys
-- [ ] EP-46: Update README and prompt template language (assistant-neutral)
-- [ ] EP-46: End-to-end smoke test against real `claude` and real `codex` binaries
+- [x] EP-46: Create `help/agent.md` and update `help/config.md` for new keys
+- [x] EP-46: Update README and prompt template language (assistant-neutral)
+- [x] EP-46: End-to-end smoke test (debug parity, rejection paths, missing-binary, `cabal test`, `nix build`). Real-TTY launches against `claude`/`codex` documented in the `help/agent.md` transcript appendix as deferred-to-user (require interactive terminal access).
 
 
 ## Surprises & Discoveries
@@ -327,4 +327,49 @@ plan.
 Summarize outcomes, gaps, and lessons learned at major milestones or at completion.
 Compare the result against the original vision.
 
-(To be filled during and after implementation.)
+**What was delivered.** `ntn agent assist` is now a configurable interactive
+launcher across the four child plans: EP-43 introduced the baikai dependency
+and the `AgentProvider` / `AgentModelConfig` types; EP-44 added the
+`--provider` / `--model` flags, the `NTN_AGENT_PROVIDER` / `NTN_AGENT_MODEL`
+env vars, the KDL `agent { ... }` stanza, and a precedence resolver with
+pure-test coverage; EP-45 replaced the hand-rolled `System.Process` call
+with baikai's interactive launchers (`launchClaudeInteractive`,
+`launchCodexInteractive`), with a clean rejection for the two HTTP API
+providers; EP-46 documented everything via a new `ntn help agent` topic,
+updated `ntn help config` and the README, and appended an "Acceptance
+Smoke Tests" transcript to `help/agent.md`. The migration preserved the
+default behavior exactly (no-flag `ntn agent assist` still opens Claude
+Code with the same allowed-tools set), and the test suite stayed green
+at 144/144 across the entire chain.
+
+**Cross-plan discoveries.** Three discoveries are worth carrying into
+future baikai migrations. (1) Baikai's umbrella exposes multiple records
+with overlapping field names; downstream code should use
+`OverloadedRecordDot` (`m.api`) instead of qualified selectors. EP-43
+discovered this; EP-44/EP-45/EP-46 followed the pattern. (2) Baikai's
+interactive launchers translate `systemPrompt` into `--system-prompt`
+(replace), not `--append-system-prompt` (append). Behavioral diff is
+small for notion-cli's comprehensive assist prompt but worth flagging
+for any future migration that relies on append semantics. (3) The
+haskell-nix overlay's baikai pin can drift behind the local cabal-path
+checkout; `nix build` must be re-run immediately after any new baikai
+module import, not deferred to a documentation milestone (EP-46 M4 found
+the drift; the fix required a `shinzui/haskell-nix` push to bump baikai
+from `e47a02b` to `1a9fbab` and switch the fetcher from
+`pkgs.fetchFromGitHub` to `builtins.fetchGit` for private-repo
+compatibility).
+
+**Lessons.** The four-plan decomposition (dependency+facade → config →
+migration → docs) carried over cleanly from seihou's equivalent
+migration. The strict linear chain produced zero re-work across plans.
+The single biggest risk EP-44 warned about — needing to re-run
+`nix build` early in EP-45 to confirm the lockfile didn't drift — was
+unfortunately deferred, and surfaced as an EP-46 surprise. A future
+"new dependency" migration template should bake `nix build` verification
+into every plan that adds an import, not just the documentation plan.
+
+**Real-TTY launches.** Smoke tests #7 and #8 (real `claude` /
+`codex` interactive sessions) are documented in the transcript appendix
+but require a human at a TTY; they cannot be exercised by an automated
+build. The non-interactive surface (debug parity, rejection paths,
+missing-binary handling, `nix build`) is fully verified.

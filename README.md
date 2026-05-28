@@ -9,6 +9,7 @@ A command-line interface for interacting with Notion workspaces.
 - **Aliases** -- assign short names to Notion resource IDs so you never have to copy UUIDs
 - **Multi-workspace support** -- configure multiple workspaces and switch with `-w`
 - **Command aliases** -- define custom command shortcuts in your config
+- **AI assistant** -- `ntn agent assist` launches Claude Code or OpenAI Codex with workspace context
 - **Built-in help** -- `ntn help <topic>` for detailed guides
 
 ## Installation
@@ -75,6 +76,7 @@ Available commands:
   page       Manage Notion pages
   comment    Manage Notion comments
   alias      Manage aliases for Notion resource IDs
+  agent      AI-assisted workspace operations
   config     Manage configuration
   help       Show help for commands and topics
 ```
@@ -129,6 +131,22 @@ ntn comment list weekly
 ntn comment create weekly --body "Looks good!"
 ```
 
+### AI assistant
+
+Launch an interactive AI coding-assistant session that knows about your
+Notion workspace. The default backend is Claude Code (`claude`); OpenAI
+Codex (`codex`) is supported as an alternative.
+
+```sh
+ntn agent assist                                   # Claude Code (default)
+ntn agent assist --provider codex-cli              # OpenAI Codex
+ntn agent assist --provider codex-cli --model gpt-5
+```
+
+A persistent choice can be configured via `~/.config/ntn/config.kdl`,
+`.ntn.kdl`, or the `NTN_AGENT_PROVIDER` / `NTN_AGENT_MODEL` environment
+variables. See `ntn help agent` for the full precedence rules.
+
 ### Project config
 
 Pin a workspace for a project by placing `.ntn.kdl` in the project root:
@@ -149,6 +167,7 @@ ntn -w work page get weekly
 ### Help topics
 
 ```sh
+ntn help agent
 ntn help aliases
 ntn help config
 ntn help pages

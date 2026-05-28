@@ -18,6 +18,9 @@ configTopicContent = $(embedStringFile "help/config.md")
 pagesTopicContent :: Text
 pagesTopicContent = $(embedStringFile "help/pages.md")
 
+agentTopicContent :: Text
+agentTopicContent = $(embedStringFile "help/agent.md")
+
 aliasesTopicContent :: Text
 aliasesTopicContent = $(embedStringFile "help/aliases.md")
 
@@ -47,7 +50,8 @@ kitTopicContent = $(embedStringFile "help/kit.md")
 
 helpTopics :: [HelpTopic]
 helpTopics =
-    [ HelpTopic "aliases" "Managing aliases for resource IDs" aliasesTopicContent
+    [ HelpTopic "agent" "AI-assisted Notion workspace operations" agentTopicContent
+    , HelpTopic "aliases" "Managing aliases for resource IDs" aliasesTopicContent
     , HelpTopic "browse" "Opening pages in the browser" browseTopicContent
     , HelpTopic "command-aliases" "Config-defined command shortcuts" commandAliasesTopicContent
     , HelpTopic "config" "Configuration reference" configTopicContent

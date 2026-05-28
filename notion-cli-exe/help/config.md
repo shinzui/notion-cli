@@ -29,6 +29,21 @@ USER CONFIG FORMAT
   Each workspace must have a "token" field. The "base-url" field is
   optional and defaults to https://api.notion.com/v1.
 
+  An optional "agent" block selects the default AI provider and model for
+  "ntn agent assist":
+
+    agent {
+        provider "claude-cli"
+        model "sonnet"
+    }
+
+  Both fields are optional. Accepted "provider" values are "claude-cli"
+  (default), "codex-cli", "anthropic", and "openai". The "anthropic" and
+  "openai" choices are reserved for a future API-based subcommand and are
+  rejected by today's "assist" command. See "ntn help agent" for the full
+  precedence rules — CLI flags and NTN_AGENT_PROVIDER / NTN_AGENT_MODEL
+  environment variables override these defaults.
+
 PROJECT CONFIG FORMAT
 
   A project config file overrides the default workspace for a directory
@@ -42,6 +57,10 @@ PROJECT CONFIG FORMAT
 
   The legacy field name "workspace" is also accepted for backward
   compatibility.
+
+  Project config may also contain an "agent" block with the same schema
+  as the user-level config. A project-level "agent" block overrides the
+  user-level one for any field that is present.
 
 RESOLUTION ORDER
 
@@ -58,8 +77,10 @@ RESOLUTION ORDER
 
 ENVIRONMENT VARIABLES
 
-  NOTION_TOKEN        API token (fallback when workspace not in config)
-  NTN_CONFIG   Override user config file path
+  NOTION_TOKEN          API token (fallback when workspace not in config)
+  NTN_CONFIG            Override user config file path
+  NTN_AGENT_PROVIDER    Default agent provider for "ntn agent assist"
+  NTN_AGENT_MODEL       Default agent model for "ntn agent assist"
 
 VERIFYING YOUR SETUP
 
