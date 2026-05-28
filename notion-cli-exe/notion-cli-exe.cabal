@@ -162,6 +162,9 @@ test-suite notion-cli-test
   other-modules:
     NotionCli.Commands.Agent.Completion
     NotionCli.Commands.Agent.CompletionTest
+    NotionCli.Commands.Agent.Config
+    NotionCli.Commands.Agent.ConfigTest
+    NotionCli.Commands.Agent.Types
     NotionCli.Commands.Browse.Url
     NotionCli.Commands.Browse.UrlTest
     NotionCli.Commands.DataSource.Filter

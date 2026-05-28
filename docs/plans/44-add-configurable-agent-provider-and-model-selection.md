@@ -68,16 +68,36 @@ the new `Agent.Config` group pass.
 - [x] M2: `ntn agent assist --debug` still prints the prompt with an `agent` block present in config.
 - [x] M3: Implement `NotionCli.Commands.Agent.Config` with the precedence resolver.
 - [x] M3: Implement `loadAgentModelConfig` and constants for env var / config-key names.
-- [ ] M4: Add `NotionCli.Commands.Agent.ConfigTest` with pure precedence tests.
-- [ ] M4: `cabal test notion-cli-test` passes including the new test group.
+- [x] M4: Add `NotionCli.Commands.Agent.ConfigTest` with pure precedence tests.
+- [x] M4: `cabal test notion-cli-test` passes including the new test group.
 
 
 ## Surprises & Discoveries
 
-(None yet. Watch for: the existing `NotionCli.Config.Types` module uses applicative
-`KDL.document`, `KDL.node`, and `KDL.children` combinators — confirm the chosen
-combinator for adding an optional `agent` block matches the style of the existing
-`command-alias` decoder.)
+- KDL combinator chosen: `KDL.option (Nothing, Nothing) $ KDL.nodeWith "agent" $
+  KDL.children $ do ...`. This matches the `command-alias` style closely — both
+  use `nodeWith` + `children`, the difference being that `agent` returns a pair
+  of `Maybe Text` rather than a `Map`. No surprises in the decoder itself.
+
+- M3 `loadAgentModelConfig` only needed type-annotated record access for the
+  *project* config branch (`(p :: Config.ProjectConfig).agentProvider`) because
+  `OverloadedRecordDot` on `u.agentProvider` resolves cleanly when `mUser ::
+  Either Text UserConfig` — GHC knows `u :: UserConfig` from the case scrutinee.
+  The project case has the same shape but I kept the explicit annotation for
+  symmetry and clarity. `Config.UserConfig` and `Config.ProjectConfig` share
+  the `agentProvider` / `agentModel` field names, so the annotation costs
+  nothing and documents intent.
+
+- M4 / `nix build`: the pinned `haskell-nix` flake input (`github:shinzui/haskell-nix`)
+  was at commit `4747cb8` from 2026-04-24, which predates the baikai package
+  overlays added in `1fe113b feat: add baikai package overlays`. Running
+  `nix flake update haskell-nix` bumped it to `38402d7` (2026-05-26), which
+  ships `patches/baikai/0.1.nix`, `patches/baikai-claude/0.1.nix`,
+  `patches/baikai-openai/0.1.nix`, plus the `streamly` 0.11 / `streamly-core`
+  0.3 patches that nixpkgs lacks. After the bump, `nix build` succeeds with
+  only four local derivations rebuilt (notion-client, notion-client-effectful,
+  notion-cli-core, notion-cli-exe) — all baikai dependencies are pre-built by
+  the shared overlay. No edits to `nix/haskell-overlay.nix` were needed.
 
 
 ## Decision Log
@@ -115,7 +135,36 @@ combinator for adding an optional `agent` block matches the style of the existin
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+- All four milestones landed on plan. `cabal build all` is clean (no new
+  warnings); `cabal test notion-cli-test` reports 144 tests passing including
+  the new `Agent.Config` group with 8 subtests across the documented
+  precedence rules. `cabal run ntn -- agent assist --help` lists both
+  `--provider PROVIDER` and `--model MODEL` with the help text from M1.
+  `cabal run ntn -- agent assist --provider codex-cli --model gpt-5 --debug`
+  prints the same prompt as `--debug` alone, matching the M1 acceptance proof.
+
+- KDL acceptance verified by hand-fixture in `/tmp/ntn-test-cfg/.ntn.kdl`:
+  full `agent { provider "codex-cli"; model "gpt-5" }`, partial `agent {
+  provider "anthropic" }`, and absent-block forms all parse cleanly and the
+  rest of `ntn` is unaffected.
+
+- `nix build` succeeds end-to-end and the built `./result/bin/ntn agent
+  assist --help` lists the new flags. This required only a `nix flake update
+  haskell-nix` to pick up the shared baikai/streamly overlays already shipped
+  by the haskell-nix flake. The `nix/haskell-overlay.nix` file itself did not
+  need editing — see Surprises for the full story.
+
+- The resolver shipped with one minor code-style note: only the project-config
+  field-access branches retained the explicit `(p :: Config.ProjectConfig)`
+  type annotation. The user-config branches use plain `u.agentProvider` via
+  `OverloadedRecordDot`, which is enough because GHC sees `u :: UserConfig`
+  from the `case mUser of Right u ->` scrutinee. Kept the project annotation
+  for symmetry and to make the resolver readable without scrolling back to
+  the imports.
+
+- EP-45 is unblocked. It will consume `loadAgentModelConfig` from
+  `NotionCli.Commands.Agent.Config` and the `AgentModelConfig` /
+  `AgentProvider` types from `NotionCli.Commands.Agent.Completion`.
 
 
 ## Context and Orientation

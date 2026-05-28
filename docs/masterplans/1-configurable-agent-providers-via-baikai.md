@@ -124,7 +124,7 @@ The principles that drove the boundaries:
 | # | Title | Path | Hard Deps | Soft Deps | Status |
 |---|-------|------|-----------|-----------|--------|
 | 43 | Add baikai dependency and agent completion facade | docs/plans/43-add-baikai-dependency-and-agent-completion-facade.md | None | None | Complete |
-| 44 | Add configurable agent provider and model selection | docs/plans/44-add-configurable-agent-provider-and-model-selection.md | EP-43 | None | In Progress |
+| 44 | Add configurable agent provider and model selection | docs/plans/44-add-configurable-agent-provider-and-model-selection.md | EP-43 | None | Complete |
 | 45 | Migrate `ntn agent assist` to baikai interactive launcher | docs/plans/45-migrate-ntn-agent-assist-to-baikai-interactive-launcher.md | EP-43, EP-44 | None | Not Started |
 | 46 | Document and validate configurable `ntn agent` | docs/plans/46-document-and-validate-configurable-ntn-agent.md | EP-45 | None | Not Started |
 
@@ -215,7 +215,7 @@ and the milestone. This section provides an at-a-glance view of the entire initi
 - [x] EP-44: Extend `AssistOpts` with `--provider` and `--model` parsers
 - [x] EP-44: Add `NTN_AGENT_PROVIDER` / `NTN_AGENT_MODEL` env var support
 - [x] EP-44: Extend KDL decoders with optional `agent { provider ...; model ... }` stanza
-- [ ] EP-44: Add `NotionCli.Commands.Agent.Config` precedence resolver with tests
+- [x] EP-44: Add `NotionCli.Commands.Agent.Config` precedence resolver with tests
 - [ ] EP-45: Rewrite `launchClaude` as `launchConfiguredAgent` over baikai launchers
 - [ ] EP-45: Add `-threaded` to the `ntn` executable, register providers in handler
 - [ ] EP-45: Verify `ntn agent assist --debug` still prints the prompt for both providers
@@ -242,6 +242,16 @@ interactions between child plans. Provide concise evidence.
   `other-modules` *and* their direct deps (`baikai-claude`, `baikai-openai`)
   added to the test stanza's `build-depends`. EP-44 M4 will need the same for
   `NotionCli.Commands.Agent.Config` and `NotionCli.Commands.Agent.Types`.
+
+- EP-43/EP-44 / `nix build`: the pinned `haskell-nix` flake input was at
+  `4747cb8` (2026-04-24) — older than `1fe113b feat: add baikai package
+  overlays`. The first run of `nix build` against the cabal-extended build
+  failed with `'anonymous lambda' called without required argument 'baikai'`.
+  Running `nix flake update haskell-nix` bumped it to `38402d7` (2026-05-26)
+  which carries the baikai/streamly/cradle overlays; `nix build` then passed
+  with no edits to `nix/haskell-overlay.nix` required. EP-45 will inherit this
+  bumped lockfile and should run `nix build` early to confirm nothing else
+  drifted in the interim.
 
 (Two known risks to watch, from seihou's retrospective:)
 
