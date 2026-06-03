@@ -22,7 +22,7 @@
       let
         pkgs = import nixpkgs { inherit system; };
         lib = pkgs.lib;
-        ghcVersion = "ghc9122";
+        ghcVersion = "ghc9124";
         gitRev = self.shortRev or "dirty";
         treefmtEval = treefmt-nix.lib.evalModule pkgs (import ./treefmt.nix { inherit pkgs ghcVersion; });
         formatter = treefmtEval.config.build.wrapper;
