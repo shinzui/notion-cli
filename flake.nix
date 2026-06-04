@@ -2,94 +2,53 @@
   description = "CLI to interact with notion";
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
-    flake-utils.url = "github:numtide/flake-utils";
-    treefmt-nix.url = "github:numtide/treefmt-nix";
-    pre-commit-hooks.url = "github:cachix/git-hooks.nix";
+    # The shared base flake. Provides the GHC 9.12.4 / cabal / HLS toolchain via
+    # `mkDevShell`, and the single pinned nixpkgs the whole fleet follows.
+    haskell-nix-dev.url = "github:shinzui/haskell-nix-dev";
+    nixpkgs.follows = "haskell-nix-dev/nixpkgs";
 
-    # Shared Haskell patch management
+    flake-parts.url = "github:hercules-ci/flake-parts";
+    flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
+
+    treefmt-nix.follows = "haskell-nix-dev/treefmt-nix";
+
+    pre-commit-hooks.url = "github:cachix/git-hooks.nix";
+    pre-commit-hooks.inputs.nixpkgs.follows = "nixpkgs";
+
+    # ---- PROJECT-SPECIFIC INPUTS ----
+    # Shared Haskell patch management (registry overlay), grafted onto the
+    # haskell-nix-dev nixpkgs in flake.module.nix for the package build.
     haskell-nix = {
       url = "github:shinzui/haskell-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # On Hackage but not in nixpkgs — fetch source for callCabal2nix
-    notion-client-src = { url = "github:shinzui/notion-client/7b52159"; flake = false; };
+    # On Hackage but not in nixpkgs — fetch source for callCabal2nix.
+    notion-client-src = {
+      url = "github:shinzui/notion-client/7b52159";
+      flake = false;
+    };
   };
 
-  outputs = { self, nixpkgs, flake-utils, treefmt-nix, pre-commit-hooks, ... }@inputs:
-    flake-utils.lib.eachDefaultSystem (system:
-      let
-        pkgs = import nixpkgs { inherit system; };
-        lib = pkgs.lib;
-        ghcVersion = "ghc9124";
-        gitRev = self.shortRev or "dirty";
-        treefmtEval = treefmt-nix.lib.evalModule pkgs (import ./treefmt.nix { inherit pkgs ghcVersion; });
-        formatter = treefmtEval.config.build.wrapper;
+  nixConfig = {
+    extra-substituters = [ ];
+    extra-trusted-public-keys = [ ];
+  };
 
-        haskellPackages = pkgs.haskell.packages.${ghcVersion}.override {
-          overrides = lib.composeExtensions
-            (inputs.haskell-nix.lib.haskellExtension pkgs.haskell.lib.compose pkgs)
-            (import ./nix/haskell-overlay.nix {
-              inherit pkgs gitRev;
-              inherit (inputs) notion-client-src;
-            });
-        };
+  # Thin flake-parts shell. The dev toolchain comes from the haskell-nix-dev base
+  # flake (GHC 9.12.4 / cabal / HLS via mkDevShell); project wiring lives in the
+  # imported ./nix modules; the package build and any custom checks live in
+  # ./flake.module.nix.
+  outputs = inputs@{ flake-parts, nixpkgs, ... }:
+    flake-parts.lib.mkFlake { inherit inputs; } {
+      systems = nixpkgs.lib.systems.flakeExposed;
 
-        # Feature flags
-        withProcessCompose = false;
-        withPostgresql = false;
-      in
-      {
-        formatter = formatter;
-
-        packages = {
-          default = haskellPackages.notion-cli-exe;
-        };
-
-        checks = {
-          formatting = treefmtEval.config.build.check self;
-          pre-commit-check = pre-commit-hooks.lib.${system}.run {
-            src = ./.;
-            hooks = {
-              treefmt.package = formatter;
-              treefmt.enable = true;
-            };
-          };
-        };
-
-        devShells.default = pkgs.mkShell {
-          nativeBuildInputs = [
-            pkgs.zlib
-            pkgs.just
-            pkgs.cabal-install
-            pkgs.pkg-config
-            (haskellPackages.ghcWithPackages (ps: [
-              ps.haskell-language-server
-            ]))
-          ]
-          ++ pkgs.lib.optional withProcessCompose pkgs.process-compose
-          ++ pkgs.lib.optional withPostgresql pkgs.postgresql;
-
-          shellHook = ''
-            ${self.checks.${system}.pre-commit-check.shellHook}
-            export LANG=en_US.UTF-8
-          ''
-          + pkgs.lib.optionalString withPostgresql ''
-            export PGHOST="$PWD/db"
-            export PGDATA="$PGHOST/db"
-            export PGLOG=$PGHOST/postgres.log
-            export PGDATABASE=notion-cli
-            export PG_CONNECTION_STRING=postgresql://$(jq -rn --arg x $PGHOST '$x|@uri')/$PGDATABASE
-
-            mkdir -p $PGHOST
-            mkdir -p .dev
-
-            if [ ! -d $PGDATA ]; then
-              initdb --auth=trust --no-locale --encoding=UTF8
-            fi
-          '';
-        };
-      }
-    );
+      imports =
+        [
+          ./nix/haskell.nix
+          ./nix/treefmt.nix
+          ./nix/pre-commit.nix
+        ]
+        ++ nixpkgs.lib.optional (builtins.pathExists ./flake.module.nix) ./flake.module.nix;
+    };
 }
