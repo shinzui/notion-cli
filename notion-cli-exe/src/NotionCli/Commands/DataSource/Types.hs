@@ -111,7 +111,7 @@ data FilterExpr = FilterExpr
     , operator :: !FilterOp
     , value :: !(Maybe Text)
     }
-    deriving stock (Show)
+    deriving stock (Show, Eq)
 
 -- | Filter operators supported by the --where flag.
 data FilterOp
@@ -138,7 +138,7 @@ data FilterOp
     | OpNextWeek
     | OpNextMonth
     | OpNextYear
-    deriving stock (Show)
+    deriving stock (Show, Eq)
 
 -- | How to combine multiple filters.
 data FilterLogic = LogicAnd | LogicOr

@@ -1,7 +1,10 @@
 module NotionCli.Commands.DataSource.Parser (
     dataSourceCommandParser,
+    parseFilterExprString,
+    parseOp,
 ) where
 
+import Data.List (intercalate, sort)
 import Data.Map.Strict qualified as Map
 import Data.Text qualified as Text
 import NotionCli.Commands.DataSource.Types (DSAddOptionOpts (..), DSAddPropOpts (..), DSGetOpts (..), DSQueryOpts (..), DSRemovePropOpts (..), DSRenamePropOpts (..), DSSearchOpts (..), DSViewsOpts (..), DataSourceCommand (..), FilterExpr (..), FilterLogic (..), FilterOp (..), SortDir (..), SortSpec (..))
@@ -69,7 +72,11 @@ parseSortSpec = eitherReader $ \s ->
                 _ -> Left ("Invalid sort direction '" <> dirStr <> "', expected 'asc' or 'desc'")
 
 parseFilterExpr :: ReadM FilterExpr
-parseFilterExpr = eitherReader $ \s ->
+parseFilterExpr = eitherReader parseFilterExprString
+
+-- | Pure core of '--where' parsing, exposed for tests.
+parseFilterExprString :: String -> Either String FilterExpr
+parseFilterExprString s =
     case breakOnFirst ':' s of
         Nothing -> Left "Expected PROPERTY:OPERATOR or PROPERTY:OPERATOR:VALUE"
         Just (prop, rest) ->
@@ -77,39 +84,55 @@ parseFilterExpr = eitherReader $ \s ->
                 Nothing ->
                     -- No value segment: PROPERTY:OPERATOR
                     case parseOp rest of
-                        Nothing -> Left ("Unknown filter operator '" <> rest <> "'")
+                        Nothing -> Left (unknownOperatorError rest)
                         Just op -> Right FilterExpr{property = Text.pack prop, operator = op, value = Nothing}
                 Just (opStr, val) ->
                     case parseOp opStr of
-                        Nothing -> Left ("Unknown filter operator '" <> opStr <> "'")
+                        Nothing -> Left (unknownOperatorError opStr)
                         Just op -> Right FilterExpr{property = Text.pack prop, operator = op, value = Just (Text.pack val)}
 
+{- | The complete @--where@ operator table — the single source of truth for
+both parsing ('parseOp') and the unknown-operator error ('unknownOperatorError').
+Per-property-type validity is enforced later in
+'NotionCli.Commands.DataSource.Filter.buildFilters'.
+-}
+operatorTable :: [(String, FilterOp)]
+operatorTable =
+    [ ("eq", OpEq)
+    , ("neq", OpNeq)
+    , ("contains", OpContains)
+    , ("not_contains", OpNotContains)
+    , ("gt", OpGt)
+    , ("gte", OpGte)
+    , ("lt", OpLt)
+    , ("lte", OpLte)
+    , ("starts_with", OpStartsWith)
+    , ("ends_with", OpEndsWith)
+    , ("empty", OpEmpty)
+    , ("not_empty", OpNotEmpty)
+    , ("before", OpBefore)
+    , ("after", OpAfter)
+    , ("on_or_before", OpOnOrBefore)
+    , ("on_or_after", OpOnOrAfter)
+    , ("past_week", OpPastWeek)
+    , ("past_month", OpPastMonth)
+    , ("past_year", OpPastYear)
+    , ("this_week", OpThisWeek)
+    , ("next_week", OpNextWeek)
+    , ("next_month", OpNextMonth)
+    , ("next_year", OpNextYear)
+    ]
+
 parseOp :: String -> Maybe FilterOp
-parseOp = \case
-    "eq" -> Just OpEq
-    "neq" -> Just OpNeq
-    "contains" -> Just OpContains
-    "not_contains" -> Just OpNotContains
-    "gt" -> Just OpGt
-    "gte" -> Just OpGte
-    "lt" -> Just OpLt
-    "lte" -> Just OpLte
-    "starts_with" -> Just OpStartsWith
-    "ends_with" -> Just OpEndsWith
-    "empty" -> Just OpEmpty
-    "not_empty" -> Just OpNotEmpty
-    "before" -> Just OpBefore
-    "after" -> Just OpAfter
-    "on_or_before" -> Just OpOnOrBefore
-    "on_or_after" -> Just OpOnOrAfter
-    "past_week" -> Just OpPastWeek
-    "past_month" -> Just OpPastMonth
-    "past_year" -> Just OpPastYear
-    "this_week" -> Just OpThisWeek
-    "next_week" -> Just OpNextWeek
-    "next_month" -> Just OpNextMonth
-    "next_year" -> Just OpNextYear
-    _ -> Nothing
+parseOp = (`lookup` operatorTable)
+
+-- | An "unknown operator" message that lists every valid token, sorted.
+unknownOperatorError :: String -> String
+unknownOperatorError op =
+    "Unknown filter operator '"
+        <> op
+        <> "'. Valid operators: "
+        <> intercalate ", " (sort (map fst operatorTable))
 
 filterLogicParser :: Parser FilterLogic
 filterLogicParser =

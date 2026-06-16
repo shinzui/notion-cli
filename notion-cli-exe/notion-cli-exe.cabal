@@ -169,9 +169,15 @@ test-suite notion-cli-test
     NotionCli.Commands.Browse.UrlTest
     NotionCli.Commands.DataSource.Filter
     NotionCli.Commands.DataSource.FilterTest
+    NotionCli.Commands.DataSource.Parser
+    NotionCli.Commands.DataSource.ParserTest
+    NotionCli.Commands.DataSource.SchemaParse
+    NotionCli.Commands.DataSource.SchemaParseTest
     NotionCli.Commands.DataSource.Types
     NotionCli.Commands.Group.Render
     NotionCli.Commands.Group.RenderTest
+    NotionCli.Commands.Page.PropertyParse
+    NotionCli.Commands.Page.PropertyParseTest
     NotionCli.Commands.Page.Types
     NotionCli.Markdown.ChunkTest
     NotionCli.Markdown.ToBlocksTest
@@ -186,6 +192,7 @@ test-suite notion-cli-test
     containers >=0.6 && <0.8,
     notion-cli-core,
     notion-client >=0.7 && <0.8,
+    optparse-applicative >=0.18 && <0.20,
     scientific >=0.3 && <0.4,
     tasty >=1.5 && <1.6,
     tasty-hunit >=0.10 && <0.11,
