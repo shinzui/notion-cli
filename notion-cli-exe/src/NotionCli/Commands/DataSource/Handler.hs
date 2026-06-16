@@ -31,7 +31,7 @@ import NotionCli.Commands.DataSource.Types (DSAddOptionOpts (..), DSAddPropOpts 
 import NotionCli.Commands.Page.Types (OutputFormat (..))
 import NotionCli.Config.Types (ResolvedConfig (..))
 import NotionCli.Fzf (FzfConfig)
-import NotionCli.Fzf.AliasSelector (resolveWithFzf)
+import NotionCli.Fzf.AliasSelector (resolveWithFzfAmong)
 import Numeric.Natural (Natural)
 import System.Exit (exitFailure)
 import System.IO (stderr)
@@ -39,15 +39,14 @@ import System.IO (stderr)
 handleDataSourceCommand :: FzfConfig -> ResolvedConfig -> Methods -> DataSourceCommand -> IO ()
 handleDataSourceCommand fzfConfig config methods = \case
     DSGet DSGetOpts{dataSourceId = mDataSourceId, outputFormat} -> do
-        let ResolvedConfig{dataDir = dir} = config
-        resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just DataSourceResource) mDataSourceId
-        ds <- retrieveDataSourceSmart methods resolvedId
+        ds <- resolveDataSourceObject fzfConfig config methods mDataSourceId
         case outputFormat of
             Json -> printDataSourceJson ds
             _ -> printDataSource ds
     DSQuery DSQueryOpts{dataSourceId = mDataSourceId, outputFormat, filterStatus, filterSelect, sorts = sortSpecs, whereExprs, filterLogic, limit = mLimit} -> do
-        let ResolvedConfig{dataDir = dir} = config
-        resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just DataSourceResource) mDataSourceId
+        -- Resolve to the concrete data source (a single-source database alias
+        -- resolves to its sole data source). Reuse the fetched schema for --where.
+        DataSourceObject{id = resolvedUuid, properties = schema} <- resolveDataSourceObject fzfConfig config methods mDataSourceId
         -- Legacy filters (--filter-status, --filter)
         let statusFilters = case filterStatus of
                 Nothing -> []
@@ -57,8 +56,7 @@ handleDataSourceCommand fzfConfig config methods = \case
         -- Schema-aware filters (--where)
         schemaFilters <- case whereExprs of
             [] -> pure []
-            _ -> do
-                DataSourceObject{properties = schema} <- retrieveDataSource methods (UUID resolvedId)
+            _ ->
                 case buildFilters schema whereExprs of
                     Left err -> do
                         TextIO.hPutStrLn stderr ("Error: " <> err)
@@ -81,7 +79,7 @@ handleDataSourceCommand fzfConfig config methods = \case
                 paginateAll $ \cursor ->
                     queryDataSource
                         methods
-                        (UUID resolvedId)
+                        resolvedUuid
                         DataSources.QueryDataSource
                             { filter = mFilter
                             , sorts = mSorts
@@ -94,7 +92,7 @@ handleDataSourceCommand fzfConfig config methods = \case
                 paginateUpTo n $ \cursor remaining ->
                     queryDataSource
                         methods
-                        (UUID resolvedId)
+                        resolvedUuid
                         DataSources.QueryDataSource
                             { filter = mFilter
                             , sorts = mSorts
@@ -107,9 +105,8 @@ handleDataSourceCommand fzfConfig config methods = \case
             Json -> printQueryResultsJson pages
             _ -> printQueryResults pages
     DSViews DSViewsOpts{dataSourceId = mDataSourceId, jsonOutput, includeLinked} -> do
-        let ResolvedConfig{dataDir = dir} = config
-        resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just DataSourceResource) mDataSourceId
-        let dsUuid = UUID resolvedId
+        ds0 <- resolveDataSourceObject fzfConfig config methods mDataSourceId
+        let DataSourceObject{id = dsUuid} = ds0
         views <-
             if includeLinked
                 then do
@@ -118,8 +115,7 @@ handleDataSourceCommand fzfConfig config methods = \case
                             listViews methods Nothing (Just dsUuid) cursor Nothing
                     Vector.mapM (\ViewObject{id = vid} -> retrieveView methods vid) partialViews
                 else do
-                    ds <- retrieveDataSource methods dsUuid
-                    let DataSourceObject{parent = dsParent} = ds
+                    let DataSourceObject{parent = dsParent} = ds0
                     case dsParent of
                         DatabaseParent{databaseId = ownerDbId} -> do
                             partialViews <-
@@ -165,8 +161,7 @@ handleDataSourceCommand fzfConfig config methods = \case
             then printSearchResultsJson parsed
             else printSearchResults parsed
     DSAddProp DSAddPropOpts{dataSourceId = mDataSourceId, propName, propType, options = mOptions, numberFormat = mNumFmt, formula = mFormula, relatedDs = mRelatedDs} -> do
-        let ResolvedConfig{dataDir = dir} = config
-        resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just DataSourceResource) mDataSourceId
+        DataSourceObject{id = dsUuid} <- resolveDataSourceObject fzfConfig config methods mDataSourceId
         case buildPropertySchema propType mOptions mNumFmt mFormula mRelatedDs of
             Left err -> do
                 TextIO.hPutStrLn stderr ("Error: " <> err)
@@ -175,7 +170,7 @@ handleDataSourceCommand fzfConfig config methods = \case
                 updatedDs <-
                     updateDataSource
                         methods
-                        (UUID resolvedId)
+                        dsUuid
                         DataSources.UpdateDataSource
                             { title = Nothing
                             , icon = Nothing
@@ -185,16 +180,13 @@ handleDataSourceCommand fzfConfig config methods = \case
                             }
                 printSchemaUpdateResult "added" propName updatedDs
     DSAddOption DSAddOptionOpts{dataSourceId = mDataSourceId, propName, options = rawOptions} -> do
-        let ResolvedConfig{dataDir = dir} = config
-        resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just DataSourceResource) mDataSourceId
         -- Parse + validate the requested options up front (rejects commas).
         newOptions <- case traverse parseSelectOption rawOptions of
             Left err -> do
                 TextIO.hPutStrLn stderr ("Error: " <> err)
                 exitFailure
             Right opts -> pure opts
-        ds <- retrieveDataSourceSmart methods resolvedId
-        let DataSourceObject{id = dsUuid, properties = schemaMap} = ds
+        DataSourceObject{id = dsUuid, properties = schemaMap} <- resolveDataSourceObject fzfConfig config methods mDataSourceId
         case Map.lookup propName schemaMap of
             Nothing -> do
                 let available = Map.keys schemaMap
@@ -226,10 +218,7 @@ handleDataSourceCommand fzfConfig config methods = \case
                                         }
                             printSchemaUpdateResult "updated" propName updatedDs
     DSRemoveProp DSRemovePropOpts{dataSourceId = mDataSourceId, propName} -> do
-        let ResolvedConfig{dataDir = dir} = config
-        resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just DataSourceResource) mDataSourceId
-        ds <- retrieveDataSource methods (UUID resolvedId)
-        let DataSourceObject{properties = schemaMap} = ds
+        DataSourceObject{id = dsUuid, properties = schemaMap} <- resolveDataSourceObject fzfConfig config methods mDataSourceId
         case Map.lookup propName schemaMap of
             Nothing -> do
                 let available = Map.keys schemaMap
@@ -239,7 +228,7 @@ handleDataSourceCommand fzfConfig config methods = \case
                 updatedDs <-
                     updateDataSource
                         methods
-                        (UUID resolvedId)
+                        dsUuid
                         DataSources.UpdateDataSource
                             { title = Nothing
                             , icon = Nothing
@@ -249,10 +238,7 @@ handleDataSourceCommand fzfConfig config methods = \case
                             }
                 printSchemaUpdateResult "removed" propName updatedDs
     DSRenameProp DSRenamePropOpts{dataSourceId = mDataSourceId, propName, newName} -> do
-        let ResolvedConfig{dataDir = dir} = config
-        resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just DataSourceResource) mDataSourceId
-        ds <- retrieveDataSource methods (UUID resolvedId)
-        let DataSourceObject{properties = schemaMap} = ds
+        DataSourceObject{id = dsUuid, properties = schemaMap} <- resolveDataSourceObject fzfConfig config methods mDataSourceId
         case Map.lookup propName schemaMap of
             Nothing -> do
                 let available = Map.keys schemaMap
@@ -263,7 +249,7 @@ handleDataSourceCommand fzfConfig config methods = \case
                 updatedDs <-
                     updateDataSource
                         methods
-                        (UUID resolvedId)
+                        dsUuid
                         DataSources.UpdateDataSource
                             { title = Nothing
                             , icon = Nothing
@@ -308,6 +294,19 @@ convertSort SortSpec{sortProperty, sortDirection} =
             "created_time" -> TimestampSort FilterCreatedTime dir
             "last_edited_time" -> TimestampSort FilterLastEditedTime dir
             _ -> PropertySort sortProperty dir
+
+{- | Resolve a data-source argument (ID, alias, or URL) to the concrete
+'DataSourceObject', accepting a @database@ alias/ID as well as a @data-source@
+one. A database is transparently resolved to its sole data source via
+'retrieveDataSourceSmart'; a multi-source database exits with a disambiguation
+list. Returning the full object lets callers reuse its @id@ and @properties@
+without a second round trip.
+-}
+resolveDataSourceObject :: FzfConfig -> ResolvedConfig -> Methods -> Maybe Text -> IO DataSourceObject
+resolveDataSourceObject fzfConfig config methods mId = do
+    let ResolvedConfig{dataDir = dir} = config
+    resolvedId <- resolveWithFzfAmong fzfConfig dir (workspaceName config) [DataSourceResource, DatabaseResource] mId
+    retrieveDataSourceSmart methods resolvedId
 
 {- | Keep only the options whose name is neither already present on the
 property nor duplicated earlier in the request, preserving order.

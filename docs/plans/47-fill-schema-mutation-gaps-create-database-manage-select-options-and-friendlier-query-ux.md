@@ -56,7 +56,7 @@ This section must always reflect the actual current state of the work.
   - [x] `ntn datasource add-option DS --prop NAME --option VALUE[:color]` (repeatable) — appends options to an existing `select`/`multi_select`/`status` property. Dedupes by name (idempotent); errors if the prop is missing or not an option-bearing type.
   - [x] Reject option names that contain a comma with a clear error (`parseSelectOption` in `SchemaParse.hs`). Validation lives at the single-`--option` boundary; see Decision Log for why `--options` (comma-separated) cannot.
   - [x] `ntn page set ... --create-missing-options` flag threaded through `handleAssignment`/`parseAndResolve`/`parsePropertyValue`; unknown select/multi_select/status values pass through (Notion auto-creates on update). Default behavior unchanged.
-- [ ] **M3 — Accept a database alias/ID in `datasource query`.** Route database-typed aliases/IDs through `retrieveDataSourceSmart` so single-source databases resolve to their sole data source; keep the multi-source disambiguation error.
+- [x] **M3 — Accept a database alias/ID in `datasource query`.** (2026-06-16) Added a `resolveDataSourceObject` helper that resolves with `allowedTypes = [DataSourceResource, DatabaseResource]` and routes through `retrieveDataSourceSmart`, returning the full `DataSourceObject` (id + schema reused, no double fetch). Applied to `get`, `query`, `views`, `add-prop`, `add-option`, `remove-prop`, `rename-prop`. Multi-source disambiguation error preserved.
 - [ ] **M4 — Operator-listing `--where` errors.** When an operator is unknown, list the valid operators in the error; ideally scope the list to the property type.
 - [ ] Update `docs/` help topics and shell-completion/handbook text for the new commands and flags.
 - [ ] Update the bundled Claude Code kit/skill prompt (the `CLAUDE.md`-style command catalog) so agents know `database create`, `datasource add-option`, and the new flags exist.
@@ -98,6 +98,10 @@ Record every decision made while working on the plan.
 
 - Decision: Enforce the "no commas in option names" rule at the single-`--option` boundary (`parseSelectOption`), not inside `parseSelectOptions` (the comma-separated `--options`/create `--prop ...:opts` parser).
   Rationale: For `--options "a,b"` the comma *is* the separator, so a literal comma in a name is unexpressible and a post-split piece can never contain one — validation there would be dead code. The only place a whole option name is taken as one unit (and therefore where `"Marin County, CA"` is detectable as a single mistaken name) is `add-option`'s repeatable `--option`. `parseSelectOption` is also where `:color` parsing lives. The plan's M2 acceptance test (`add-option ... --option "Marin County, CA"` → comma error) is satisfied exactly.
+  Date: 2026-06-16
+
+- Decision: Apply the database-alias widening to *all* `datasource` subcommands that take a data-source argument (`get`, `query`, `views`, `add-prop`, `add-option`, `remove-prop`, `rename-prop`) via one shared `resolveDataSourceObject` helper, not just `query`.
+  Rationale: Every one of these benefits from accepting a single-source database alias/ID, and a single helper removes per-command resolution drift. The helper returns the resolved `DataSourceObject`, so `remove-prop`/`rename-prop`/`query --where` reuse its `properties` instead of issuing a second `retrieveDataSource` — a net simplification, not just an addition. `search` takes a free-text query (no data-source arg) and is untouched.
   Date: 2026-06-16
 
 - Decision: `database create` injects a title property named `Name` (overridable via `--title-prop`) unless the user supplies a `--prop ...:title`.
