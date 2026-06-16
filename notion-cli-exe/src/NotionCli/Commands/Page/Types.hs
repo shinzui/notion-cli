@@ -73,6 +73,7 @@ data PageSetOpts = PageSetOpts
     { pageId :: !(Maybe Text)
     , propAssignments :: ![(Text, AssignOp, Text)]
     , fileAssignments :: ![(Text, FilePath)]
+    , createMissingOptions :: !Bool
     }
     deriving stock (Show, Generic)
 

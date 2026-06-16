@@ -5,6 +5,7 @@ module NotionCli.Commands.DataSource.Types (
     DSViewsOpts (..),
     DSSearchOpts (..),
     DSAddPropOpts (..),
+    DSAddOptionOpts (..),
     DSRemovePropOpts (..),
     DSRenamePropOpts (..),
     SortSpec (..),
@@ -25,6 +26,7 @@ data DataSourceCommand
     | DSViews !DSViewsOpts
     | DSSearch !DSSearchOpts
     | DSAddProp !DSAddPropOpts
+    | DSAddOption !DSAddOptionOpts
     | DSRemoveProp !DSRemovePropOpts
     | DSRenameProp !DSRenamePropOpts
     deriving stock (Show)
@@ -68,6 +70,14 @@ data DSAddPropOpts = DSAddPropOpts
     , numberFormat :: !(Maybe Text)
     , formula :: !(Maybe Text)
     , relatedDs :: !(Maybe Text)
+    }
+    deriving stock (Show, Generic)
+
+data DSAddOptionOpts = DSAddOptionOpts
+    { dataSourceId :: !(Maybe Text)
+    , propName :: !Text
+    , options :: ![Text]
+    -- ^ Raw @VALUE@ or @VALUE:color@ specs; parsed and validated in the handler.
     }
     deriving stock (Show, Generic)
 

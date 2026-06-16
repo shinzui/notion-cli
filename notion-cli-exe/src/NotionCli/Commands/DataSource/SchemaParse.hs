@@ -1,13 +1,18 @@
 module NotionCli.Commands.DataSource.SchemaParse (
     buildPropertySchema,
     renameSchema,
+    parseSelectOption,
+    parseSelectColor,
+    schemaOptions,
+    setSchemaOptions,
 ) where
 
 import Data.Text (Text)
 import Data.Text qualified as Text
+import Data.Vector (Vector)
 import Data.Vector qualified as Vector
 import Notion.V1.Common (UUID (..))
-import Notion.V1.Properties (NumberFormat (..), PropertySchema (..), RelationType (..), SelectOption (..))
+import Notion.V1.Properties (NumberFormat (..), PropertySchema (..), RelationType (..), SelectColor (..), SelectOption (..))
 
 -- | Build a PropertySchema from CLI arguments.
 buildPropertySchema ::
@@ -99,7 +104,7 @@ parseNumberFormat = \case
     "singapore_dollar" -> Right SingaporeDollar
     other -> Left $ "Unknown number format: " <> other <> ". Common formats: number, percent, dollar, euro, pound, yen"
 
-parseSelectOptions :: Maybe Text -> Vector.Vector SelectOption
+parseSelectOptions :: Maybe Text -> Vector SelectOption
 parseSelectOptions Nothing = Vector.empty
 parseSelectOptions (Just raw) =
     Vector.fromList
@@ -107,6 +112,66 @@ parseSelectOptions (Just raw) =
         | opt <- Text.splitOn "," raw
         , not (Text.null (Text.strip opt))
         ]
+
+{- | Parse a single option spec, @NAME@ or @NAME:color@, into a 'SelectOption'.
+
+Rejects names containing a comma, which Notion forbids in
+select/multi_select/status option names (the REST API returns
+@validation_error: Invalid select option, commas not allowed@). A trailing
+@:token@ is treated as a color only when @token@ is a recognized color name;
+otherwise the whole string (colons included) is the option name.
+-}
+parseSelectOption :: Text -> Either Text SelectOption
+parseSelectOption raw =
+    case breakOnLastColon raw of
+        Just (namePart, colorTok)
+            | Just col <- parseSelectColor colorTok -> mkOption (Text.strip namePart) (Just col)
+        _ -> mkOption (Text.strip raw) Nothing
+  where
+    mkOption name mCol
+        | Text.null name = Left "select option name cannot be empty"
+        | Text.isInfixOf "," name =
+            Left $ "select option names cannot contain commas (Notion restriction): " <> name
+        | otherwise = Right SelectOption{id = Nothing, name = name, color = mCol}
+
+-- | Parse a select-option color token. Returns 'Nothing' for unknown tokens.
+parseSelectColor :: Text -> Maybe SelectColor
+parseSelectColor = \case
+    "default" -> Just DefaultColor
+    "gray" -> Just Gray
+    "grey" -> Just Gray
+    "brown" -> Just Brown
+    "orange" -> Just Orange
+    "yellow" -> Just Yellow
+    "green" -> Just Green
+    "blue" -> Just Blue
+    "purple" -> Just Purple
+    "pink" -> Just Pink
+    "red" -> Just Red
+    _ -> Nothing
+
+-- | Split on the last colon, if any.
+breakOnLastColon :: Text -> Maybe (Text, Text)
+breakOnLastColon t =
+    case Text.breakOnEnd ":" t of
+        ("", _) -> Nothing
+        (before, after) -> Just (Text.dropEnd 1 before, after)
+
+-- | The option vector of a select/multi_select/status schema, if applicable.
+schemaOptions :: PropertySchema -> Maybe (Vector SelectOption)
+schemaOptions = \case
+    SelectSchema{selectOptions} -> Just selectOptions
+    MultiSelectSchema{multiSelectOptions} -> Just multiSelectOptions
+    StatusSchema{statusOptions} -> Just statusOptions
+    _ -> Nothing
+
+-- | Replace the option vector on a select/multi_select/status schema (no-op otherwise).
+setSchemaOptions :: Vector SelectOption -> PropertySchema -> PropertySchema
+setSchemaOptions opts = \case
+    s@SelectSchema{} -> s{selectOptions = opts}
+    s@MultiSelectSchema{} -> s{multiSelectOptions = opts}
+    s@StatusSchema{} -> s{statusOptions = opts}
+    other -> other
 
 -- | Update the schemaName field of a PropertySchema (used for renaming).
 renameSchema :: Text -> PropertySchema -> PropertySchema

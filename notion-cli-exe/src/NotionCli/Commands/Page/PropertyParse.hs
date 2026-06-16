@@ -28,9 +28,15 @@ import Notion.V1.PropertyValue (
 import Notion.V1.RichText (RichText (..), RichTextContent (..), TextContent (..), defaultAnnotations)
 import Text.Read (readMaybe)
 
--- | Parse a raw text value into a PropertyValue based on the property's schema.
-parsePropertyValue :: PropertySchema -> Text -> Either Text PropertyValue
-parsePropertyValue schema rawValue = case schema of
+{- | Parse a raw text value into a PropertyValue based on the property's schema.
+
+When @createMissing@ is 'True', unknown @select@/@multi_select@/@status@
+values are accepted as-is rather than rejected: Notion auto-creates the
+matching option when the page is written. With 'False' (the default), an
+unknown value is rejected with the valid-options list.
+-}
+parsePropertyValue :: Bool -> PropertySchema -> Text -> Either Text PropertyValue
+parsePropertyValue createMissing schema rawValue = case schema of
     TitleSchema{} ->
         Right $ titleValue (Vector.singleton (plainTextRichText rawValue))
     RichTextSchema{} ->
@@ -41,19 +47,19 @@ parsePropertyValue schema rawValue = case schema of
             Nothing -> Left $ "Invalid number: " <> rawValue
     SelectSchema{selectOptions} ->
         let validNames = Vector.toList (fmap (\SelectOption{name = n} -> n) selectOptions)
-         in if rawValue `elem` validNames
+         in if createMissing || rawValue `elem` validNames
                 then Right $ selectValue rawValue
                 else Left $ "Invalid select value: " <> rawValue <> ". Valid options: " <> Text.intercalate ", " validNames
     MultiSelectSchema{multiSelectOptions} ->
         let names = map Text.strip (Text.splitOn "," rawValue)
             validNames = Vector.toList (fmap (\SelectOption{name = n} -> n) multiSelectOptions)
             invalid = filter (`notElem` validNames) names
-         in if null invalid
+         in if createMissing || null invalid
                 then Right $ multiSelectValue names
                 else Left $ "Invalid multi-select values: " <> Text.intercalate ", " invalid <> ". Valid options: " <> Text.intercalate ", " validNames
     StatusSchema{statusOptions} ->
         let validNames = Vector.toList (fmap (\SelectOption{name = n} -> n) statusOptions)
-         in if rawValue `elem` validNames
+         in if createMissing || rawValue `elem` validNames
                 then Right $ statusValue rawValue
                 else Left $ "Invalid status value: " <> rawValue <> ". Valid options: " <> Text.intercalate ", " validNames
     CheckboxSchema{} ->

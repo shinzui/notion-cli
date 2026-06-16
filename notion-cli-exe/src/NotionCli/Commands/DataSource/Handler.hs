@@ -20,13 +20,14 @@ import Notion.V1.Filter (Filter (..), PropertyCondition (..), SelectCondition (.
 import Notion.V1.Filter qualified as F
 import Notion.V1.ListOf (ListOf (..))
 import Notion.V1.Pagination (paginateAll)
+import Notion.V1.Properties (SelectOption (..))
 import Notion.V1.Search (SearchRequest (..), dataSourceFilter, parseSearchResults, _SearchRequest)
 import Notion.V1.Views (ViewObject (..))
 import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Commands.DataSource.Filter (buildFilters)
 import NotionCli.Commands.DataSource.Print (printDataSource, printDataSourceJson, printQueryResults, printQueryResultsJson, printSchemaUpdateResult, printSearchResults, printSearchResultsJson, printViews, printViewsJson)
-import NotionCli.Commands.DataSource.SchemaParse (buildPropertySchema, renameSchema)
-import NotionCli.Commands.DataSource.Types (DSAddPropOpts (..), DSGetOpts (..), DSQueryOpts (..), DSRemovePropOpts (..), DSRenamePropOpts (..), DSSearchOpts (..), DSViewsOpts (..), DataSourceCommand (..), FilterLogic (..), SortDir (..), SortSpec (..))
+import NotionCli.Commands.DataSource.SchemaParse (buildPropertySchema, parseSelectOption, renameSchema, schemaOptions, setSchemaOptions)
+import NotionCli.Commands.DataSource.Types (DSAddOptionOpts (..), DSAddPropOpts (..), DSGetOpts (..), DSQueryOpts (..), DSRemovePropOpts (..), DSRenamePropOpts (..), DSSearchOpts (..), DSViewsOpts (..), DataSourceCommand (..), FilterLogic (..), SortDir (..), SortSpec (..))
 import NotionCli.Commands.Page.Types (OutputFormat (..))
 import NotionCli.Config.Types (ResolvedConfig (..))
 import NotionCli.Fzf (FzfConfig)
@@ -183,6 +184,47 @@ handleDataSourceCommand fzfConfig config methods = \case
                             , parent = Nothing
                             }
                 printSchemaUpdateResult "added" propName updatedDs
+    DSAddOption DSAddOptionOpts{dataSourceId = mDataSourceId, propName, options = rawOptions} -> do
+        let ResolvedConfig{dataDir = dir} = config
+        resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just DataSourceResource) mDataSourceId
+        -- Parse + validate the requested options up front (rejects commas).
+        newOptions <- case traverse parseSelectOption rawOptions of
+            Left err -> do
+                TextIO.hPutStrLn stderr ("Error: " <> err)
+                exitFailure
+            Right opts -> pure opts
+        ds <- retrieveDataSourceSmart methods resolvedId
+        let DataSourceObject{id = dsUuid, properties = schemaMap} = ds
+        case Map.lookup propName schemaMap of
+            Nothing -> do
+                let available = Map.keys schemaMap
+                TextIO.hPutStrLn stderr $ "Error: Property '" <> propName <> "' not found. Available properties: " <> Text.intercalate ", " available
+                exitFailure
+            Just existingSchema -> case schemaOptions existingSchema of
+                Nothing -> do
+                    TextIO.hPutStrLn stderr $ "Error: Property '" <> propName <> "' is not a select, multi_select, or status property."
+                    exitFailure
+                Just existing -> do
+                    -- Dedupe by name: appending an existing option is a no-op.
+                    let existingNames = [n | SelectOption{name = n} <- Vector.toList existing]
+                        toAdd = dedupeByName existingNames newOptions
+                    if null toAdd
+                        then TextIO.putStrLn $ "No new options to add to " <> propName <> " (all already present)."
+                        else do
+                            let merged = existing <> Vector.fromList toAdd
+                                updatedSchema = setSchemaOptions merged existingSchema
+                            updatedDs <-
+                                updateDataSource
+                                    methods
+                                    dsUuid
+                                    DataSources.UpdateDataSource
+                                        { title = Nothing
+                                        , icon = Nothing
+                                        , properties = Just (Map.singleton propName (Just updatedSchema))
+                                        , inTrash = Nothing
+                                        , parent = Nothing
+                                        }
+                            printSchemaUpdateResult "updated" propName updatedDs
     DSRemoveProp DSRemovePropOpts{dataSourceId = mDataSourceId, propName} -> do
         let ResolvedConfig{dataDir = dir} = config
         resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just DataSourceResource) mDataSourceId
@@ -266,6 +308,17 @@ convertSort SortSpec{sortProperty, sortDirection} =
             "created_time" -> TimestampSort FilterCreatedTime dir
             "last_edited_time" -> TimestampSort FilterLastEditedTime dir
             _ -> PropertySort sortProperty dir
+
+{- | Keep only the options whose name is neither already present on the
+property nor duplicated earlier in the request, preserving order.
+-}
+dedupeByName :: [Text] -> [SelectOption] -> [SelectOption]
+dedupeByName existingNames = go existingNames
+  where
+    go _ [] = []
+    go seen (opt@SelectOption{name = n} : rest)
+        | n `elem` seen = go seen rest
+        | otherwise = opt : go (n : seen) rest
 
 {- | Retrieve a data source, falling back to "look up as a database and
 use its sole data source" when the ID is really a database ID. On a

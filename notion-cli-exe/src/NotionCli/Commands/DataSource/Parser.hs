@@ -4,7 +4,7 @@ module NotionCli.Commands.DataSource.Parser (
 
 import Data.Map.Strict qualified as Map
 import Data.Text qualified as Text
-import NotionCli.Commands.DataSource.Types (DSAddPropOpts (..), DSGetOpts (..), DSQueryOpts (..), DSRemovePropOpts (..), DSRenamePropOpts (..), DSSearchOpts (..), DSViewsOpts (..), DataSourceCommand (..), FilterExpr (..), FilterLogic (..), FilterOp (..), SortDir (..), SortSpec (..))
+import NotionCli.Commands.DataSource.Types (DSAddOptionOpts (..), DSAddPropOpts (..), DSGetOpts (..), DSQueryOpts (..), DSRemovePropOpts (..), DSRenamePropOpts (..), DSSearchOpts (..), DSViewsOpts (..), DataSourceCommand (..), FilterExpr (..), FilterLogic (..), FilterOp (..), SortDir (..), SortSpec (..))
 import NotionCli.Commands.Page.Types (OutputFormat (..))
 import Numeric.Natural (Natural)
 import Options.Applicative
@@ -18,6 +18,7 @@ dataSourceCommandParser =
             <> command "views" (info (DSViews <$> dsViewsParser <**> helper) (progDesc "List views on a data source"))
             <> command "search" (info (DSSearch <$> dsSearchParser <**> helper) (progDesc "Search for data sources by name"))
             <> command "add-prop" (info (DSAddProp <$> dsAddPropParser <**> helper) (progDesc "Add a new property to the schema"))
+            <> command "add-option" (info (DSAddOption <$> dsAddOptionParser <**> helper) (progDesc "Add options to a select/multi_select/status property (non-destructive)"))
             <> command "remove-prop" (info (DSRemoveProp <$> dsRemovePropParser <**> helper) (progDesc "Remove a property from the schema"))
             <> command "rename-prop" (info (DSRenameProp <$> dsRenamePropParser <**> helper) (progDesc "Rename a property in the schema"))
         )
@@ -162,6 +163,13 @@ dsAddPropParser =
         <*> optional (Text.pack <$> strOption (long "number-format" <> metavar "FORMAT" <> help "Number format (e.g. number, percent, dollar, euro)"))
         <*> optional (Text.pack <$> strOption (long "formula" <> metavar "EXPRESSION" <> help "Formula expression"))
         <*> optional (Text.pack <$> strOption (long "related-ds" <> metavar "DS_ID" <> help "Related data source ID for relation type"))
+
+dsAddOptionParser :: Parser DSAddOptionOpts
+dsAddOptionParser =
+    DSAddOptionOpts
+        <$> optional (Text.pack <$> strArgument (metavar "DATA_SOURCE_ID_OR_ALIAS" <> help "A Notion data source ID, alias, or share URL (uses FZF if not provided)"))
+        <*> (Text.pack <$> strOption (long "prop" <> metavar "NAME" <> help "Name of the select/multi_select/status property"))
+        <*> some (Text.pack <$> strOption (long "option" <> metavar "VALUE[:color]" <> help "Option to add (repeatable). Optional :color is one of default, gray, brown, orange, yellow, green, blue, purple, pink, red."))
 
 dsRemovePropParser :: Parser DSRemovePropOpts
 dsRemovePropParser =

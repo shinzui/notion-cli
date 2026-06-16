@@ -52,10 +52,10 @@ This section must always reflect the actual current state of the work.
 
 - [x] **M0 — Confirm notion-client capabilities.** (2026-06-16) Both calls already exist in the `Methods` record (`Notion.V1`, notion-client `src/Notion/V1.hs`): `createDatabase :: CreateDatabase -> IO DatabaseObject` (line 168) and `updateDataSource :: DataSourceID -> UpdateDataSource -> IO DataSourceObject` (line 176). No binding extension or raw REST needed. See Surprises & Discoveries for the exact types.
 - [x] **M1 — `ntn database create`.** (2026-06-16) Added `DatabaseCreate !DatabaseCreateOpts` to the `database` group. `--page PARENT --title T [--prop NAME:TYPE[:OPTS]]... [--title-prop NAME] [--alias K | --auto-alias] [--json]`. A title property (default name `Name`) is auto-injected unless a `--prop ...:title` is supplied. Prints database ID + data-source ID(s) and optionally creates a `database` alias. Reuses `buildPropertySchema`/`plainTextRichText`. Compiles clean.
-- [ ] **M2 — Select-option management + non-destructive editing.**
-  - [ ] `ntn datasource add-option DS --prop NAME --option VALUE[:color]` (repeatable) — appends options to an existing `select`/`multi_select`/`status` property.
-  - [ ] Reject option names that contain a comma with a clear error (Notion forbids commas in option names).
-  - [ ] `ntn page set ... --create-missing-options` flag (or auto-create) so setting an unknown select value creates the option instead of erroring.
+- [x] **M2 — Select-option management + non-destructive editing.** (2026-06-16)
+  - [x] `ntn datasource add-option DS --prop NAME --option VALUE[:color]` (repeatable) — appends options to an existing `select`/`multi_select`/`status` property. Dedupes by name (idempotent); errors if the prop is missing or not an option-bearing type.
+  - [x] Reject option names that contain a comma with a clear error (`parseSelectOption` in `SchemaParse.hs`). Validation lives at the single-`--option` boundary; see Decision Log for why `--options` (comma-separated) cannot.
+  - [x] `ntn page set ... --create-missing-options` flag threaded through `handleAssignment`/`parseAndResolve`/`parsePropertyValue`; unknown select/multi_select/status values pass through (Notion auto-creates on update). Default behavior unchanged.
 - [ ] **M3 — Accept a database alias/ID in `datasource query`.** Route database-typed aliases/IDs through `retrieveDataSourceSmart` so single-source databases resolve to their sole data source; keep the multi-source disambiguation error.
 - [ ] **M4 — Operator-listing `--where` errors.** When an operator is unknown, list the valid operators in the error; ideally scope the list to the property type.
 - [ ] Update `docs/` help topics and shell-completion/handbook text for the new commands and flags.
@@ -95,6 +95,14 @@ Record every decision made while working on the plan.
 - Decision: For Gap 3, reuse the existing `retrieveDataSourceSmart` fallback instead of writing new resolution logic.
   Rationale: The capability already exists (see Surprises); only the alias `allowedTypes` guard needs to admit `database`.
   Date: 2026-06-15
+
+- Decision: Enforce the "no commas in option names" rule at the single-`--option` boundary (`parseSelectOption`), not inside `parseSelectOptions` (the comma-separated `--options`/create `--prop ...:opts` parser).
+  Rationale: For `--options "a,b"` the comma *is* the separator, so a literal comma in a name is unexpressible and a post-split piece can never contain one — validation there would be dead code. The only place a whole option name is taken as one unit (and therefore where `"Marin County, CA"` is detectable as a single mistaken name) is `add-option`'s repeatable `--option`. `parseSelectOption` is also where `:color` parsing lives. The plan's M2 acceptance test (`add-option ... --option "Marin County, CA"` → comma error) is satisfied exactly.
+  Date: 2026-06-16
+
+- Decision: `database create` injects a title property named `Name` (overridable via `--title-prop`) unless the user supplies a `--prop ...:title`.
+  Rationale: Notion requires exactly one title property in a data source; a created database with none is invalid. Defaulting to `Name` matches Notion's own default and the plan's stated outcome ("get a `Name`/title property").
+  Date: 2026-06-16
 
 
 ## Outcomes & Retrospective

@@ -85,7 +85,7 @@ handlePageCommand resolveUser fzfConfig config methods = \case
             else do
                 mSchema <- fetchParentSchema methods pageParent
                 printPageProps resolveUser methods pageProps mSchema
-    PageSet PageSetOpts{pageId = mPageId, propAssignments, fileAssignments} -> do
+    PageSet PageSetOpts{pageId = mPageId, propAssignments, fileAssignments, createMissingOptions} -> do
         let ResolvedConfig{dataDir = dir} = config
         when (null propAssignments && null fileAssignments) $ do
             TextIO.hPutStrLn stderr "Error: At least one --prop or --file assignment is required."
@@ -107,7 +107,7 @@ handlePageCommand resolveUser fzfConfig config methods = \case
                             PageObject{properties = p} <- retrievePage methods uuid
                             pure p
                         else pure Map.empty
-                parsedProps <- mapM (handleAssignment dir (workspaceName config) schemaMap currentProps) propAssignments
+                parsedProps <- mapM (handleAssignment createMissingOptions dir (workspaceName config) schemaMap currentProps) propAssignments
                 fileProps <- mapM (uploadFileAssignment methods) fileAssignments
                 let allProps = parsedProps <> fileProps
                     update = mkUpdatePage (Map.fromList allProps)
@@ -146,7 +146,7 @@ handlePageCommand resolveUser fzfConfig config methods = \case
                             TextIO.hPutStrLn stderr "Error: --prop/--file require a database or data-source parent. This page has a page parent with no schema."
                             exitFailure
                         Just schemaMap -> do
-                            pProps <- mapM (handleAssignment dir (workspaceName config) schemaMap Map.empty) propAssignments
+                            pProps <- mapM (handleAssignment False dir (workspaceName config) schemaMap Map.empty) propAssignments
                             fProps <- mapM (uploadFileAssignment methods) fileAssignments
                             pure (pProps <> fProps)
                 else pure []
@@ -217,8 +217,8 @@ handlePageCommand resolveUser fzfConfig config methods = \case
             TextIO.putStrLn $ "Alias " <> bold ("'" <> k <> "'") <> " created."
 
 -- | Handle a property assignment with support for =, +=, and -= operators.
-handleAssignment :: FilePath -> Text -> Map.Map Text PropertySchema -> Map.Map Text PropertyValue -> (Text, AssignOp, Text) -> IO (Text, PropertyValue)
-handleAssignment dir workspace schemaMap currentProps (propName, op, rawValue) =
+handleAssignment :: Bool -> FilePath -> Text -> Map.Map Text PropertySchema -> Map.Map Text PropertyValue -> (Text, AssignOp, Text) -> IO (Text, PropertyValue)
+handleAssignment createMissing dir workspace schemaMap currentProps (propName, op, rawValue) =
     case Map.lookup propName schemaMap of
         Nothing -> do
             let available = Map.keys schemaMap
@@ -226,12 +226,12 @@ handleAssignment dir workspace schemaMap currentProps (propName, op, rawValue) =
             exitFailure
         Just schema -> case op of
             OpReplace -> do
-                pv <- parseAndResolve dir workspace schema rawValue
+                pv <- parseAndResolve createMissing dir workspace schema rawValue
                 pure (propName, pv)
             OpAppend -> do
                 case schema of
                     RelationSchema{} -> do
-                        newPv <- parseAndResolve dir workspace schema rawValue
+                        newPv <- parseAndResolve createMissing dir workspace schema rawValue
                         let existingIds = extractRelationIds (Map.lookup propName currentProps)
                             newIds = extractRelationIdsFromValue newPv
                             merged = existingIds <> filter (`notElem` existingIds) newIds
@@ -242,7 +242,7 @@ handleAssignment dir workspace schemaMap currentProps (propName, op, rawValue) =
             OpRemove -> do
                 case schema of
                     RelationSchema{} -> do
-                        removePv <- parseAndResolve dir workspace schema rawValue
+                        removePv <- parseAndResolve createMissing dir workspace schema rawValue
                         let existingIds = extractRelationIds (Map.lookup propName currentProps)
                             removeIds = extractRelationIdsFromValue removePv
                             remaining = filter (`notElem` removeIds) existingIds
@@ -252,9 +252,9 @@ handleAssignment dir workspace schemaMap currentProps (propName, op, rawValue) =
                         exitFailure
 
 -- | Parse a raw value and resolve any aliases in relation IDs.
-parseAndResolve :: FilePath -> Text -> PropertySchema -> Text -> IO PropertyValue
-parseAndResolve dir workspace schema rawValue =
-    case parsePropertyValue schema rawValue of
+parseAndResolve :: Bool -> FilePath -> Text -> PropertySchema -> Text -> IO PropertyValue
+parseAndResolve createMissing dir workspace schema rawValue =
+    case parsePropertyValue createMissing schema rawValue of
         Left err -> do
             TextIO.hPutStrLn stderr $ "Error: " <> err
             exitFailure
