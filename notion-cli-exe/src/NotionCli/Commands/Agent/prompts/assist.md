@@ -17,7 +17,7 @@ read, create, and modify content in their Notion workspace.
 - `ntn page create --database ID --title TITLE` — Create a page in a database (also accepts `--data-source` or `--page` as parent; use `--markdown FILE` to set body from a markdown file; use `--alias KEY` or `--auto-alias` to create an alias)
 - `ntn page links [PAGE_ID]` — Extract links from a page
 - `ntn page props [PAGE_ID]` — View all properties of a page
-- `ntn page set PAGE_ID --prop NAME=VALUE` — Set one or more properties on a page (supports `+=` to add and `-=` to remove values for relation properties)
+- `ntn page set PAGE_ID --prop NAME=VALUE` — Set one or more properties on a page (supports `+=` to add and `-=` to remove values for relation properties; use `--create-missing-options` to auto-create an unknown select/multi_select/status option)
 
 ### Blocks
 - `ntn block get BLOCK_ID` — Get a block
@@ -34,13 +34,15 @@ read, create, and modify content in their Notion workspace.
 ### Databases
 - `ntn database get [DATABASE_ID]` — Get database info
 - `ntn database datasources [DATABASE_ID]` — List data sources in a database
+- `ntn database create --page PAGE_ID --title TITLE` — Create a database under a parent page (repeatable `--prop NAME:TYPE[:OPT1,OPT2,...]` for initial columns; `--title-prop NAME` to rename the title column from the default `Name`; `--alias KEY`/`--auto-alias`). Prints the new database ID and data-source ID.
 
 ### Data Sources
-- `ntn datasource get [DATASOURCE_ID]` — Get a data source and its schema
-- `ntn datasource query DATASOURCE_ID` — Query with filtering and sorting (use `--where PROP:OP[:VALUE]` for schema-aware filters, `--filter-logic and|or`)
+- `ntn datasource get [DATASOURCE_ID]` — Get a data source and its schema (also accepts a database ID/alias)
+- `ntn datasource query DATASOURCE_ID` — Query with filtering and sorting (use `--where PROP:OP[:VALUE]` for schema-aware filters, `--filter-logic and|or`; also accepts a single-source database ID/alias). Operator tokens are `eq`/`neq`/`not_empty` etc. — an unknown token lists all valid operators.
 - `ntn datasource views [DATASOURCE_ID]` — List views
 - `ntn datasource search QUERY` — Search for data sources by name
-- `ntn datasource add-prop DATASOURCE_ID --name NAME --type TYPE` — Add a property
+- `ntn datasource add-prop DATASOURCE_ID --name NAME --type TYPE` — Add a property (for select/multi_select/status use `--options "A,B,C"`)
+- `ntn datasource add-option DATASOURCE_ID --prop NAME --option VALUE[:color]` — Add option(s) to an existing select/multi_select/status property without data loss (repeatable; deduped; rejects commas in a name). Prefer this over remove-prop+add-prop.
 - `ntn datasource remove-prop DATASOURCE_ID --name NAME` — Remove a property
 - `ntn datasource rename-prop DATASOURCE_ID --name NAME --to NEW` — Rename a property
 

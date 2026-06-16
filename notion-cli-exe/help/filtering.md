@@ -35,8 +35,11 @@ THE --where FLAG
 
 OPERATORS BY PROPERTY TYPE
 
-  The available operators depend on the property type. Using an
-  unsupported operator produces a clear error message.
+  The available operators depend on the property type. An unrecognized
+  operator token (e.g. "equals" instead of "eq", or "is_not_empty"
+  instead of "not_empty") is rejected with the full list of valid
+  tokens. An operator that is recognized but not valid for the target
+  property type produces a clear per-type error message.
 
   Text properties (title, rich_text, url, email, phone_number):
 

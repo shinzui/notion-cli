@@ -10,6 +10,7 @@ COMMAND OVERVIEW
   Database commands:
     database get ID            Retrieve database metadata
     database datasources ID    List data sources in a database
+    database create            Create a database under a parent page
 
   Data source commands:
     datasource get ID          Retrieve data source schema and metadata
@@ -17,8 +18,15 @@ COMMAND OVERVIEW
     datasource views ID        List saved views on a data source
     datasource search QUERY    Search workspace for data sources
     datasource add-prop ID     Add a property to the schema
+    datasource add-option ID   Add options to a select/status property
     datasource remove-prop ID  Remove a property from the schema
     datasource rename-prop ID  Rename a property without affecting data
+
+  Most data source commands (get, query, views, add-prop, add-option,
+  remove-prop, rename-prop) also accept a database ID or alias: a
+  single-data-source database resolves to its one data source
+  automatically. A multi-source database lists its data sources and
+  exits so you can pick one.
 
   View commands:
     view get ID                Retrieve a view's details
@@ -51,6 +59,36 @@ DATABASE COMMANDS
 
     ntn database datasources my-tasks
 
+  ntn database create --page PAGE_ID_OR_ALIAS --title TITLE
+
+  Creates a new database as a subpage of a parent page and prints the
+  new database ID and its data-source ID. A title (primary) property
+  named "Name" is created automatically; override the name with
+  --title-prop:
+
+    ntn database create --page my-page --title "Reconciliation Tasks"
+    ntn database create --page my-page --title "Tasks" --title-prop "Task"
+
+  Add initial schema columns with repeatable --prop NAME:TYPE specs.
+  For select, multi_select, and status types, append comma-separated
+  options as a third segment, NAME:TYPE:OPT1,OPT2,...:
+
+    ntn database create --page my-page --title "Tasks" \
+      --prop "Status:select:Todo,Doing,Done" \
+      --prop "Owner:people" \
+      --prop "Due:date"
+
+  (Property types needing extra configuration — formula, relation, and
+  number formats — are best added afterward with "datasource add-prop".)
+
+  Create an alias for the new database with --alias KEY, or derive one
+  from the title with --auto-alias:
+
+    ntn database create --page my-page --title "Tasks" --auto-alias
+
+  Use --json for the raw created-database object. Note: create is not
+  idempotent — each run makes a new database.
+
 DATA SOURCE COMMANDS
 
   ntn datasource get DATA_SOURCE_ID_OR_ALIAS
@@ -80,6 +118,11 @@ QUERYING A DATA SOURCE
 
     ntn datasource query my-source
 
+  The argument may be a database ID or alias too; a single-data-source
+  database resolves to its one data source automatically:
+
+    ntn datasource query my-database-alias
+
   Use --json to get the full page objects as JSON:
 
     ntn datasource query my-source --json
@@ -98,7 +141,11 @@ QUERYING A DATA SOURCE
 ADVANCED FILTERING
 
   Use --where for schema-aware filtering across all property types.
-  The format is PROPERTY:OPERATOR or PROPERTY:OPERATOR:VALUE.
+  The format is PROPERTY:OPERATOR or PROPERTY:OPERATOR:VALUE. The
+  operator tokens are listed below (note: it is "eq"/"neq"/"not_empty",
+  not "equals"/"is_not_empty"). An unrecognized operator prints the full
+  list of valid tokens; the operators valid for a given property type are
+  enforced when the filter is built.
 
   Text operators (title, rich_text, url, email, phone_number):
 
@@ -202,6 +249,12 @@ SCHEMA MANAGEMENT
     ntn datasource add-prop my-source \
       --name "Tags" --type multi_select --options "Frontend,Backend,Infra"
 
+  Commas separate options, so an option name cannot itself contain a
+  comma — Notion forbids commas in option names. To add an option whose
+  name might look like it needs one (e.g. a city/state), add it
+  individually with "datasource add-option" (below), which rejects a
+  comma in a single option name with a clear error.
+
   For number types, use --number-format to set the display format
   (defaults to plain number):
 
@@ -224,6 +277,27 @@ SCHEMA MANAGEMENT
   Supported types: title, rich_text, number, select, multi_select,
   date, people, files, checkbox, url, email, phone_number, formula,
   relation, status.
+
+  ntn datasource add-option DATA_SOURCE_ID_OR_ALIAS --prop NAME --option VALUE
+
+  Adds one or more options to an existing select, multi_select, or
+  status property WITHOUT destroying the column or its data. The
+  --option flag is repeatable, and an optional :color suffix sets the
+  option color (one of default, gray, brown, orange, yellow, green,
+  blue, purple, pink, red):
+
+    ntn datasource add-option my-source --prop Chapter --option "Austin TX"
+    ntn datasource add-option my-source --prop Chapter \
+      --option "San Francisco CA:blue" --option "Marin County CA:green"
+
+  Adding an option that already exists is a no-op (options are deduped
+  by name). An option name containing a comma is rejected:
+
+    ntn datasource add-option my-source --prop Chapter --option "Marin County, CA"
+    Error: select option names cannot contain commas (Notion restriction): Marin County, CA
+
+  Prefer this over remove-prop + add-prop, which would delete every
+  existing cell value in the column.
 
   ntn datasource remove-prop DATA_SOURCE_ID_OR_ALIAS --name NAME
 

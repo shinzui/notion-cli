@@ -172,6 +172,17 @@ SETTING PAGE PROPERTIES
   all available properties. If an invalid value is provided for a
   select or status property, the error lists valid options.
 
+  Use --create-missing-options to accept a select, multi_select, or
+  status value that is not yet a defined option: Notion creates the
+  option automatically when the page is updated, instead of the value
+  being rejected:
+
+    ntn page set my-task --prop 'Chapter=Sonoma-Napa CA' --create-missing-options
+
+  Without the flag, behavior is unchanged (unknown values are rejected
+  with the valid-options list). To add options to the schema without
+  touching any page, use "ntn datasource add-option".
+
 WORKSPACE SELECTION
 
   All page commands use the resolved workspace configuration to

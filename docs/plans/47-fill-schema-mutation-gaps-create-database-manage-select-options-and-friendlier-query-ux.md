@@ -58,8 +58,8 @@ This section must always reflect the actual current state of the work.
   - [x] `ntn page set ... --create-missing-options` flag threaded through `handleAssignment`/`parseAndResolve`/`parsePropertyValue`; unknown select/multi_select/status values pass through (Notion auto-creates on update). Default behavior unchanged.
 - [x] **M3 — Accept a database alias/ID in `datasource query`.** (2026-06-16) Added a `resolveDataSourceObject` helper that resolves with `allowedTypes = [DataSourceResource, DatabaseResource]` and routes through `retrieveDataSourceSmart`, returning the full `DataSourceObject` (id + schema reused, no double fetch). Applied to `get`, `query`, `views`, `add-prop`, `add-option`, `remove-prop`, `rename-prop`. Multi-source disambiguation error preserved.
 - [x] **M4 — Operator-listing `--where` errors.** (2026-06-16) Refactored `parseOp` onto a single-source `operatorTable`; `unknownOperatorError` appends the sorted token list (`Unknown filter operator 'equals'. Valid operators: after, before, ..., eq, ...`). Per-type scoping deferred (schema isn't known at parse time); `Filter.hs` already gives per-type errors at build time and `docs/filtering.md` documents the per-type table. Pure core extracted as `parseFilterExprString` for tests.
-- [ ] Update `docs/` help topics and shell-completion/handbook text for the new commands and flags.
-- [ ] Update the bundled Claude Code kit/skill prompt (the `CLAUDE.md`-style command catalog) so agents know `database create`, `datasource add-option`, and the new flags exist.
+- [x] Update `docs/` help topics for the new commands and flags. (2026-06-16) `help/databases.md` (database create, datasource add-option, db-alias acceptance, operator-token note), `help/pages.md` (`--create-missing-options`), `help/filtering.md` (unknown-token error). These are the embedded `ntn help <topic>` sources.
+- [x] Update the bundled agent command catalog so agents know the new commands/flags exist. (2026-06-16) `notion-cli-exe/src/NotionCli/Commands/Agent/prompts/assist.md` — the embedded `ntn agent assist` prompt — now lists `database create`, `datasource add-option`, the db-alias acceptance on `get`/`query`, and `page set --create-missing-options`.
 
 
 ## Surprises & Discoveries
@@ -114,7 +114,20 @@ Record every decision made while working on the plan.
 Summarize outcomes, gaps, and lessons learned at major milestones or at completion.
 Compare the result against the original purpose.
 
-(To be filled during and after implementation.)
+**Completion (2026-06-16).** All four gaps from the motivating session are closed and the end-to-end "create a tracking database and populate it" workflow now runs entirely from `ntn`:
+
+- **Gap 1 (M1):** `ntn database create --page P --title T [--prop NAME:TYPE[:OPTS]]...` creates a database as a subpage and prints the database + data-source IDs. A `Name` title property is auto-injected (overridable). No external tool needed.
+- **Gap 2 (M2):** `ntn datasource add-option DS --prop NAME --option VALUE[:color]` appends options non-destructively (deduped, idempotent); `parseSelectOption` rejects commas in a name; `ntn page set --create-missing-options` lets Notion auto-create an unknown option on update.
+- **Gap 3 (M3):** a shared `resolveDataSourceObject` helper widens alias resolution to accept `database` aliases/IDs and routes through `retrieveDataSourceSmart`, applied to `get`/`query`/`views`/`add-prop`/`add-option`/`remove-prop`/`rename-prop`. The refactor also removed redundant second retrieves in `query --where`/`remove-prop`/`rename-prop`.
+- **Gap 4 (M4):** `parseOp` now sources from one `operatorTable`; unknown tokens yield `Unknown filter operator '<op>'. Valid operators: ...` with the full sorted list.
+
+**Surprises that shaped the work:**
+- M0 was a no-op spike: `createDatabase` and `updateDataSource` already existed in the plan-42 `Methods` record, so no binding or raw-REST work was required.
+- The "comma validation in `parseSelectOptions`" item in the plan was not literally achievable — for the comma-separated `--options` flag the comma *is* the separator, so a post-split piece can never contain one. The actionable validation lives instead at the single-`--option` boundary (`parseSelectOption`), which is exactly where the motivating-session mistake (`"Marin County, CA"`) is expressible. Recorded in the Decision Log.
+
+**Validation:** `cabal build all` and `cabal test all` are green (162 notion-cli tests, +18 new covering operator-error text, `parseSelectOption` comma/color, and the `--create-missing-options` branch). Offline smoke checks confirmed the new `--help` output and the parse-time operator error listing `eq`. The two write-path commands that need a live workspace (`database create`, `datasource add-option`) and the `--create-missing-options` round trip were not exercised against the real Notion API in this session — they should be smoke-tested per the "Manual end-to-end smoke" block before relying on them in anger.
+
+**Lessons:** Returning the full `DataSourceObject` from the shared resolver (rather than just an ID) turned the M3 plumbing into a net simplification — three handlers dropped a redundant retrieve. Threading a single `Bool` (`createMissing`) through the existing `handleAssignment`/`parseAndResolve`/`parsePropertyValue` chain kept the default behavior byte-for-byte identical, which the new unit tests pin down.
 
 
 ## Context and Orientation
