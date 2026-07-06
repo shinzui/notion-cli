@@ -7,7 +7,7 @@ module NotionCli.Commands.DataSource.Parser (
 import Data.List (intercalate, sort)
 import Data.Map.Strict qualified as Map
 import Data.Text qualified as Text
-import NotionCli.Commands.DataSource.Types (DSAddOptionOpts (..), DSAddPropOpts (..), DSGetOpts (..), DSQueryOpts (..), DSRemovePropOpts (..), DSRenamePropOpts (..), DSSearchOpts (..), DSViewsOpts (..), DataSourceCommand (..), FilterExpr (..), FilterLogic (..), FilterOp (..), SortDir (..), SortSpec (..))
+import NotionCli.Commands.DataSource.Types (DSAddOptionOpts (..), DSAddPropOpts (..), DSGetOpts (..), DSQueryOpts (..), DSRemoveOptionOpts (..), DSRemovePropOpts (..), DSRenamePropOpts (..), DSSearchOpts (..), DSUpdateOptionOpts (..), DSViewsOpts (..), DataSourceCommand (..), FilterExpr (..), FilterLogic (..), FilterOp (..), SortDir (..), SortSpec (..))
 import NotionCli.Commands.Page.Types (OutputFormat (..))
 import Numeric.Natural (Natural)
 import Options.Applicative
@@ -22,6 +22,8 @@ dataSourceCommandParser =
             <> command "search" (info (DSSearch <$> dsSearchParser <**> helper) (progDesc "Search for data sources by name"))
             <> command "add-prop" (info (DSAddProp <$> dsAddPropParser <**> helper) (progDesc "Add a new property to the schema"))
             <> command "add-option" (info (DSAddOption <$> dsAddOptionParser <**> helper) (progDesc "Add options to a select/multi_select/status property (non-destructive)"))
+            <> command "update-option" (info (DSUpdateOption <$> dsUpdateOptionParser <**> helper) (progDesc "Rename or recolor an option on a select/multi_select/status property (in place, non-destructive)"))
+            <> command "remove-option" (info (DSRemoveOption <$> dsRemoveOptionParser <**> helper) (progDesc "Remove option(s) from a select/multi_select/status property (destructive; requires --force)"))
             <> command "remove-prop" (info (DSRemoveProp <$> dsRemovePropParser <**> helper) (progDesc "Remove a property from the schema"))
             <> command "rename-prop" (info (DSRenameProp <$> dsRenamePropParser <**> helper) (progDesc "Rename a property in the schema"))
         )
@@ -193,6 +195,23 @@ dsAddOptionParser =
         <$> optional (Text.pack <$> strArgument (metavar "DATA_SOURCE_ID_OR_ALIAS" <> help "A Notion data source ID, alias, or share URL (uses FZF if not provided)"))
         <*> (Text.pack <$> strOption (long "prop" <> metavar "NAME" <> help "Name of the select/multi_select/status property"))
         <*> some (Text.pack <$> strOption (long "option" <> metavar "VALUE[:color]" <> help "Option to add (repeatable). Optional :color is one of default, gray, brown, orange, yellow, green, blue, purple, pink, red."))
+
+dsUpdateOptionParser :: Parser DSUpdateOptionOpts
+dsUpdateOptionParser =
+    DSUpdateOptionOpts
+        <$> optional (Text.pack <$> strArgument (metavar "DATA_SOURCE_ID_OR_ALIAS" <> help "A Notion data source ID, alias, or share URL (uses FZF if not provided)"))
+        <*> (Text.pack <$> strOption (long "prop" <> metavar "NAME" <> help "Name of the select/multi_select/status property"))
+        <*> (Text.pack <$> strOption (long "option" <> metavar "OLD" <> help "Current name of the option to update"))
+        <*> optional (Text.pack <$> strOption (long "to" <> metavar "NEW" <> help "New option name (id preserved; tagged pages keep their value)"))
+        <*> optional (Text.pack <$> strOption (long "color" <> metavar "COLOR" <> help "New option color: one of default, gray, brown, orange, yellow, green, blue, purple, pink, red"))
+
+dsRemoveOptionParser :: Parser DSRemoveOptionOpts
+dsRemoveOptionParser =
+    DSRemoveOptionOpts
+        <$> optional (Text.pack <$> strArgument (metavar "DATA_SOURCE_ID_OR_ALIAS" <> help "A Notion data source ID, alias, or share URL (uses FZF if not provided)"))
+        <*> (Text.pack <$> strOption (long "prop" <> metavar "NAME" <> help "Name of the select/multi_select/status property"))
+        <*> some (Text.pack <$> strOption (long "option" <> metavar "NAME" <> help "Option to remove (repeatable)"))
+        <*> switch (long "force" <> help "Confirm removal; pages using the option lose the value")
 
 dsRemovePropParser :: Parser DSRemovePropOpts
 dsRemovePropParser =

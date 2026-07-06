@@ -43,6 +43,8 @@ read, create, and modify content in their Notion workspace.
 - `ntn datasource search QUERY` — Search for data sources by name
 - `ntn datasource add-prop DATASOURCE_ID --name NAME --type TYPE` — Add a property (for select/multi_select/status use `--options "A,B,C"`)
 - `ntn datasource add-option DATASOURCE_ID --prop NAME --option VALUE[:color]` — Add option(s) to an existing select/multi_select/status property without data loss (repeatable; deduped; rejects commas in a name). Prefer this over remove-prop+add-prop.
+- `ntn datasource update-option DATASOURCE_ID --prop NAME --option OLD [--to NEW] [--color COLOR]` — Rename and/or recolor an existing option in place (non-destructive: the option keeps its id, so tagged pages keep their value). Requires at least one of `--to`/`--color`.
+- `ntn datasource remove-option DATASOURCE_ID --prop NAME --option VALUE --force` — Remove option(s) from a select/multi_select/status property (repeatable). DESTRUCTIVE: clears the value on any page using a removed option; requires `--force`.
 - `ntn datasource remove-prop DATASOURCE_ID --name NAME` — Remove a property
 - `ntn datasource rename-prop DATASOURCE_ID --name NAME --to NEW` — Rename a property
 

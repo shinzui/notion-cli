@@ -5,6 +5,7 @@ module NotionCli.Commands.DataSource.Handler (
 import Control.Exception (SomeException, fromException, throwIO, try)
 import Data.Foldable (for_)
 import Data.Map.Strict qualified as Map
+import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.IO qualified as TextIO
@@ -26,8 +27,8 @@ import Notion.V1.Views (ViewObject (..))
 import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Commands.DataSource.Filter (buildFilters)
 import NotionCli.Commands.DataSource.Print (printDataSource, printDataSourceJson, printQueryResults, printQueryResultsJson, printSchemaUpdateResult, printSearchResults, printSearchResultsJson, printViews, printViewsJson)
-import NotionCli.Commands.DataSource.SchemaParse (buildPropertySchema, parseSelectOption, renameSchema, schemaOptions, setSchemaOptions)
-import NotionCli.Commands.DataSource.Types (DSAddOptionOpts (..), DSAddPropOpts (..), DSGetOpts (..), DSQueryOpts (..), DSRemovePropOpts (..), DSRenamePropOpts (..), DSSearchOpts (..), DSViewsOpts (..), DataSourceCommand (..), FilterLogic (..), SortDir (..), SortSpec (..))
+import NotionCli.Commands.DataSource.SchemaParse (buildPropertySchema, parseSelectColorE, parseSelectOption, removeOptionByName, renameSchema, schemaOptions, setSchemaOptions, updateOptionByName)
+import NotionCli.Commands.DataSource.Types (DSAddOptionOpts (..), DSAddPropOpts (..), DSGetOpts (..), DSQueryOpts (..), DSRemoveOptionOpts (..), DSRemovePropOpts (..), DSRenamePropOpts (..), DSSearchOpts (..), DSUpdateOptionOpts (..), DSViewsOpts (..), DataSourceCommand (..), FilterLogic (..), SortDir (..), SortSpec (..))
 import NotionCli.Commands.Page.Types (OutputFormat (..))
 import NotionCli.Config.Types (ResolvedConfig (..))
 import NotionCli.Fzf (FzfConfig)
@@ -217,6 +218,99 @@ handleDataSourceCommand fzfConfig config methods = \case
                                         , parent = Nothing
                                         }
                             printSchemaUpdateResult "updated" propName updatedDs
+    DSUpdateOption DSUpdateOptionOpts{dataSourceId = mDataSourceId, propName, optionName = targetName, newName = mNewName, newColor = mNewColor} -> do
+        -- Validate the requested color up front, before any network call.
+        mColor <- case mNewColor of
+            Nothing -> pure Nothing
+            Just tok -> case parseSelectColorE tok of
+                Left err -> do
+                    TextIO.hPutStrLn stderr ("Error: " <> err)
+                    exitFailure
+                Right col -> pure (Just col)
+        -- Require at least one thing to change; a no-op is an error, not a silent PATCH.
+        case (mNewName, mColor) of
+            (Nothing, Nothing) -> do
+                TextIO.hPutStrLn stderr "Error: nothing to update: pass --to and/or --color"
+                exitFailure
+            _ -> pure ()
+        DataSourceObject{id = dsUuid, properties = schemaMap} <- resolveDataSourceObject fzfConfig config methods mDataSourceId
+        case Map.lookup propName schemaMap of
+            Nothing -> do
+                let available = Map.keys schemaMap
+                TextIO.hPutStrLn stderr $ "Error: Property '" <> propName <> "' not found. Available properties: " <> Text.intercalate ", " available
+                exitFailure
+            Just existingSchema -> case schemaOptions existingSchema of
+                Nothing -> do
+                    TextIO.hPutStrLn stderr $ "Error: Property '" <> propName <> "' is not a select, multi_select, or status property."
+                    exitFailure
+                Just existing -> do
+                    -- Keep the matched option's id so Notion renames/recolors in place.
+                    let applyUpdate SelectOption{id = oid, name = oldName, color = oldColor} =
+                            SelectOption
+                                { id = oid
+                                , name = fromMaybe oldName mNewName
+                                , color = maybe oldColor Just mColor
+                                }
+                    case updateOptionByName targetName applyUpdate existing of
+                        Left err -> do
+                            TextIO.hPutStrLn stderr ("Error: " <> err)
+                            exitFailure
+                        Right updated -> do
+                            let updatedSchema = setSchemaOptions updated existingSchema
+                            updatedDs <-
+                                updateDataSource
+                                    methods
+                                    dsUuid
+                                    DataSources.UpdateDataSource
+                                        { title = Nothing
+                                        , icon = Nothing
+                                        , properties = Just (Map.singleton propName (Just updatedSchema))
+                                        , inTrash = Nothing
+                                        , parent = Nothing
+                                        }
+                            printSchemaUpdateResult "updated" propName updatedDs
+    DSRemoveOption DSRemoveOptionOpts{dataSourceId = mDataSourceId, propName, optionNames, force} -> do
+        DataSourceObject{id = dsUuid, properties = schemaMap} <- resolveDataSourceObject fzfConfig config methods mDataSourceId
+        case Map.lookup propName schemaMap of
+            Nothing -> do
+                let available = Map.keys schemaMap
+                TextIO.hPutStrLn stderr $ "Error: Property '" <> propName <> "' not found. Available properties: " <> Text.intercalate ", " available
+                exitFailure
+            Just existingSchema -> case schemaOptions existingSchema of
+                Nothing -> do
+                    TextIO.hPutStrLn stderr $ "Error: Property '" <> propName <> "' is not a select, multi_select, or status property."
+                    exitFailure
+                Just existing ->
+                    -- Verify every requested name exists first, so an unknown name errors
+                    -- (and changes nothing) even without --force.
+                    case removeOptionByName optionNames existing of
+                        Left err -> do
+                            TextIO.hPutStrLn stderr ("Error: " <> err)
+                            exitFailure
+                        Right remaining ->
+                            if not force
+                                then do
+                                    TextIO.hPutStrLn stderr $
+                                        "Refusing to remove option(s) "
+                                            <> Text.intercalate ", " optionNames
+                                            <> " from "
+                                            <> propName
+                                            <> ": any page currently using them will lose the value. Re-run with --force to proceed."
+                                    exitFailure
+                                else do
+                                    let updatedSchema = setSchemaOptions remaining existingSchema
+                                    updatedDs <-
+                                        updateDataSource
+                                            methods
+                                            dsUuid
+                                            DataSources.UpdateDataSource
+                                                { title = Nothing
+                                                , icon = Nothing
+                                                , properties = Just (Map.singleton propName (Just updatedSchema))
+                                                , inTrash = Nothing
+                                                , parent = Nothing
+                                                }
+                                    printSchemaUpdateResult "updated" propName updatedDs
     DSRemoveProp DSRemovePropOpts{dataSourceId = mDataSourceId, propName} -> do
         DataSourceObject{id = dsUuid, properties = schemaMap} <- resolveDataSourceObject fzfConfig config methods mDataSourceId
         case Map.lookup propName schemaMap of

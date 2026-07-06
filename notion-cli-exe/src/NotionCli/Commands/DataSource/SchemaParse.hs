@@ -3,8 +3,11 @@ module NotionCli.Commands.DataSource.SchemaParse (
     renameSchema,
     parseSelectOption,
     parseSelectColor,
+    parseSelectColorE,
     schemaOptions,
     setSchemaOptions,
+    updateOptionByName,
+    removeOptionByName,
 ) where
 
 import Data.Text (Text)
@@ -134,6 +137,20 @@ parseSelectOption raw =
             Left $ "select option names cannot contain commas (Notion restriction): " <> name
         | otherwise = Right SelectOption{id = Nothing, name = name, color = mCol}
 
+{- | Erroring variant of 'parseSelectColor' for the explicit @--color@/@:color@
+flag, where an unrecognized token should be reported rather than silently
+treated as part of an option name.
+-}
+parseSelectColorE :: Text -> Either Text SelectColor
+parseSelectColorE tok =
+    case parseSelectColor tok of
+        Just col -> Right col
+        Nothing ->
+            Left $
+                "Unknown color: "
+                    <> tok
+                    <> ". Valid: default, gray, brown, orange, yellow, green, blue, purple, pink, red"
+
 -- | Parse a select-option color token. Returns 'Nothing' for unknown tokens.
 parseSelectColor :: Text -> Maybe SelectColor
 parseSelectColor = \case
@@ -172,6 +189,44 @@ setSchemaOptions opts = \case
     s@MultiSelectSchema{} -> s{multiSelectOptions = opts}
     s@StatusSchema{} -> s{statusOptions = opts}
     other -> other
+
+{- | Apply @f@ to the option whose current name equals @target@, preserving its
+position in the vector. The caller's @f@ is responsible for keeping the option's
+existing @id@ (which is what makes a rename/recolor non-destructive: Notion
+updates the option in place and every tagged page keeps its value). Returns
+'Left' — naming the missing option and listing the available names — if no
+option matches.
+-}
+updateOptionByName ::
+    Text ->
+    (SelectOption -> SelectOption) ->
+    Vector SelectOption ->
+    Either Text (Vector SelectOption)
+updateOptionByName target f opts =
+    case Vector.findIndex (\SelectOption{name} -> name == target) opts of
+        Nothing -> Left (optionNotFound [target] opts)
+        Just i -> Right (opts Vector.// [(i, f (opts Vector.! i))])
+
+{- | Drop every option whose name appears in @targets@. Returns 'Left' — naming
+all requested names that are absent, plus the available names — if any requested
+name is not present; the vector is otherwise returned with the named options
+removed.
+-}
+removeOptionByName :: [Text] -> Vector SelectOption -> Either Text (Vector SelectOption)
+removeOptionByName targets opts =
+    case filter (`notElem` present) targets of
+        [] -> Right (Vector.filter (\SelectOption{name} -> name `notElem` targets) opts)
+        missing -> Left (optionNotFound missing opts)
+  where
+    present = [n | SelectOption{name = n} <- Vector.toList opts]
+
+-- | Shared "option(s) not found" message listing the missing and available names.
+optionNotFound :: [Text] -> Vector SelectOption -> Text
+optionNotFound missing opts =
+    "option(s) not found: "
+        <> Text.intercalate ", " missing
+        <> ". Available: "
+        <> Text.intercalate ", " [n | SelectOption{name = n} <- Vector.toList opts]
 
 -- | Update the schemaName field of a PropertySchema (used for renaming).
 renameSchema :: Text -> PropertySchema -> PropertySchema

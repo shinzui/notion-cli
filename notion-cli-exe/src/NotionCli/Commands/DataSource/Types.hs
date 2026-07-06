@@ -6,6 +6,8 @@ module NotionCli.Commands.DataSource.Types (
     DSSearchOpts (..),
     DSAddPropOpts (..),
     DSAddOptionOpts (..),
+    DSUpdateOptionOpts (..),
+    DSRemoveOptionOpts (..),
     DSRemovePropOpts (..),
     DSRenamePropOpts (..),
     SortSpec (..),
@@ -27,6 +29,8 @@ data DataSourceCommand
     | DSSearch !DSSearchOpts
     | DSAddProp !DSAddPropOpts
     | DSAddOption !DSAddOptionOpts
+    | DSUpdateOption !DSUpdateOptionOpts
+    | DSRemoveOption !DSRemoveOptionOpts
     | DSRemoveProp !DSRemovePropOpts
     | DSRenameProp !DSRenamePropOpts
     deriving stock (Show)
@@ -78,6 +82,28 @@ data DSAddOptionOpts = DSAddOptionOpts
     , propName :: !Text
     , options :: ![Text]
     -- ^ Raw @VALUE@ or @VALUE:color@ specs; parsed and validated in the handler.
+    }
+    deriving stock (Show, Generic)
+
+data DSUpdateOptionOpts = DSUpdateOptionOpts
+    { dataSourceId :: !(Maybe Text)
+    , propName :: !Text
+    , optionName :: !Text
+    -- ^ Current option name to match.
+    , newName :: !(Maybe Text)
+    -- ^ --to: new option name (id preserved for a non-destructive rename).
+    , newColor :: !(Maybe Text)
+    -- ^ --color: raw color token, validated in the handler.
+    }
+    deriving stock (Show, Generic)
+
+data DSRemoveOptionOpts = DSRemoveOptionOpts
+    { dataSourceId :: !(Maybe Text)
+    , propName :: !Text
+    , optionNames :: ![Text]
+    -- ^ Repeatable --option: names to remove.
+    , force :: !Bool
+    -- ^ --force: confirm the data-affecting removal.
     }
     deriving stock (Show, Generic)
 

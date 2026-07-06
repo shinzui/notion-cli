@@ -17,13 +17,16 @@ COMMAND OVERVIEW
     datasource query ID        List and filter pages in a data source
     datasource views ID        List saved views on a data source
     datasource search QUERY    Search workspace for data sources
-    datasource add-prop ID     Add a property to the schema
-    datasource add-option ID   Add options to a select/status property
-    datasource remove-prop ID  Remove a property from the schema
-    datasource rename-prop ID  Rename a property without affecting data
+    datasource add-prop ID       Add a property to the schema
+    datasource add-option ID     Add options to a select/status property
+    datasource update-option ID  Rename or recolor an option in place
+    datasource remove-option ID  Remove option(s) from a property (--force)
+    datasource remove-prop ID    Remove a property from the schema
+    datasource rename-prop ID    Rename a property without affecting data
 
   Most data source commands (get, query, views, add-prop, add-option,
-  remove-prop, rename-prop) also accept a database ID or alias: a
+  update-option, remove-option, remove-prop, rename-prop) also accept a
+  database ID or alias: a
   single-data-source database resolves to its one data source
   automatically. A multi-source database lists its data sources and
   exits so you can pick one.
@@ -298,6 +301,45 @@ SCHEMA MANAGEMENT
 
   Prefer this over remove-prop + add-prop, which would delete every
   existing cell value in the column.
+
+  ntn datasource update-option DATA_SOURCE_ID_OR_ALIAS --prop NAME --option OLD
+
+  Renames and/or recolors a single existing option IN PLACE, without
+  data loss. The option keeps its internal Notion id, so every page
+  currently tagged with it keeps its value — the cell simply displays
+  the new name or color. Match the option by its current name with
+  --option, then pass --to for a new name and/or --color for a new
+  color (one of default, gray, brown, orange, yellow, green, blue,
+  purple, pink, red):
+
+    ntn datasource update-option my-source --prop Chapter \
+      --option "Austin TX" --to "Austin, Texas"
+    ntn datasource update-option my-source --prop Chapter \
+      --option "Austin, Texas" --color blue
+
+  At least one of --to or --color is required; a call with neither is
+  an error. An unknown option name, an unknown color, or a property
+  that is not select/multi_select/status each print an error and change
+  nothing. This is the non-destructive alternative to remove-option +
+  add-option, which would clear the value on every tagged page.
+
+  ntn datasource remove-option DATA_SOURCE_ID_OR_ALIAS --prop NAME --option VALUE --force
+
+  Removes one or more options from a select, multi_select, or status
+  property. This is DESTRUCTIVE: Notion clears the value on any page
+  currently using a removed option, and it cannot be undone. The
+  --option flag is repeatable. Without --force, the command refuses and
+  explains; re-run with --force to proceed:
+
+    ntn datasource remove-option my-source --prop Chapter --option "Austin, Texas"
+    Refusing to remove option(s) Austin, Texas from Chapter: any page
+    currently using them will lose the value. Re-run with --force to proceed.
+
+    ntn datasource remove-option my-source --prop Chapter \
+      --option "Austin, Texas" --force
+
+  Requesting an option name that does not exist prints an error listing
+  the available options and changes nothing.
 
   ntn datasource remove-prop DATA_SOURCE_ID_OR_ALIAS --name NAME
 
