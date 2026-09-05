@@ -3,7 +3,7 @@
 , notion-client-src
 }:
 let
-  inherit (pkgs.haskell.lib.compose) doJailbreak dontCheck overrideCabal disableLibraryProfiling;
+  inherit (pkgs.haskell.lib.compose) doJailbreak dontCheck dontHaddock overrideCabal disableLibraryProfiling;
 
   # Building the profiling variant of ghcide's Development.IDE.Core.Shake
   # triggers a GHC 9.12.4 simplifier panic (lookupIdSubst, GHC.Core.Subst).
@@ -19,17 +19,32 @@ let
       (builtins.attrNames prev)));
 in
 final: prev: hlsNoProfiling prev // {
-  notion-client = dontCheck (doJailbreak (final.callCabal2nix "notion-client"
+  # The sibling first-party libraries below get `dontHaddock` for the same
+  # reason as the local packages: they are shinzui-owned sources built here
+  # from a pinned revision, so every pin bump pays a Haddock pass nobody
+  # reads.
+
+  notion-client = dontHaddock (dontCheck (doJailbreak (final.callCabal2nix "notion-client"
     notion-client-src
-    { }));
+    { })));
 
-  notion-client-effectful = dontCheck (doJailbreak (final.callCabal2nix "notion-client-effectful"
+  notion-client-effectful = dontHaddock (dontCheck (doJailbreak (final.callCabal2nix "notion-client-effectful"
     "${notion-client-src}/notion-client-effectful"
-    { }));
+    { })));
 
-  notion-cli-core = dontCheck (doJailbreak (final.callCabal2nix "notion-cli-core"
+  # `dontHaddock` below: notion-cli ships a CLI, not a library anyone reads Haddock
+  # for, and these are exactly the derivations that rebuild on every `nix build`
+  # here and on every `darwin-rebuild` in mori://shinzui/dotfiles.nix. nixpkgs'
+  # builder defaults `doHaddock` to true, which adds a `doc` output plus a
+  # Haddock pass over the package and its dependencies' interfaces — pure
+  # repeated cost. Scoped to these packages rather than the whole scope (which
+  # is what `disableHaddock = true` on mori://shinzui/haskell-nix's
+  # `mkChannelExtension` would do) so the dependency closure keeps its hashes
+  # instead of needing a one-time full rebuild.
+
+  notion-cli-core = dontHaddock (dontCheck (doJailbreak (final.callCabal2nix "notion-cli-core"
     ../notion-cli-core
-    { }));
+    { })));
 
   notion-cli-exe = overrideCabal
     (drv: {
@@ -37,7 +52,7 @@ final: prev: hlsNoProfiling prev // {
         "--ghc-option=-DGIT_HASH=\"${builtins.substring 0 7 gitRev}\""
       ];
     })
-    (dontCheck (doJailbreak (final.callCabal2nix "notion-cli-exe"
+    (dontHaddock (dontCheck (doJailbreak (final.callCabal2nix "notion-cli-exe"
       ../notion-cli-exe
-      { })));
+      { }))));
 }
