@@ -15,6 +15,7 @@ read, create, and modify content in their Notion workspace.
 ### Pages
 - `ntn page get [PAGE_ID]` — Retrieve a page (use `--json` for raw JSON, `--markdown` for markdown)
 - `ntn page create --database ID --title TITLE` — Create a page in a database (also accepts `--data-source` or `--page` as parent; use `--markdown FILE` to set body from a markdown file; use `--alias KEY` or `--auto-alias` to create an alias)
+- `ntn page edit PAGE_ID --replace OLD --with NEW` — Edit page content in place with exact-match markdown replacements (repeatable pairs, or `--replace-file PATH` JSON); `--insert-after SELECTION`, `--insert-start`, `--insert-end` and `--replace-range SELECTION` take `--content`/`--content-file`. Preserves formatting, mentions, block IDs and comments. Exit 3 means the text no longer matches and the page is unchanged: re-read with `ntn page get PAGE_ID --markdown` and redraft
 - `ntn page links [PAGE_ID]` — Extract links from a page
 - `ntn page props [PAGE_ID]` — View all properties of a page
 - `ntn page set PAGE_ID --prop NAME=VALUE` — Set one or more properties on a page (supports `+=` to add and `-=` to remove values for relation properties; use `--create-missing-options` to auto-create an unknown select/multi_select/status option)
@@ -23,7 +24,7 @@ read, create, and modify content in their Notion workspace.
 - `ntn block get BLOCK_ID` — Get a block
 - `ntn block children PARENT_ID` — List child blocks
 - `ntn block add PARENT_ID --type TYPE` — Add a block to a parent (use `--stdin` to read content from stdin, `--after BLOCK_ID` or `--start` to position)
-- `ntn block update BLOCK_ID` — Update a block
+- `ntn block update BLOCK_ID` — Update a block (replaces the block's whole text with one unformatted run; prefer `ntn page edit` for pages people also edit)
 - `ntn block delete BLOCK_ID` — Delete a block
 - `ntn block move BLOCK_ID --to PARENT_ID` — Move a block to a different parent
 

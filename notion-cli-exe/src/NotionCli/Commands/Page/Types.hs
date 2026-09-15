@@ -5,6 +5,7 @@ module NotionCli.Commands.Page.Types
     PageLinksOpts (..),
     PagePropsOpts (..),
     PageSetOpts (..),
+    PageEditOpts (..),
     ParentRef (..),
     OutputFormat (..),
     AssignOp (..),
@@ -20,6 +21,7 @@ data PageCommand
   | PageLinks !PageLinksOpts
   | PageProps !PagePropsOpts
   | PageSet !PageSetOpts
+  | PageEdit !PageEditOpts
   deriving stock (Show)
 
 data PageGetOpts = PageGetOpts
@@ -74,6 +76,25 @@ data PageSetOpts = PageSetOpts
     propAssignments :: ![(Text, AssignOp, Text)],
     fileAssignments :: ![(Text, FilePath)],
     createMissingOptions :: !Bool
+  }
+  deriving stock (Show, Generic)
+
+-- | Flags for @ntn page edit@. Combination rules are enforced by
+-- 'NotionCli.Commands.Page.Edit.buildEditRequest', not the parser.
+data PageEditOpts = PageEditOpts
+  { pageId :: !Text,
+    replaceOlds :: ![Text],
+    replaceNews :: ![Text],
+    replaceFile :: !(Maybe FilePath),
+    replaceAll :: !Bool,
+    replaceRange :: !(Maybe Text),
+    insertAfter :: !(Maybe Text),
+    insertStart :: !Bool,
+    insertEnd :: !Bool,
+    contentText :: !(Maybe Text),
+    contentFile :: !(Maybe FilePath),
+    allowDeletingContent :: !Bool,
+    jsonOutput :: !Bool
   }
   deriving stock (Show, Generic)
 

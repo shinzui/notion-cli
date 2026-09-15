@@ -1,7 +1,8 @@
 PAGES
 
-  The "page" command manages Notion pages. It supports fetching page
-  content and creating new pages.
+  The "page" command manages Notion pages. It fetches page content,
+  creates pages, sets page properties, and edits existing page content
+  in place with exact-match markdown edits.
 
 FETCHING A PAGE
 
@@ -126,6 +127,88 @@ PARENT REFERENCES
   All parent options accept either a raw UUID or an alias. You can
   create aliases from a known ID or by searching for a resource by
   name. See "ntn help aliases" for details.
+
+EDITING PAGE CONTENT
+
+  ntn page edit PAGE_ID_OR_ALIAS OPERATION
+
+  Changes part of an existing page through Notion's page markdown
+  update API. Notion locates the passage itself, and everything outside
+  it (formatting, @mentions, block IDs, comments) is left alone. Block
+  IDs and comments on the edited blocks survive too. Read the current
+  markdown first with "ntn page get PAGE --markdown" and copy passages
+  from it exactly.
+
+  Choose exactly one operation:
+
+    --replace OLD --with NEW   Replace the exact text OLD with NEW.
+                               Repeat the pair to make several
+                               replacements in one request; the i-th
+                               --replace pairs with the i-th --with.
+    --replace-file PATH        Replacements from a JSON file (- = stdin).
+    --replace-range SELECTION  Replace the passage SELECTION matches
+                               with --content.
+    --insert-after SELECTION   Insert --content after the passage.
+    --insert-start             Insert --content at the start of the page.
+    --insert-end               Insert --content at the end of the page.
+
+  SELECTION is a snippet of the page markdown; "start...end" selects
+  from the first snippet through the second. The new markdown for the
+  range and insert operations comes from --content MARKDOWN or
+  --content-file PATH (- = stdin).
+
+    ntn page edit weekly --replace "Status: draft" --with "Status: **ready**"
+    ntn page edit weekly --insert-after "## Done" --content "- Shipped v2"
+    ntn page edit weekly --insert-end --content-file notes.md
+
+  Each OLD must match exactly once. If it occurs several times, the
+  edit is refused unless you pass --replace-all, which replaces every
+  occurrence. Because OLD must still be on the page, an edit never
+  overwrites a passage someone changed in Notion after you read it: the
+  edit is refused instead.
+
+  --replace-file holds a JSON array, which is the easiest way to pass
+  multi-line markdown or mention tags:
+
+    [
+      {"old_str": "Owner: @name",
+       "new_str": "Owner: <mention-user url=\"user://USER_UUID\"/>"},
+      {"old_str": "- [ ] todo", "new_str": "- [x] todo",
+       "replace_all_matches": true}
+    ]
+
+  Mention tags such as <mention-user url="user://UUID"/> become real
+  mentions, and markdown such as **bold** becomes formatted text. Only
+  one of --replace-file and --content-file can read stdin.
+
+  Notion refuses an edit that would remove a child page or database
+  unless you pass --allow-deleting-content. Ordinary blocks can be
+  removed without it. Whole-page replacement is deliberately not
+  offered.
+
+  On success, ntn prints the page markdown Notion returns (use --json
+  for the full response). If Notion truncated it, a warning goes to
+  stderr.
+
+  Exit statuses:
+
+    0  The edit was applied.
+    1  Any other failure: authentication, page not found, network.
+    2  Invalid flag combination or unreadable input; nothing was sent.
+    3  The page content did not match (a search string or selection
+       was missing or ambiguous, or Notion refused the edit), and the
+       page was not changed. stderr names each failing search string.
+
+  On exit 3, re-read the page with "ntn page get PAGE --markdown" and
+  redraft the edit; do not retry it unchanged.
+
+  When one edit carries several replacements, ntn first checks every
+  search string against the current page and sends nothing if any is
+  missing or ambiguous, because Notion itself would silently skip an
+  unmatched string when another replacement in the same request
+  applies. A person changing one of those passages in the moment
+  between that check and the edit can still cause that one replacement
+  to be skipped; their text is never overwritten.
 
 VIEWING PAGE PROPERTIES
 

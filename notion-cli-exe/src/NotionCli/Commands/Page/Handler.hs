@@ -4,15 +4,21 @@ module NotionCli.Commands.Page.Handler
   )
 where
 
-import Control.Exception (SomeException, try)
+import Control.Exception (IOException, SomeException, fromException, throwIO, try)
 import Control.Lens ((&), (.~))
 import Control.Monad (unless, when)
+import Data.Aeson.Encode.Pretty qualified as Aeson.Pretty
+import Data.ByteString qualified as BS
+import Data.ByteString.Lazy qualified as LBS
 import Data.Foldable (for_)
 import Data.Generics.Labels ()
 import Data.Map.Strict qualified as Map
+import Data.Maybe (catMaybes)
 import Data.Text (Text)
 import Data.Text qualified as Text
+import Data.Text.Encoding qualified as TextEncoding
 import Data.Text.IO qualified as TextIO
+import Data.Traversable (for)
 import Data.Vector (Vector)
 import Data.Vector qualified as Vector
 import Notion.V1 (Methods (..))
@@ -21,6 +27,7 @@ import Notion.V1.Blocks (AppendBlockChildren (..))
 import Notion.V1.Common (Parent (..), UUID (..))
 import Notion.V1.DataSources (DataSourceObject (..))
 import Notion.V1.Databases (DataSource (..), DatabaseObject (..))
+import Notion.V1.Error (APIErrorCode (..), NotionError (..))
 import Notion.V1.Pages (PageObject (..), mkCreatePage, mkUpdatePage)
 import Notion.V1.Pages qualified as Pages
 import Notion.V1.Properties (PropertySchema (..))
@@ -30,11 +37,13 @@ import NotionCli.Alias (setAlias, withAliasDb)
 import NotionCli.Alias.Resolve (resolveIdOrAlias)
 import NotionCli.Alias.Slug (toSlug)
 import NotionCli.Alias.Types (ResourceType (..))
+import NotionCli.Commands.Page.Edit (EditInputs (..), EditUsageError (..), buildEditRequest, decodeReplaceFile, diagnoseMismatches, renderMismatch, requestUpdates, summarizeNotionMessage)
 import NotionCli.Commands.Page.Links (extractLinks, printLinks, printLinksJson)
 import NotionCli.Commands.Page.Print (extractTitle, printPage, printPageJson, printPageProps, printPagePropsJson)
 import NotionCli.Commands.Page.PropertyParse (parsePropertyValue)
-import NotionCli.Commands.Page.Types (AssignOp (..), MarkdownSource (..), OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageGetOpts (..), PageLinksOpts (..), PagePropsOpts (..), PageSetOpts (..), ParentRef (..))
+import NotionCli.Commands.Page.Types (AssignOp (..), MarkdownSource (..), OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageEditOpts (..), PageGetOpts (..), PageLinksOpts (..), PagePropsOpts (..), PageSetOpts (..), ParentRef (..))
 import NotionCli.Config.Types (ResolvedConfig (..))
+import NotionCli.Error (formatNotionError)
 import NotionCli.FileUpload (uploadFile)
 import NotionCli.Fzf (FzfConfig)
 import NotionCli.Fzf.AliasSelector (resolveWithFzf)
@@ -44,7 +53,7 @@ import NotionCli.MimeType (inferMimeType)
 import NotionCli.Pagination (fetchAll)
 import NotionCli.Pretty (bold)
 import System.Directory (doesFileExist)
-import System.Exit (exitFailure)
+import System.Exit (ExitCode (..), exitFailure, exitWith)
 import System.FilePath (takeFileName)
 import System.IO (stderr)
 
@@ -116,6 +125,7 @@ handlePageCommand resolveUser fzfConfig config methods = \case
         TextIO.putStrLn $ "Updated page: " <> updatedUrl
         for_ allProps $ \(propName, _) ->
           TextIO.putStrLn $ "  Set " <> bold propName
+  PageEdit opts -> handlePageEdit config methods opts
   PageCreate PageCreateOpts {parentRef, title, markdownSource, propAssignments, fileAssignments, aliasKey, autoAlias} -> do
     let ResolvedConfig {dataDir = dir} = config
     -- Reject += and -= operators on create: there is no existing value to
@@ -216,6 +226,95 @@ handlePageCommand resolveUser fzfConfig config methods = \case
       withAliasDb dir $ \conn ->
         setAlias conn (workspaceName config) k PageResource pageIdText Nothing
       TextIO.putStrLn $ "Alias " <> bold ("'" <> k <> "'") <> " created."
+
+-- | @ntn page edit@. Exit statuses: 0 success; 1 other failures; 2 invalid
+-- flags or unreadable input (nothing sent); 3 the page content did not
+-- match (Notion refused the edit, or the pre-flight check found a
+-- problem), so the page is unchanged and the caller should re-read it.
+handlePageEdit :: ResolvedConfig -> Methods -> PageEditOpts -> IO ()
+handlePageEdit config methods opts = do
+  let ResolvedConfig {dataDir = dir} = config
+      PageEditOpts {pageId = rawPageId, replaceFile, contentText, contentFile, jsonOutput} = opts
+  when (replaceFile == Just "-" && contentFile == Just "-") $
+    usageExit "only one of --replace-file and --content-file can read stdin (-)"
+  fileUpdates <- for replaceFile $ \path -> do
+    bytes <- readInput path
+    either usageExit pure (decodeReplaceFile (LBS.fromStrict bytes))
+  fileContent <- for contentFile $ \path -> do
+    bytes <- readInput path
+    case TextEncoding.decodeUtf8' bytes of
+      Left _ -> usageExit ("--content-file " <> Text.pack path <> " is not valid UTF-8")
+      Right text -> pure text
+  let PageEditOpts {replaceOlds, replaceNews, replaceAll, replaceRange, insertAfter, insertStart, insertEnd, allowDeletingContent} = opts
+      inputs =
+        EditInputs
+          { replaceOlds,
+            replaceNews,
+            replaceFileUpdates = fileUpdates,
+            replaceAll,
+            replaceRange,
+            insertAfter,
+            insertStart,
+            insertEnd,
+            content = maybe fileContent Just contentText,
+            contentSourceCount = length (catMaybes [() <$ contentText, () <$ contentFile]),
+            allowDeletingContent
+          }
+  request <- case buildEditRequest inputs of
+    Left (EditUsageError msg) -> usageExit msg
+    Right r -> pure r
+  resolvedId <- resolveIdOrAlias dir (workspaceName config) (Just PageResource) rawPageId
+  let uuid = UUID resolvedId
+      updates = requestUpdates request
+  -- Notion silently skips an unmatched search string when another update in
+  -- the same request applies, so multi-update edits are checked first.
+  for_ updates $ \us -> when (length us > 1) $ do
+    Pages.PageMarkdown {Pages.markdown = current} <- retrievePageMarkdown methods uuid Nothing
+    let problems = diagnoseMismatches current us
+    unless (null problems) $ do
+      TextIO.hPutStrLn stderr "ntn: the page was not changed; these search strings do not match the current page (nothing was sent):"
+      mapM_ (TextIO.hPutStrLn stderr . renderMismatch) problems
+      exitWith (ExitFailure 3)
+  result <- try @SomeException (updatePageMarkdown methods uuid request)
+  case result of
+    Right response@Pages.PageMarkdown {Pages.markdown = md, Pages.truncated = isTruncated} -> do
+      if jsonOutput
+        then LBS.putStr (Aeson.Pretty.encodePretty response) >> TextIO.putStrLn ""
+        else TextIO.putStr md
+      when isTruncated $
+        TextIO.hPutStrLn stderr $
+          "warning: Notion returned truncated markdown; run 'ntn page get " <> rawPageId <> " --markdown' to see the full page"
+    Left exc -> case fromException exc of
+      Just ne@NotionError {code = ValidationError, message} -> do
+        TextIO.hPutStrLn stderr (formatNotionError ne {message = summarizeNotionMessage message})
+        case updates of
+          Just us -> do
+            diagnosis <- try @SomeException (retrievePageMarkdown methods uuid Nothing)
+            case diagnosis of
+              Left _ -> TextIO.hPutStrLn stderr "ntn: the page was not changed; re-read it with 'ntn page get PAGE --markdown' and redraft"
+              Right Pages.PageMarkdown {Pages.markdown = current} ->
+                case diagnoseMismatches current us of
+                  [] -> TextIO.hPutStrLn stderr "ntn: the page was not changed; every search string is present locally, so Notion rejected the edit for another reason"
+                  problems -> do
+                    TextIO.hPutStrLn stderr "ntn: the page was not changed; these search strings did not match:"
+                    mapM_ (TextIO.hPutStrLn stderr . renderMismatch) problems
+          Nothing -> TextIO.hPutStrLn stderr "ntn: the page was not changed; check that the selection matches the current page markdown"
+        exitWith (ExitFailure 3)
+      Just ne -> do
+        TextIO.hPutStrLn stderr (formatNotionError ne)
+        exitFailure
+      Nothing -> throwIO exc
+  where
+    usageExit :: Text -> IO a
+    usageExit msg = do
+      TextIO.hPutStrLn stderr ("Error: " <> msg)
+      exitWith (ExitFailure 2)
+    readInput :: FilePath -> IO BS.ByteString
+    readInput path = do
+      result <- try @IOException (if path == "-" then BS.getContents else BS.readFile path)
+      case result of
+        Left err -> usageExit ("cannot read " <> Text.pack path <> ": " <> Text.pack (show err))
+        Right bytes -> pure bytes
 
 -- | Handle a property assignment with support for =, +=, and -= operators.
 handleAssignment :: Bool -> FilePath -> Text -> Map.Map Text PropertySchema -> Map.Map Text PropertyValue -> (Text, AssignOp, Text) -> IO (Text, PropertyValue)

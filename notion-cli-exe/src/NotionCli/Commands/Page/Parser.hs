@@ -4,7 +4,7 @@ module NotionCli.Commands.Page.Parser
 where
 
 import Data.Text qualified as Text
-import NotionCli.Commands.Page.Types (AssignOp (..), MarkdownSource (..), OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageGetOpts (..), PageLinksOpts (..), PagePropsOpts (..), PageSetOpts (..), ParentRef (..))
+import NotionCli.Commands.Page.Types (AssignOp (..), MarkdownSource (..), OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageEditOpts (..), PageGetOpts (..), PageLinksOpts (..), PagePropsOpts (..), PageSetOpts (..), ParentRef (..))
 import Options.Applicative
 
 pageCommandParser :: Parser PageCommand
@@ -15,6 +15,7 @@ pageCommandParser =
         <> command "links" (info (PageLinks <$> pageLinksParser <**> helper) (progDesc "Extract links from a page"))
         <> command "props" (info (PageProps <$> pagePropsParser <**> helper) (progDesc "View all properties on a page"))
         <> command "set" (info (PageSet <$> pageSetParser <**> helper) (progDesc "Set properties on a page"))
+        <> command "edit" (info (PageEdit <$> pageEditParser <**> helper) (progDesc "Edit page content with exact-match markdown replacements or insertions"))
     )
 
 pageGetParser :: Parser PageGetOpts
@@ -65,6 +66,23 @@ pageSetParser =
     <*> many (option parsePropAssignment (long "prop" <> metavar "NAME=VALUE" <> help "Set a property value (use += to append, -= to remove for relations)"))
     <*> many (option parseFileAssignment (long "file" <> metavar "NAME=PATH" <> help "Upload a local file to a file property (repeatable)"))
     <*> switch (long "create-missing-options" <> help "For select/multi_select/status, create the option if the value does not exist yet")
+
+pageEditParser :: Parser PageEditOpts
+pageEditParser =
+  PageEditOpts
+    <$> (Text.pack <$> strArgument (metavar "PAGE_ID_OR_ALIAS" <> help "A Notion page ID, alias, or share URL"))
+    <*> many (Text.pack <$> strOption (long "replace" <> metavar "OLD" <> help "Exact page markdown to replace; pair each --replace with a --with (repeatable)"))
+    <*> many (Text.pack <$> strOption (long "with" <> metavar "NEW" <> help "Replacement markdown for the --replace at the same position (repeatable)"))
+    <*> optional (strOption (long "replace-file" <> metavar "PATH" <> help "JSON array of {\"old_str\", \"new_str\", \"replace_all_matches\"?} objects; - reads stdin"))
+    <*> switch (long "replace-all" <> help "Replace every occurrence of each search string instead of requiring exactly one")
+    <*> optional (Text.pack <$> strOption (long "replace-range" <> metavar "SELECTION" <> help "Replace the passage matched by SELECTION (start...end) with --content"))
+    <*> optional (Text.pack <$> strOption (long "insert-after" <> metavar "SELECTION" <> help "Insert --content after the passage matched by SELECTION"))
+    <*> switch (long "insert-start" <> help "Insert --content at the start of the page")
+    <*> switch (long "insert-end" <> help "Insert --content at the end of the page")
+    <*> optional (Text.pack <$> strOption (long "content" <> metavar "MARKDOWN" <> help "Markdown to insert or to replace a range with"))
+    <*> optional (strOption (long "content-file" <> metavar "PATH" <> help "Read --content markdown from a file; - reads stdin"))
+    <*> switch (long "allow-deleting-content" <> help "Allow the edit to delete child pages or databases (off by default)")
+    <*> switch (long "json" <> help "Print Notion's full response as JSON instead of the page markdown")
 
 parsePropAssignment :: ReadM (Text.Text, AssignOp, Text.Text)
 parsePropAssignment = eitherReader $ \s ->

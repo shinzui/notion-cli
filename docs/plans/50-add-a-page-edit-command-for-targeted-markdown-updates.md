@@ -73,12 +73,15 @@ AC-1 … AC-6 are restated in Validation and Acceptance below.
       register it in `notion-cli-exe/test/Spec.hs` and the cabal test-suite. `cabal test
       notion-cli-test -p "Page edit"` reports `All 33 tests passed`; the full `nix flake check -L`
       runs at the end of Milestone 3.
-- [ ] Milestone 3: add `PageEdit` to `notion-cli-exe/src/NotionCli/Commands/Page/Types.hs` and its
-      parser in `notion-cli-exe/src/NotionCli/Commands/Page/Parser.hs`.
-- [ ] Milestone 3: add the `PageEdit` handler case with file/stdin reading, error classification
-      and exit statuses in `notion-cli-exe/src/NotionCli/Commands/Page/Handler.hs`.
-- [ ] Milestone 3: document the command in `notion-cli-exe/help/pages.md` and
-      `notion-cli-exe/src/NotionCli/Commands/Agent/prompts/assist.md`.
+- [x] (2026-09-15 21:00Z) Milestone 3: add `PageEdit` to
+      `notion-cli-exe/src/NotionCli/Commands/Page/Types.hs` and its parser in
+      `notion-cli-exe/src/NotionCli/Commands/Page/Parser.hs`.
+- [x] (2026-09-15 21:00Z) Milestone 3: add `handlePageEdit` (file/stdin reading, multi-update
+      pre-flight, error classification, exit statuses 0/1/2/3) in
+      `notion-cli-exe/src/NotionCli/Commands/Page/Handler.hs`.
+- [x] (2026-09-15 21:00Z) Milestone 3: document the command in `notion-cli-exe/help/pages.md` and
+      `notion-cli-exe/src/NotionCli/Commands/Agent/prompts/assist.md`. `nix fmt` and
+      `nix flake check -L` pass (`All 238 tests passed`).
 - [ ] Milestone 4: live acceptance runs for AC-1 … AC-6 against a scratch page, with evidence
       recorded in this plan.
 - [ ] Milestone 4: set IR-1 `status` to reflect delivery, write the ADR for the exit-status
