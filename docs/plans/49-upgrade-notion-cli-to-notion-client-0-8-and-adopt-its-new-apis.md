@@ -101,8 +101,11 @@ This section must always reflect the actual current state of the work.
         verified search, comment, and data-source help output without credentials.
   - [x] (2026-09-15 17:50Z) Final `nix fmt`, `nix build .#notion-cli-exe -L`,
         `nix flake check -L`, and `git diff --check` pass. The flake check runs all 202 tests.
-        Live Notion smokes are deferred because `NOTION_TOKEN` and disposable resource IDs are
-        unavailable. Added ADR 0001 for the durable Hackage dependency-source rule.
+        Added ADR 0001 for the durable Hackage dependency-source rule.
+  - [x] (2026-09-15 18:04Z) After test credentials and disposable resource IDs became
+        available, credentialed smokes passed: relevance search returned 78 results, an explicit
+        data source from the test database returned exactly three rows under `--limit 3`, and a
+        Markdown comment was created on the test page with a full response.
 
 
 ## Surprises & Discoveries
@@ -131,6 +134,13 @@ implementation. Provide concise evidence.
   `InteractiveLaunchRequest`; Mori source for `mori://shinzui/baikai/packages/baikai` documented
   the replacements. Baikai remains a local Cabal package and its Hackage migration is outside
   this plan.
+
+- Surprise: the supplied test database contains 16 data sources, so the database-to-data-source
+  convenience path correctly refused to guess and printed the candidates. The live query smoke
+  selected the first returned data-source ID explicitly and then returned the requested three
+  rows.
+  Evidence: querying the database ID exited with the documented multi-source disambiguation;
+  querying the concrete data-source ID succeeded.
 
 
 ## Decision Log
@@ -212,8 +222,8 @@ this section into docs/adr/. Keep task-local execution details here.
 - Completion outcome: all five milestones are complete. The normal executable build and all
   flake checks pass, the three changed help surfaces advertise the new behavior, active source
   contains neither `parseSearchResults` nor legacy `Blocks.BlockUpdate`, and `cabal.project`
-  contains no local Notion client package path. Credentialed live smokes are explicitly deferred;
-  all acceptance behavior is covered by deterministic unit/fake tests. The Hackage source rule
+  contains no local Notion client package path. Credentialed relevance-search, bounded-query, and
+  Markdown-comment smokes also pass. The Hackage source rule
   is distilled in `docs/adr/0001-resolve-released-notion-client-packages-from-hackage.md`; the
   remaining decisions are dependency-version-specific and stay in this plan.
 
@@ -659,3 +669,8 @@ Revision note (2026-09-15): Replaced the original Git-input implementation instr
 Hackage `callHackageDirect` resolution after the user required that Notion packages come from
 Hackage and never from local `cabal.project` paths. Updated progress and acceptance evidence for
 the completed compile, typed result/update, runtime, and documentation work.
+
+Revision note (2026-09-15): Reopened the completed plan when test credentials and resource IDs
+became available. Replaced the deferred live-smoke disposition with successful relevance-search,
+bounded-query, and Markdown-comment evidence; recorded the expected multi-source database
+disambiguation behavior.
