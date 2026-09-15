@@ -25,6 +25,28 @@ in  Schema.Project::{ project =
         , description = Some
             "Shared core library (alias store, URL parsing, KDL config)"
         , visibility = Schema.Visibility.Internal
+        , dependencies =
+          [ Schema.Dependency.ByName "haskell/aeson:aeson"
+          , Schema.Dependency.ByName "shinzui/cmark-gfm-hs:cmark-gfm"
+          , Schema.Dependency.WithAugmentation
+              { name = "brandonchinn178/kdl-hs"
+              , extraDocs = [] : List Schema.DocRef.Type
+              , localPathOverride = None Text
+              , kind = Some Schema.DependencyKind.ThirdParty
+              , source = Some Schema.DependencySource.Hackage
+              , scope = Some Schema.DependencyScope.Regular
+              , versionConstraint = Some ">=1.0 && <1.1"
+              }
+          , Schema.Dependency.WithAugmentation
+              { name = "shinzui/notion-client:notion-client"
+              , extraDocs = [] : List Schema.DocRef.Type
+              , localPathOverride = None Text
+              , kind = Some Schema.DependencyKind.ThirdParty
+              , source = Some Schema.DependencySource.Hackage
+              , scope = Some Schema.DependencyScope.Regular
+              , versionConstraint = Some ">=0.7 && <0.8"
+              }
+          ]
         }
       , Schema.Package::{ name = "notion-cli-exe"
         , type = Schema.PackageType.Library
@@ -33,6 +55,44 @@ in  Schema.Project::{ project =
         , description = Some
             "CLI commands, FZF glue, and Notion HTTP client wiring for the ntn executable"
         , visibility = Schema.Visibility.Internal
+        , dependencies =
+          [ Schema.Dependency.ByName "haskell/aeson:aeson"
+          , Schema.Dependency.ByName "shinzui/baikai:baikai"
+          , Schema.Dependency.ByName "shinzui/baikai:baikai-claude"
+          , Schema.Dependency.ByName "shinzui/baikai:baikai-openai"
+          , Schema.Dependency.ByName "effectful/effectful:effectful"
+          , Schema.Dependency.ByName "effectful/effectful:effectful-core"
+          , Schema.Dependency.ByName "ekmett/lens:lens"
+          , Schema.Dependency.ByName "ekmett/lens:generic-lens"
+          , Schema.Dependency.WithAugmentation
+              { name = "brandonchinn178/kdl-hs"
+              , extraDocs = [] : List Schema.DocRef.Type
+              , localPathOverride = None Text
+              , kind = Some Schema.DependencyKind.ThirdParty
+              , source = Some Schema.DependencySource.Hackage
+              , scope = Some Schema.DependencyScope.Regular
+              , versionConstraint = Some ">=1.0 && <1.1"
+              }
+          , Schema.Dependency.WithAugmentation
+              { name = "shinzui/notion-client:notion-client"
+              , extraDocs = [] : List Schema.DocRef.Type
+              , localPathOverride = None Text
+              , kind = Some Schema.DependencyKind.ThirdParty
+              , source = Some Schema.DependencySource.Hackage
+              , scope = Some Schema.DependencyScope.Regular
+              , versionConstraint = Some ">=0.7 && <0.8"
+              }
+          , Schema.Dependency.WithAugmentation
+              { name = "shinzui/notion-client:notion-client-effectful"
+              , extraDocs = [] : List Schema.DocRef.Type
+              , localPathOverride = None Text
+              , kind = Some Schema.DependencyKind.ThirdParty
+              , source = Some Schema.DependencySource.Hackage
+              , scope = Some Schema.DependencyScope.Regular
+              , versionConstraint = Some ">=0.1 && <0.2"
+              }
+          , Schema.Dependency.ByName "pcapriotti/optparse-applicative"
+          ]
         }
       , Schema.Package::{ name = "ntn"
         , type = Schema.PackageType.Tool
@@ -46,6 +106,40 @@ in  Schema.Project::{ project =
         , path = Some "./notion-cli-exe"
         , description = Some "Test suite for notion-cli"
         , visibility = Schema.Visibility.Internal
+        , dependencies =
+          [ Schema.Dependency.ByName "haskell/aeson:aeson"
+          , Schema.Dependency.ByName "shinzui/baikai:baikai"
+          , Schema.Dependency.ByName "shinzui/baikai:baikai-claude"
+          , Schema.Dependency.ByName "shinzui/baikai:baikai-openai"
+          , Schema.Dependency.WithAugmentation
+              { name = "shinzui/notion-client:notion-client"
+              , extraDocs = [] : List Schema.DocRef.Type
+              , localPathOverride = None Text
+              , kind = Some Schema.DependencyKind.ThirdParty
+              , source = Some Schema.DependencySource.Hackage
+              , scope = Some Schema.DependencyScope.Regular
+              , versionConstraint = Some ">=0.7 && <0.8"
+              }
+          , Schema.Dependency.ByName "pcapriotti/optparse-applicative"
+          , Schema.Dependency.WithAugmentation
+              { name = "UnkindPartition/tasty:tasty"
+              , extraDocs = [] : List Schema.DocRef.Type
+              , localPathOverride = None Text
+              , kind = Some Schema.DependencyKind.ThirdParty
+              , source = Some Schema.DependencySource.Hackage
+              , scope = Some Schema.DependencyScope.Test
+              , versionConstraint = None Text
+              }
+          , Schema.Dependency.WithAugmentation
+              { name = "UnkindPartition/tasty:tasty-hunit"
+              , extraDocs = [] : List Schema.DocRef.Type
+              , localPathOverride = None Text
+              , kind = Some Schema.DependencyKind.ThirdParty
+              , source = Some Schema.DependencySource.Hackage
+              , scope = Some Schema.DependencyScope.Test
+              , versionConstraint = None Text
+              }
+          ]
         }
       ]
     , dependencies =
@@ -56,6 +150,16 @@ in  Schema.Project::{ project =
       , "shinzui/baikai:baikai-openai"
       , "brandonchinn178/kdl-hs"
       , "pcapriotti/optparse-applicative"
+      , "haskell/aeson:aeson"
+      , "shinzui/cmark-gfm-hs:cmark-gfm"
+      , "effectful/effectful:effectful"
+      , "effectful/effectful:effectful-core"
+      , "ekmett/lens:lens"
+      , "ekmett/lens:generic-lens"
+      , "UnkindPartition/tasty:tasty"
+      , "UnkindPartition/tasty:tasty-hunit"
+      , "composewell/streamly:streamly"
+      , "composewell/streamly:streamly-core"
       ]
     , dependencyRefs =
       [ Schema.MoriRef::{ namespace = "shinzui"
@@ -85,6 +189,56 @@ in  Schema.Project::{ project =
         }
       , Schema.MoriRef::{ namespace = "brandonchinn178", name = "kdl-hs" }
       , Schema.MoriRef::{ namespace = "pcapriotti", name = "optparse-applicative" }
+      , Schema.MoriRef::{ namespace = "haskell"
+        , name = "aeson"
+        , kind = Some Schema.MoriArtifactKind.Package
+        , key = Some "aeson"
+        }
+      , Schema.MoriRef::{ namespace = "shinzui"
+        , name = "cmark-gfm-hs"
+        , kind = Some Schema.MoriArtifactKind.Package
+        , key = Some "cmark-gfm"
+        }
+      , Schema.MoriRef::{ namespace = "effectful"
+        , name = "effectful"
+        , kind = Some Schema.MoriArtifactKind.Package
+        , key = Some "effectful"
+        }
+      , Schema.MoriRef::{ namespace = "effectful"
+        , name = "effectful"
+        , kind = Some Schema.MoriArtifactKind.Package
+        , key = Some "effectful-core"
+        }
+      , Schema.MoriRef::{ namespace = "ekmett"
+        , name = "lens"
+        , kind = Some Schema.MoriArtifactKind.Package
+        , key = Some "lens"
+        }
+      , Schema.MoriRef::{ namespace = "ekmett"
+        , name = "lens"
+        , kind = Some Schema.MoriArtifactKind.Package
+        , key = Some "generic-lens"
+        }
+      , Schema.MoriRef::{ namespace = "UnkindPartition"
+        , name = "tasty"
+        , kind = Some Schema.MoriArtifactKind.Package
+        , key = Some "tasty"
+        }
+      , Schema.MoriRef::{ namespace = "UnkindPartition"
+        , name = "tasty"
+        , kind = Some Schema.MoriArtifactKind.Package
+        , key = Some "tasty-hunit"
+        }
+      , Schema.MoriRef::{ namespace = "composewell"
+        , name = "streamly"
+        , kind = Some Schema.MoriArtifactKind.Package
+        , key = Some "streamly"
+        }
+      , Schema.MoriRef::{ namespace = "composewell"
+        , name = "streamly"
+        , kind = Some Schema.MoriArtifactKind.Package
+        , key = Some "streamly-core"
+        }
       ]
     , standards = [ "shinzui/haskell-jitsurei" ]
     , standardRefs =
