@@ -66,10 +66,13 @@ AC-1 … AC-6 are restated in Validation and Acceptance below.
       and probed Q1–Q7 with `curl`; results in Surprises & Discoveries. Q3 contradicted the
       plan (multi-update edits silently skip unmatched strings), which added the pre-flight
       check decision below.
-- [ ] Milestone 2: add the pure module `notion-cli-exe/src/NotionCli/Commands/Page/Edit.hs`
-      (request building, replace-file decoding, mismatch diagnosis).
-- [ ] Milestone 2: add `notion-cli-exe/test/NotionCli/Commands/Page/EditTest.hs`, register it in
-      `notion-cli-exe/test/Spec.hs` and the cabal test-suite; `nix flake check -L` passes.
+- [x] (2026-09-15 20:45Z) Milestone 2: add the pure module
+      `notion-cli-exe/src/NotionCli/Commands/Page/Edit.hs` (request building, replace-file
+      decoding, mismatch diagnosis, `requestUpdates`, `summarizeNotionMessage`).
+- [x] (2026-09-15 20:45Z) Milestone 2: add `notion-cli-exe/test/NotionCli/Commands/Page/EditTest.hs`,
+      register it in `notion-cli-exe/test/Spec.hs` and the cabal test-suite. `cabal test
+      notion-cli-test -p "Page edit"` reports `All 33 tests passed`; the full `nix flake check -L`
+      runs at the end of Milestone 3.
 - [ ] Milestone 3: add `PageEdit` to `notion-cli-exe/src/NotionCli/Commands/Page/Types.hs` and its
       parser in `notion-cli-exe/src/NotionCli/Commands/Page/Parser.hs`.
 - [ ] Milestone 3: add the `PageEdit` handler case with file/stdin reading, error classification

@@ -11,6 +11,7 @@ import NotionCli.Commands.DataSource.PropertyUpdateTest qualified
 import NotionCli.Commands.DataSource.QueryTest qualified
 import NotionCli.Commands.DataSource.SchemaParseTest qualified
 import NotionCli.Commands.Group.RenderTest qualified
+import NotionCli.Commands.Page.EditTest qualified
 import NotionCli.Commands.Page.PropertyParseTest qualified
 import NotionCli.Commands.Search.PrintTest qualified
 import NotionCli.Markdown.ChunkTest qualified
@@ -37,6 +38,7 @@ tests =
       NotionCli.CodeLanguageTest.tests,
       NotionCli.RuntimeTest.tests,
       NotionCli.Commands.Page.PropertyParseTest.tests,
+      NotionCli.Commands.Page.EditTest.tests,
       NotionCli.Commands.Browse.UrlTest.tests,
       NotionCli.Commands.Group.RenderTest.tests,
       NotionCli.Markdown.ToBlocksTest.tests,
