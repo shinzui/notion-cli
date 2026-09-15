@@ -14,13 +14,13 @@ tests =
     ]
 
 selectSchema :: PropertySchema
-selectSchema = SelectSchema {schemaId = "s", schemaName = "Chapter", selectOptions = Vector.fromList [SelectOption {id = Nothing, name = "Austin TX", color = Nothing}]}
+selectSchema = SelectSchema {schemaId = "s", schemaName = "Chapter", schemaDescription = Nothing, selectOptions = Vector.fromList [SelectOption {id = Nothing, name = "Austin TX", color = Nothing, description = Nothing}]}
 
 statusSchema :: PropertySchema
-statusSchema = StatusSchema {schemaId = "st", schemaName = "Stage", statusOptions = Vector.fromList [SelectOption {id = Nothing, name = "Todo", color = Nothing}], statusGroups = Vector.empty}
+statusSchema = StatusSchema {schemaId = "st", schemaName = "Stage", schemaDescription = Nothing, statusOptions = Vector.fromList [SelectOption {id = Nothing, name = "Todo", color = Nothing, description = Nothing}], statusGroups = Vector.empty}
 
 multiSelectSchema :: PropertySchema
-multiSelectSchema = MultiSelectSchema {schemaId = "m", schemaName = "Tags", multiSelectOptions = Vector.fromList [SelectOption {id = Nothing, name = "X", color = Nothing}]}
+multiSelectSchema = MultiSelectSchema {schemaId = "m", schemaName = "Tags", schemaDescription = Nothing, multiSelectOptions = Vector.fromList [SelectOption {id = Nothing, name = "X", color = Nothing, description = Nothing}]}
 
 createMissingOptionsTests :: TestTree
 createMissingOptionsTests =

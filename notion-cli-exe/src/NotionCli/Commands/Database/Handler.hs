@@ -57,17 +57,18 @@ handleDatabaseCreate config methods DatabaseCreateOpts {parentPage, title, propS
   -- Notion requires exactly one title property. Inject one named
   -- 'titlePropName' unless the user already supplied a title-typed prop.
   let hasTitle = any (isTitleSchema . snd) builtProps
-      titleEntry = (titlePropName, TitleSchema {schemaId = "", schemaName = ""})
+      titleEntry = (titlePropName, TitleSchema {schemaId = "", schemaName = "", schemaDescription = Nothing})
       propMap = Map.fromList (if hasTitle then builtProps else titleEntry : builtProps)
   let request =
         CreateDatabase
           { parent = PageParent {pageId = UUID parentId},
-            title = Vector.singleton (plainTextRichText title),
-            initialDataSource = Just InitialDataSource {properties = propMap},
+            title = Just (Vector.singleton (plainTextRichText title)),
+            initialDataSource = Just InitialDataSource {properties = Just propMap},
             icon = Nothing,
             cover = Nothing,
             description = Nothing,
-            isInline = Nothing
+            isInline = Nothing,
+            databaseType = Nothing
           }
   db <- createDatabase methods request
   case outputFormat of

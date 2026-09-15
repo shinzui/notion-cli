@@ -9,9 +9,17 @@ where
 import Baikai.Interactive
   ( CodexApprovalPolicy (CodexApprovalOnRequest),
     CodexSandboxMode (CodexWorkspaceWrite),
-    InteractiveLaunchRequest (..),
+    InteractiveLaunchRequest,
     InteractiveLaunchResult (..),
     InteractiveSafety (ClaudeAllowedTools, CodexSandbox),
+    extraArgs,
+    extraDirs,
+    interactiveLaunchRequest,
+    modelId,
+    safety,
+    systemPrompt,
+    userPrompt,
+    workingDir,
   )
 import Baikai.Provider.Claude.Interactive
   ( defaultClaudeInteractiveConfig,
@@ -133,10 +141,10 @@ launchClaudeViaBaikai mModel addDirs prompt = do
       result <-
         launchClaudeInteractive
           defaultClaudeInteractiveConfig
-          InteractiveLaunchRequest
+          (interactiveLaunchRequest "")
             { systemPrompt = Just prompt,
               userPrompt = "",
-              model = mModel,
+              modelId = mModel,
               workingDir = Just cwd,
               extraDirs = addDirs,
               safety =
@@ -150,9 +158,7 @@ launchClaudeViaBaikai mModel addDirs prompt = do
                   ],
               extraArgs = ["--permission-mode", "plan"]
             }
-      case result.exitCode of
-        ExitSuccess -> pure ()
-        code -> exitWith code
+      handleLaunchResult result
 
 launchCodexViaBaikai :: Maybe Text -> [FilePath] -> Text -> IO ()
 launchCodexViaBaikai mModel addDirs prompt = do
@@ -169,16 +175,23 @@ launchCodexViaBaikai mModel addDirs prompt = do
       result <-
         launchCodexInteractive
           defaultCodexInteractiveConfig
-          InteractiveLaunchRequest
+          (interactiveLaunchRequest "")
             { systemPrompt = Just prompt,
               userPrompt = "",
-              model = mModel,
+              modelId = mModel,
               workingDir = Just cwd,
               extraDirs = addDirs,
               safety =
                 CodexSandbox CodexWorkspaceWrite CodexApprovalOnRequest,
               extraArgs = []
             }
-      case result.exitCode of
-        ExitSuccess -> pure ()
-        code -> exitWith code
+      handleLaunchResult result
+
+handleLaunchResult :: (Show e) => Either e InteractiveLaunchResult -> IO ()
+handleLaunchResult = \case
+  Left err -> do
+    TIO.putStrLn $ "Error: " <> Text.pack (show err)
+    exitFailure
+  Right result -> case result.exitCode of
+    ExitSuccess -> pure ()
+    code -> exitWith code

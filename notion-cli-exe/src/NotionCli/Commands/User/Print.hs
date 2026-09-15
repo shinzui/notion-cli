@@ -31,7 +31,7 @@ printUserLine UserObject {id = UUID uid, name, type_, person, bot} =
         Bot -> "[bot]   "
       userName = fromMaybe "(unnamed)" name
       detail = case (type_, person, bot) of
-        (Person, Just PersonUser {email}, _) -> email
+        (Person, Just PersonUser {email}, _) -> fromMaybe "" email
         (Bot, _, Just BotUser {workspaceName = Just ws}) -> ws
         _ -> ""
    in Text.putStrLn $ dim tag <> "  " <> bold userName <> "  " <> detail <> "  " <> dim uid
@@ -47,7 +47,7 @@ printUser UserObject {id = UUID uid, name, type_, person, bot} = do
   Text.putStrLn $ bold "Name:  " <> fromMaybe "(unnamed)" name
   Text.putStrLn $ bold "Type:  " <> typeLabel type_
   case (type_, person, bot) of
-    (Person, Just PersonUser {email}, _) ->
+    (Person, Just PersonUser {email = Just email}, _) ->
       Text.putStrLn $ bold "Email: " <> email
     (Bot, _, Just BotUser {workspaceName = Just ws}) ->
       Text.putStrLn $ bold "Workspace: " <> ws

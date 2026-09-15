@@ -3,7 +3,6 @@ module NotionCli.Commands.View.Handler
   )
 where
 
-import Data.Aeson ((.=))
 import Data.Aeson qualified as Aeson
 import Data.Text (Text)
 import Data.Text qualified as Text
@@ -11,7 +10,9 @@ import Data.Text.Encoding qualified as Text.Encoding
 import Data.Text.IO qualified as TextIO
 import Data.Vector qualified as Vector
 import Notion.V1 (Methods (..))
+import Notion.V1.Clearable (Clearable (..))
 import Notion.V1.Common (UUID (..))
+import Notion.V1.Filter (Sort (..), SortDirection (..))
 import Notion.V1.Views qualified as Views
 import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Commands.Page.Types (OutputFormat (..))
@@ -42,7 +43,7 @@ handleViewCommand fzfConfig config methods = \case
     mConfig <- parseJsonFlag "config-json" mConfigJson
     let mSorts = case sortSpecs of
           [] -> Nothing
-          specs -> Just (Vector.fromList (map convertSort specs))
+          specs -> Just (Vector.fromList (map (Views.ViewSort . convertSort) specs))
     view <-
       createView
         methods
@@ -56,7 +57,9 @@ handleViewCommand fzfConfig config methods = \case
             sorts = mSorts,
             quickFilters = Nothing,
             configuration = mConfig,
-            position = Nothing
+            createDatabase_ = Nothing,
+            position = Nothing,
+            placement = Nothing
           }
     case outputFormat of
       Json -> printViewJson view
@@ -67,17 +70,17 @@ handleViewCommand fzfConfig config methods = \case
     mFilter <- parseJsonFlag "filter-json" mFilterJson
     mConfig <- parseJsonFlag "config-json" mConfigJson
     let mSorts = case sortSpecs of
-          [] -> Nothing
-          specs -> Just (Vector.fromList (map convertSort specs))
+          [] -> Unset
+          specs -> Set (Vector.fromList (map convertPropertySort specs))
     view <-
       updateView
         methods
         (UUID resolvedId)
         Views.UpdateView
           { name = mName,
-            filter = mFilter,
+            filter = maybe Unset Set mFilter,
             sorts = mSorts,
-            quickFilters = Nothing,
+            quickFilters = Unset,
             configuration = mConfig
           }
     case outputFormat of
@@ -89,18 +92,20 @@ handleViewCommand fzfConfig config methods = \case
     view <- deleteView methods (UUID resolvedId)
     printViewDeleted view
 
-convertSort :: SortSpec -> Aeson.Value
+convertSort :: SortSpec -> Sort
 convertSort SortSpec {sortProperty, sortDirection} =
-  Aeson.object
-    [ "property" .= sortProperty,
-      "direction"
-        .= ( case sortDirection of
-               SortAsc -> "ascending"
-               SortDesc -> "descending" :: Text
-           )
-    ]
+  PropertySort sortProperty (convertSortDirection sortDirection)
 
-parseJsonFlag :: String -> Maybe Text -> IO (Maybe Aeson.Value)
+convertPropertySort :: SortSpec -> Views.ViewPropertySort
+convertPropertySort SortSpec {sortProperty, sortDirection} =
+  Views.ViewPropertySort sortProperty (convertSortDirection sortDirection)
+
+convertSortDirection :: SortDir -> SortDirection
+convertSortDirection = \case
+  SortAsc -> Ascending
+  SortDesc -> Descending
+
+parseJsonFlag :: (Aeson.FromJSON a) => String -> Maybe Text -> IO (Maybe a)
 parseJsonFlag _ Nothing = pure Nothing
 parseJsonFlag flagName (Just raw) =
   case Aeson.decodeStrict (Text.Encoding.encodeUtf8 raw) of

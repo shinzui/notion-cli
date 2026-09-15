@@ -23,7 +23,6 @@ import Data.Vector (Vector)
 import Data.Vector qualified as Vector
 import Notion.V1.BlockContent
   ( BlockContent (..),
-    CodeLanguage (..),
     FileSource (..),
     bulletedListItemBlock,
     calloutBlock,
@@ -45,6 +44,7 @@ import Notion.V1.RichText
     TextContent (..),
     defaultAnnotations,
   )
+import NotionCli.CodeLanguage (parseCodeLanguage)
 
 -- | Parse a markdown document and translate it to Notion block content.
 --
@@ -113,7 +113,7 @@ blockNode (Node _ nt children) = case nt of
     [headingBlock (clampHeadingLevel level) (inlineNodes children)]
   BLOCK_QUOTE -> [blockQuote children]
   CODE_BLOCK info body ->
-    [codeBlock (codeRichText body) (codeLanguage info)]
+    [codeBlock (codeRichText body) (parseCodeLanguage (Text.takeWhile (/= ' ') (Text.strip info)))]
   LIST attrs -> concatMap (listItem attrs) children
   ITEM -> blockItemFallback children
   THEMATIC_BREAK -> [dividerBlock]
@@ -357,125 +357,6 @@ codeRichText body =
             type_ = "text",
             content = TextContentWrapper TextContent {content = stripped, link = Nothing}
           }
-
--- | Map a fenced-code info string to a Notion 'CodeLanguage'. Falls back
--- to 'PlainText' for empty or unknown strings.
-codeLanguage :: Text -> CodeLanguage
-codeLanguage info =
-  let token = Text.toLower (Text.takeWhile (/= ' ') (Text.strip info))
-   in case token of
-        "" -> PlainText
-        "abap" -> Abap
-        "arduino" -> Arduino
-        "bash" -> Bash
-        "basic" -> Basic
-        "c" -> C
-        "c++" -> Cpp
-        "cpp" -> Cpp
-        "c#" -> CSharp
-        "cs" -> CSharp
-        "csharp" -> CSharp
-        "clojure" -> Clojure
-        "clj" -> Clojure
-        "coffeescript" -> CoffeeScript
-        "coffee" -> CoffeeScript
-        "css" -> Css
-        "dart" -> Dart
-        "diff" -> Diff
-        "docker" -> Docker
-        "dockerfile" -> Docker
-        "elixir" -> Elixir
-        "ex" -> Elixir
-        "exs" -> Elixir
-        "elm" -> Elm
-        "erlang" -> Erlang
-        "erl" -> Erlang
-        "f#" -> FSharp
-        "fs" -> FSharp
-        "fsharp" -> FSharp
-        "flow" -> Flow
-        "fortran" -> Fortran
-        "gherkin" -> Gherkin
-        "glsl" -> Glsl
-        "go" -> Go
-        "golang" -> Go
-        "graphql" -> GraphQL
-        "groovy" -> Groovy
-        "haskell" -> Haskell
-        "hs" -> Haskell
-        "html" -> Html
-        "java" -> Java
-        "javascript" -> JavaScript
-        "js" -> JavaScript
-        "json" -> Json
-        "julia" -> Julia
-        "kotlin" -> Kotlin
-        "kt" -> Kotlin
-        "latex" -> LaTeX
-        "tex" -> LaTeX
-        "less" -> Less
-        "lisp" -> Lisp
-        "livescript" -> LiveScript
-        "lua" -> Lua
-        "makefile" -> Makefile
-        "make" -> Makefile
-        "markdown" -> Markdown
-        "md" -> Markdown
-        "markup" -> Markup
-        "matlab" -> Matlab
-        "mermaid" -> Mermaid
-        "nix" -> Nix
-        "objective-c" -> ObjectiveC
-        "objectivec" -> ObjectiveC
-        "objc" -> ObjectiveC
-        "ocaml" -> OCaml
-        "ml" -> OCaml
-        "pascal" -> Pascal
-        "perl" -> Perl
-        "pl" -> Perl
-        "php" -> Php
-        "plain text" -> PlainText
-        "plaintext" -> PlainText
-        "text" -> PlainText
-        "txt" -> PlainText
-        "powershell" -> PowerShell
-        "ps" -> PowerShell
-        "ps1" -> PowerShell
-        "prolog" -> Prolog
-        "protobuf" -> Protobuf
-        "proto" -> Protobuf
-        "python" -> Python
-        "py" -> Python
-        "r" -> R
-        "reason" -> Reason
-        "ruby" -> Ruby
-        "rb" -> Ruby
-        "rust" -> Rust
-        "rs" -> Rust
-        "sass" -> Sass
-        "scala" -> Scala
-        "scheme" -> Scheme
-        "scss" -> Scss
-        "sh" -> Shell
-        "shell" -> Shell
-        "zsh" -> Shell
-        "sql" -> Sql
-        "swift" -> Swift
-        "typescript" -> TypeScript
-        "ts" -> TypeScript
-        "tsx" -> TypeScript
-        "vb.net" -> VbNet
-        "vbnet" -> VbNet
-        "verilog" -> Verilog
-        "vhdl" -> Vhdl
-        "visual basic" -> VisualBasic
-        "vb" -> VisualBasic
-        "webassembly" -> WebAssembly
-        "wasm" -> WebAssembly
-        "xml" -> Xml
-        "yaml" -> Yaml
-        "yml" -> Yaml
-        _ -> PlainText
 
 -- ---------------------------------------------------------------------------
 -- Table

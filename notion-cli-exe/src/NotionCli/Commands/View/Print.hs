@@ -17,7 +17,7 @@ import Data.Text qualified as Text
 import Data.Text.IO qualified as Text
 import Data.Vector qualified as Vector
 import Notion.V1.Common (UUID (..))
-import Notion.V1.Views (ViewObject (..), ViewType (..))
+import Notion.V1.Views (ViewObject (..), ViewSort, ViewType (..))
 import NotionCli.Pretty (bold, dim, sectionHeader)
 
 printView :: ViewObject -> IO ()
@@ -43,7 +43,7 @@ presenceText :: Maybe a -> Text
 presenceText Nothing = dim "(none)"
 presenceText (Just _) = "\ESC[32m\x2713\ESC[0m configured"
 
-sortsPresenceText :: Maybe (Vector.Vector Aeson.Value) -> Text
+sortsPresenceText :: Maybe (Vector.Vector ViewSort) -> Text
 sortsPresenceText Nothing = dim "(none)"
 sortsPresenceText (Just v)
   | Vector.null v = dim "(none)"
@@ -95,3 +95,4 @@ viewTypeText = \case
   ChartView -> "chart"
   MapView -> "map"
   DashboardView -> "dashboard"
+  UnknownViewType t -> t

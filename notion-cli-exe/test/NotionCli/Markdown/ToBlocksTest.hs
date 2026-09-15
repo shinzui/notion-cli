@@ -313,10 +313,10 @@ codeLanguages =
         case parse "```ts\nx\n```" of
           [CodeBlock {language = TypeScript}] -> pure ()
           other -> assertFailure ("expected TypeScript, got " <> show other),
-      testCase "unknown language falls back to PlainText" $
+      testCase "unknown language is preserved" $
         case parse "```dogescript\nx\n```" of
-          [CodeBlock {language = PlainText}] -> pure ()
-          other -> assertFailure ("expected PlainText fallback, got " <> show other)
+          [CodeBlock {language = OtherLanguage "dogescript"}] -> pure ()
+          other -> assertFailure ("expected OtherLanguage, got " <> show other)
     ]
 
 -- ---------------------------------------------------------------------------

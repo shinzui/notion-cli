@@ -16,12 +16,12 @@
           (inputs.haskell-nix.lib.haskellExtension pkgs.haskell.lib.compose pkgs)
           (import ./nix/haskell-overlay.nix {
             inherit pkgs gitRev;
-            inherit (inputs) notion-client-src;
           });
       };
     in
     {
       packages.notion-cli-exe = haskellPackages.notion-cli-exe;
       packages.default = haskellPackages.notion-cli-exe;
+      checks.notion-cli-test = pkgs.haskell.lib.doCheck haskellPackages.notion-cli-exe;
     };
 }

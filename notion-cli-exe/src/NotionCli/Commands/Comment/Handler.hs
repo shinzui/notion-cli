@@ -46,12 +46,10 @@ handleCommentCommand resolveUser fzfConfig config methods = \case
     let parent = case mBlockId of
           Just bid -> BlockParent {blockId = UUID bid}
           Nothing -> PageParent {pageId = UUID resolvedId}
-        payload =
-          Comments.CreateComment
-            { parent = parent,
-              richText = Vector.singleton (mkPlainRichText body),
-              discussionId = fmap UUID mDiscussionId
-            }
+        content = Comments.CommentRichText (Vector.singleton (mkPlainRichText body))
+        payload = case mDiscussionId of
+          Just discussionId -> Comments.mkReplyComment (UUID discussionId) content
+          Nothing -> Comments.mkCreateComment parent content
     comment <- createComment methods payload
     if jsonOutput
       then printCreatedCommentJson comment

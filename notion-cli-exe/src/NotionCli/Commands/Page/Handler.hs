@@ -300,6 +300,9 @@ propValueType = \case
   PlaceSchema {} -> "place"
   ButtonSchema {} -> "button"
   VerificationSchema {} -> "verification"
+  LocationSchema {} -> "location"
+  LastVisitedTimeSchema {} -> "last_visited_time"
+  UnknownSchema {schemaType} -> schemaType
 
 -- | Resolve aliases and Notion URLs in relation property values.
 resolveRelationIds :: FilePath -> Text -> PropertySchema -> PropertyValue -> IO PropertyValue

@@ -1,6 +1,5 @@
 { pkgs
 , gitRev
-, notion-client-src
 }:
 let
   inherit (pkgs.haskell.lib.compose) doJailbreak dontCheck dontHaddock overrideCabal disableLibraryProfiling;
@@ -24,12 +23,20 @@ final: prev: hlsNoProfiling prev // {
   # from a pinned revision, so every pin bump pays a Haddock pass nobody
   # reads.
 
-  notion-client = dontHaddock (dontCheck (doJailbreak (final.callCabal2nix "notion-client"
-    notion-client-src
+  notion-client = dontHaddock (dontCheck (doJailbreak (final.callHackageDirect
+    {
+      pkg = "notion-client";
+      ver = "0.8.0.0";
+      sha256 = "09nn353ribgcgvxw8r5h9hwb26va8hgcj0zf0djj4jvywdw2bb9n";
+    }
     { })));
 
-  notion-client-effectful = dontHaddock (dontCheck (doJailbreak (final.callCabal2nix "notion-client-effectful"
-    "${notion-client-src}/notion-client-effectful"
+  notion-client-effectful = dontHaddock (dontCheck (doJailbreak (final.callHackageDirect
+    {
+      pkg = "notion-client-effectful";
+      ver = "0.2.0.0";
+      sha256 = "0cv9irx8v1lzpn2ssmnnmkzvlbq49ihswm08fqkns7jb5nw8as43";
+    }
     { })));
 
   # `dontHaddock` below: notion-cli ships a CLI, not a library anyone reads Haddock

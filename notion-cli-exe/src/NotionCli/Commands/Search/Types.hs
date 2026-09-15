@@ -1,6 +1,7 @@
 module NotionCli.Commands.Search.Types
   ( SearchCommand (..),
     SearchOpts (..),
+    SearchOrder (..),
   )
 where
 
@@ -14,7 +15,13 @@ data SearchOpts = SearchOpts
   { queryText :: !Text,
     filterPages :: !Bool,
     filterDataSources :: !Bool,
-    sortDirection :: !(Maybe Text),
+    sortOrder :: !(Maybe SearchOrder),
     jsonOutput :: !Bool
   }
   deriving stock (Show, Generic)
+
+data SearchOrder
+  = Relevance
+  | LastEditedAscending
+  | LastEditedDescending
+  deriving stock (Eq, Show, Generic)

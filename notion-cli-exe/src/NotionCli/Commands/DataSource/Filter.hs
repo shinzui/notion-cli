@@ -169,12 +169,12 @@ relationCondition op mVal = case op of
 
 uniqueIdCondition :: FilterOp -> Maybe Text -> Either Text UniqueIdCondition
 uniqueIdCondition op mVal = case op of
-  OpEq -> UniqueIdEquals <$> requireNatural op mVal
-  OpNeq -> UniqueIdDoesNotEqual <$> requireNatural op mVal
-  OpGt -> UniqueIdGreaterThan <$> requireNatural op mVal
-  OpGte -> UniqueIdGreaterThanOrEqualTo <$> requireNatural op mVal
-  OpLt -> UniqueIdLessThan <$> requireNatural op mVal
-  OpLte -> UniqueIdLessThanOrEqualTo <$> requireNatural op mVal
+  OpEq -> UniqueIdEquals . fromIntegral <$> requireNatural op mVal
+  OpNeq -> UniqueIdDoesNotEqual . fromIntegral <$> requireNatural op mVal
+  OpGt -> UniqueIdGreaterThan . fromIntegral <$> requireNatural op mVal
+  OpGte -> UniqueIdGreaterThanOrEqualTo . fromIntegral <$> requireNatural op mVal
+  OpLt -> UniqueIdLessThan . fromIntegral <$> requireNatural op mVal
+  OpLte -> UniqueIdLessThanOrEqualTo . fromIntegral <$> requireNatural op mVal
   _ -> Left $ "Operator '" <> opName op <> "' is not valid for unique_id properties"
 
 -- Helpers

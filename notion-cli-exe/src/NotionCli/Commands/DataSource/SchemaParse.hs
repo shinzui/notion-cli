@@ -28,29 +28,29 @@ buildPropertySchema ::
   Either Text PropertySchema
 buildPropertySchema typeName mOptions mNumberFmt mFormula mRelatedDs =
   case Text.toLower typeName of
-    "title" -> Right TitleSchema {schemaId = "", schemaName = ""}
-    "rich_text" -> Right RichTextSchema {schemaId = "", schemaName = ""}
-    "text" -> Right RichTextSchema {schemaId = "", schemaName = ""}
+    "title" -> Right TitleSchema {schemaId = "", schemaName = "", schemaDescription = Nothing}
+    "rich_text" -> Right RichTextSchema {schemaId = "", schemaName = "", schemaDescription = Nothing}
+    "text" -> Right RichTextSchema {schemaId = "", schemaName = "", schemaDescription = Nothing}
     "number" -> do
       fmt <- case mNumberFmt of
         Nothing -> Right NumberPlain
         Just f -> parseNumberFormat f
-      Right NumberSchema {schemaId = "", schemaName = "", numberFormat = fmt}
+      Right NumberSchema {schemaId = "", schemaName = "", schemaDescription = Nothing, numberFormat = fmt}
     "select" ->
-      Right SelectSchema {schemaId = "", schemaName = "", selectOptions = parseSelectOptions mOptions}
+      Right SelectSchema {schemaId = "", schemaName = "", schemaDescription = Nothing, selectOptions = parseSelectOptions mOptions}
     "multi_select" ->
-      Right MultiSelectSchema {schemaId = "", schemaName = "", multiSelectOptions = parseSelectOptions mOptions}
-    "date" -> Right DateSchema {schemaId = "", schemaName = ""}
-    "people" -> Right PeopleSchema {schemaId = "", schemaName = ""}
-    "files" -> Right FilesSchema {schemaId = "", schemaName = ""}
-    "checkbox" -> Right CheckboxSchema {schemaId = "", schemaName = ""}
-    "url" -> Right UrlSchema {schemaId = "", schemaName = ""}
-    "email" -> Right EmailSchema {schemaId = "", schemaName = ""}
-    "phone_number" -> Right PhoneNumberSchema {schemaId = "", schemaName = ""}
-    "phone" -> Right PhoneNumberSchema {schemaId = "", schemaName = ""}
+      Right MultiSelectSchema {schemaId = "", schemaName = "", schemaDescription = Nothing, multiSelectOptions = parseSelectOptions mOptions}
+    "date" -> Right DateSchema {schemaId = "", schemaName = "", schemaDescription = Nothing}
+    "people" -> Right PeopleSchema {schemaId = "", schemaName = "", schemaDescription = Nothing}
+    "files" -> Right FilesSchema {schemaId = "", schemaName = "", schemaDescription = Nothing}
+    "checkbox" -> Right CheckboxSchema {schemaId = "", schemaName = "", schemaDescription = Nothing}
+    "url" -> Right UrlSchema {schemaId = "", schemaName = "", schemaDescription = Nothing}
+    "email" -> Right EmailSchema {schemaId = "", schemaName = "", schemaDescription = Nothing}
+    "phone_number" -> Right PhoneNumberSchema {schemaId = "", schemaName = "", schemaDescription = Nothing}
+    "phone" -> Right PhoneNumberSchema {schemaId = "", schemaName = "", schemaDescription = Nothing}
     "formula" -> case mFormula of
       Nothing -> Left "Property type 'formula' requires --formula EXPRESSION"
-      Just expr -> Right FormulaSchema {schemaId = "", schemaName = "", formulaExpression = expr}
+      Just expr -> Right FormulaSchema {schemaId = "", schemaName = "", schemaDescription = Nothing, formulaExpression = expr}
     "relation" -> case mRelatedDs of
       Nothing -> Left "Property type 'relation' requires --related-ds DATA_SOURCE_ID"
       Just dsId ->
@@ -58,11 +58,13 @@ buildPropertySchema typeName mOptions mNumberFmt mFormula mRelatedDs =
           RelationSchema
             { schemaId = "",
               schemaName = "",
+              schemaDescription = Nothing,
               relationDataSourceId = UUID dsId,
+              relationDatabaseId = Nothing,
               relationType = SingleProperty
             }
     "status" ->
-      Right StatusSchema {schemaId = "", schemaName = "", statusOptions = parseSelectOptions mOptions, statusGroups = Vector.empty}
+      Right StatusSchema {schemaId = "", schemaName = "", schemaDescription = Nothing, statusOptions = parseSelectOptions mOptions, statusGroups = Vector.empty}
     other -> Left $ "Unknown property type: " <> other <> ". Valid types: title, rich_text, number, select, multi_select, date, people, files, checkbox, url, email, phone_number, formula, relation, status"
 
 parseNumberFormat :: Text -> Either Text NumberFormat
@@ -112,7 +114,7 @@ parseSelectOptions :: Maybe Text -> Vector SelectOption
 parseSelectOptions Nothing = Vector.empty
 parseSelectOptions (Just raw) =
   Vector.fromList
-    [ SelectOption {id = Nothing, name = Text.strip opt, color = Nothing}
+    [ SelectOption {id = Nothing, name = Text.strip opt, color = Nothing, description = Nothing}
     | opt <- Text.splitOn "," raw,
       not (Text.null (Text.strip opt))
     ]
@@ -135,7 +137,7 @@ parseSelectOption raw =
       | Text.null name = Left "select option name cannot be empty"
       | Text.isInfixOf "," name =
           Left $ "select option names cannot contain commas (Notion restriction): " <> name
-      | otherwise = Right SelectOption {id = Nothing, name = name, color = mCol}
+      | otherwise = Right SelectOption {id = Nothing, name = name, color = mCol, description = Nothing}
 
 -- | Erroring variant of 'parseSelectColor' for the explicit @--color@/@:color@
 -- flag, where an unrecognized token should be reported rather than silently
@@ -252,3 +254,6 @@ renameSchema newName = \case
   s@PlaceSchema {} -> s {schemaName = newName}
   s@ButtonSchema {} -> s {schemaName = newName}
   s@VerificationSchema {} -> s {schemaName = newName}
+  s@LocationSchema {} -> s {schemaName = newName}
+  s@LastVisitedTimeSchema {} -> s {schemaName = newName}
+  s@UnknownSchema {} -> s {schemaName = newName}

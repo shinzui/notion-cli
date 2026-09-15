@@ -32,15 +32,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # ---- PROJECT-OWNED INPUTS ----
-    # Not owned by nix-haskell-flake, so it lives here by hand (a Nix requirement)
-    # and must be re-added after any `seihou run` that regenerates flake.nix.
-    # notion-client is on Hackage but not in nixpkgs — this fetches the source for
-    # callCabal2nix, consumed from ./flake.module.nix via ./nix/haskell-overlay.nix.
-    notion-client-src = {
-      url = "github:shinzui/notion-client/7b52159";
-      flake = false;
-    };
   };
 
   # The haskell-nix-dev base flake's binary cache, so the first `nix develop` downloads

@@ -5,10 +5,6 @@ packages:
   ../baikai/baikai-claude
   ../baikai/baikai-openai
 
-optional-packages:
-  ../libraries/haskell/notion-client/notion-client.cabal
-  ../libraries/haskell/notion-client/notion-client-effectful/notion-client-effectful.cabal
-
 write-ghc-environment-files: never
 
 source-repository-package

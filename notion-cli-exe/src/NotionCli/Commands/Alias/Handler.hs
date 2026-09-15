@@ -15,12 +15,11 @@ import Data.Text.IO qualified as Text
 import Data.Vector qualified as Vector
 import Notion.V1 (Methods (..))
 import Notion.V1.Common (UUID (..))
-import Notion.V1.DataSources (DataSourceObject (..))
+import Notion.V1.DataSources (DataSourceObject (..), PageOrDataSource (..), PartialDataSourceObject (..))
 import Notion.V1.Databases (DatabaseObject (..))
-import Notion.V1.ListOf (ListOf (..))
-import Notion.V1.Pages (PageObject (..))
+import Notion.V1.Pages (PageObject (..), PartialPageObject (..))
 import Notion.V1.Pagination (paginateAll)
-import Notion.V1.Search (SearchResult (..), parseSearchResults, _SearchRequest)
+import Notion.V1.Search (SearchResult, _SearchRequest)
 import Notion.V1.Search qualified as Search
 import NotionCli.Alias.Db (RenameResult (..), countAliases, dbFilePath, getAlias, listAliases, removeAlias, renameAlias, setAlias, withAliasDb)
 import NotionCli.Alias.Slug (toSlug)
@@ -145,7 +144,7 @@ handleSetFromSearch fzfConfig config mKey query mPick description = do
   let ws = workspaceName config
       ResolvedConfig {dataDir = dir} = config
   withNotionClient config $ \methods -> do
-    rawValues <-
+    results <-
       paginateAll $ \cursor ->
         search
           methods
@@ -156,31 +155,35 @@ handleSetFromSearch fzfConfig config mKey query mPick description = do
               Search.pageSize = Just 100,
               Search.sort = Nothing
             }
-    let parsed = parseSearchResults List {results = rawValues, hasMore = False, nextCursor = Nothing, type_ = Nothing, object = Nothing}
-    when (Vector.null parsed) $ do
+    let candidates = Vector.mapMaybe (\result -> (,result) <$> searchResultInfo result) results
+        excluded = Vector.length results - Vector.length candidates
+    when (excluded > 0) $
+      hPutStrLn stderr $
+        "Excluded " <> show excluded <> " unknown search result(s) without a usable resource type."
+    when (Vector.null candidates) $ do
       hPutStrLn stderr $ "No resources found matching '" <> Text.unpack query <> "'."
       exitFailure
     selected <- case mPick of
       Just n -> do
-        when (n < 1 || n > Vector.length parsed) $ do
+        when (n < 1 || n > Vector.length candidates) $ do
           hPutStrLn stderr $
-            "Error: --pick " <> show n <> " is out of range. Found " <> show (Vector.length parsed) <> " result(s)."
+            "Error: --pick " <> show n <> " is out of range. Found " <> show (Vector.length candidates) <> " usable result(s)."
           exitFailure
-        pure $ parsed Vector.! (n - 1)
+        pure $ candidates Vector.! (n - 1)
       Nothing ->
-        if Vector.length parsed == 1
-          then pure $ Vector.head parsed
+        if Vector.length candidates == 1
+          then pure $ Vector.head candidates
           else
             if isFzfAvailable fzfConfig
               then do
-                let candidates = Vector.toList $ Vector.map formatSearchCandidate parsed
+                let fzfCandidates = Vector.toList $ Vector.map formatSearchCandidate candidates
                     opts =
                       withPrompt "select resource> "
                         <> withHeader ("Search: " <> query)
                         <> withHeight "40%"
                         <> withAnsi
                         <> withNoSort
-                fzfResult <- runFzf fzfConfig opts candidates
+                fzfResult <- runFzf fzfConfig opts fzfCandidates
                 case fzfResult of
                   FzfSelected r -> pure r
                   FzfCancelled -> exitFailure
@@ -193,16 +196,15 @@ handleSetFromSearch fzfConfig config mKey query mPick description = do
               else do
                 Text.putStrLn $ "Multiple matches for " <> bold ("'" <> query <> "'") <> ":"
                 Text.putStrLn ""
-                Vector.iforM_ parsed $ \i result -> do
-                  let (rTitle, rType, UUID rId) = searchResultInfo result
-                      idx = Text.pack (show (i + 1))
+                Vector.iforM_ candidates $ \i ((rTitle, rType, UUID rId), _) -> do
+                  let idx = Text.pack (show (i + 1))
                       truncId = Text.take 12 rId <> "..."
                   Text.putStrLn $
                     "  " <> bold idx <> ". " <> rTitle <> "  " <> dim (resourceTypeToText rType) <> "  " <> dim truncId
                 Text.putStrLn ""
                 Text.putStrLn $ "Re-run with " <> bold "--pick N" <> " to select a result."
                 exitFailure
-    let (title, resType, UUID resId) = searchResultInfo selected
+    let ((title, resType, UUID resId), _) = selected
         k = case mKey of
           Just key -> key
           Nothing -> toSlug title
@@ -219,21 +221,25 @@ handleSetFromSearch fzfConfig config mKey query mPick description = do
         <> title
         <> ")"
 
-searchResultInfo :: SearchResult -> (Text, ResourceType, UUID)
-searchResultInfo (PageResult PageObject {id = pid, properties = props}) =
-  let title = extractPageTitleFromProps props
-   in (title, PageResource, pid)
-searchResultInfo (DataSourceResult DataSourceObject {id = dsId, title = dsTitle}) =
-  (extractTitle dsTitle, DataSourceResource, dsId)
+searchResultInfo :: SearchResult -> Maybe (Text, ResourceType, UUID)
+searchResultInfo = \case
+  PageResult PageObject {id = pid, properties = props} ->
+    Just (extractPageTitleFromProps props, PageResource, pid)
+  PartialPageResult PartialPageObject {id = pid} ->
+    Just ("(partial page)", PageResource, pid)
+  DataSourceResult DataSourceObject {id = dsId, title = dsTitle} ->
+    Just (extractTitle dsTitle, DataSourceResource, dsId)
+  PartialDataSourceResult PartialDataSourceObject {id = dsId} ->
+    Just ("(partial data source)", DataSourceResource, dsId)
+  UnknownResult _ -> Nothing
 
-formatSearchCandidate :: SearchResult -> Candidate SearchResult
-formatSearchCandidate result =
+formatSearchCandidate :: ((Text, ResourceType, UUID), SearchResult) -> Candidate ((Text, ResourceType, UUID), SearchResult)
+formatSearchCandidate selection@((rTitle, rType, UUID rId), _) =
   Candidate
     { candidateDisplay = display,
-      candidateValue = result
+      candidateValue = selection
     }
   where
-    (rTitle, rType, UUID rId) = searchResultInfo result
     display =
       rTitle
         <> "  "

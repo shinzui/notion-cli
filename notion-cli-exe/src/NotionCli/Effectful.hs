@@ -9,6 +9,7 @@
 module NotionCli.Effectful
   ( runCli,
     paginateAllEff,
+    formatNotionError,
     dieWithNotionError,
   )
 where
@@ -21,7 +22,7 @@ import Effectful (Eff, IOE, runEff)
 import Effectful.Error.Static (Error, runErrorNoCallStack)
 import Notion.V1 (Methods)
 import Notion.V1.Effectful (Notion, runNotion)
-import Notion.V1.Error (NotionError (..))
+import Notion.V1.Error (NotionError (..), apiErrorCodeText)
 import Notion.V1.ListOf (ListOf (..))
 import System.Exit (exitFailure)
 import System.IO (stderr)
@@ -59,6 +60,15 @@ paginateAllEff fetch = go Nothing Vector.empty
 -- Used by handlers that let API errors bubble up through the
 -- 'Error NotionError' effect instead of interpreting them inline.
 dieWithNotionError :: NotionError -> IO a
-dieWithNotionError NotionError {code, message} = do
-  Text.IO.hPutStrLn stderr ("ntn: " <> code <> ": " <> message)
+dieWithNotionError err = do
+  Text.IO.hPutStrLn stderr (formatNotionError err)
   exitFailure
+
+formatNotionError :: NotionError -> Text.Text
+formatNotionError NotionError {code, message, requestId} =
+  "ntn: "
+    <> apiErrorCodeText code
+    <> ": "
+    <> message
+    <> maybe "" (" (request id: " <>) requestId
+    <> maybe "" (const ")") requestId

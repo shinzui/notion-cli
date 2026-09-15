@@ -25,13 +25,13 @@ parseSelectOptionTests =
     "parseSelectOption"
     [ testCase "plain name, no color" $
         parseSelectOption "Austin TX"
-          @?= Right SelectOption {id = Nothing, name = "Austin TX", color = Nothing},
+          @?= Right SelectOption {id = Nothing, name = "Austin TX", color = Nothing, description = Nothing},
       testCase "name with recognized color suffix" $
         parseSelectOption "Austin TX:blue"
-          @?= Right SelectOption {id = Nothing, name = "Austin TX", color = Just Blue},
+          @?= Right SelectOption {id = Nothing, name = "Austin TX", color = Just Blue, description = Nothing},
       testCase "trailing token that is not a color stays part of the name" $
         parseSelectOption "Priority: High"
-          @?= Right SelectOption {id = Nothing, name = "Priority: High", color = Nothing},
+          @?= Right SelectOption {id = Nothing, name = "Priority: High", color = Nothing, description = Nothing},
       testCase "comma in name is rejected with the Notion-restriction message" $
         case parseSelectOption "Marin County, CA" of
           Left err -> assertBool ("error should mention commas: " <> Text.unpack err) (Text.isInfixOf "commas" err)
@@ -66,8 +66,8 @@ parseSelectColorETests =
 sampleOptions :: Vector SelectOption
 sampleOptions =
   Vector.fromList
-    [ SelectOption {id = Just "opt-1", name = "Austin TX", color = Just Blue},
-      SelectOption {id = Just "opt-2", name = "Marin", color = Just Red}
+    [ SelectOption {id = Just "opt-1", name = "Austin TX", color = Just Blue, description = Just "Texas"},
+      SelectOption {id = Just "opt-2", name = "Marin", color = Just Red, description = Nothing}
     ]
 
 updateOptionByNameTests :: TestTree
@@ -77,14 +77,14 @@ updateOptionByNameTests =
     [ testCase "rename preserves the option's id and color and its position" $
         fmap Vector.toList (updateOptionByName "Austin TX" (\o -> o {name = "Austin, Texas"}) sampleOptions)
           @?= Right
-            [ SelectOption {id = Just "opt-1", name = "Austin, Texas", color = Just Blue},
-              SelectOption {id = Just "opt-2", name = "Marin", color = Just Red}
+            [ SelectOption {id = Just "opt-1", name = "Austin, Texas", color = Just Blue, description = Just "Texas"},
+              SelectOption {id = Just "opt-2", name = "Marin", color = Just Red, description = Nothing}
             ],
       testCase "recolor changes only the color, keeping id and name" $
         fmap Vector.toList (updateOptionByName "Marin" (\o -> o {color = Just Green}) sampleOptions)
           @?= Right
-            [ SelectOption {id = Just "opt-1", name = "Austin TX", color = Just Blue},
-              SelectOption {id = Just "opt-2", name = "Marin", color = Just Green}
+            [ SelectOption {id = Just "opt-1", name = "Austin TX", color = Just Blue, description = Just "Texas"},
+              SelectOption {id = Just "opt-2", name = "Marin", color = Just Green, description = Nothing}
             ],
       testCase "unknown option name yields Left listing available options" $
         case updateOptionByName "Nope" (\o -> o {name = "x"}) sampleOptions of
@@ -100,7 +100,7 @@ removeOptionByNameTests =
     "removeOptionByName"
     [ testCase "drops the named option, keeping the rest" $
         fmap Vector.toList (removeOptionByName ["Austin TX"] sampleOptions)
-          @?= Right [SelectOption {id = Just "opt-2", name = "Marin", color = Just Red}],
+          @?= Right [SelectOption {id = Just "opt-2", name = "Marin", color = Just Red, description = Nothing}],
       testCase "an absent requested name yields Left naming the missing name" $
         case removeOptionByName ["Austin TX", "Nope"] sampleOptions of
           Left err -> assertBool ("error should name the missing option: " <> Text.unpack err) (Text.isInfixOf "Nope" err)

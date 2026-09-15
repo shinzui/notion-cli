@@ -4,7 +4,7 @@ module NotionCli.Commands.Search.Parser
 where
 
 import Data.Text qualified as Text
-import NotionCli.Commands.Search.Types (SearchCommand (..), SearchOpts (..))
+import NotionCli.Commands.Search.Types (SearchCommand (..), SearchOpts (..), SearchOrder (..))
 import Options.Applicative
 
 searchCommandParser :: Parser SearchCommand
@@ -16,5 +16,12 @@ searchOptsParser =
     <$> (Text.pack <$> strArgument (metavar "QUERY" <> help "Search query text"))
     <*> switch (long "pages" <> help "Only return pages")
     <*> switch (long "datasources" <> help "Only return data sources")
-    <*> optional (Text.pack <$> strOption (long "sort" <> metavar "DIRECTION" <> help "Sort by last edited time (ascending or descending)"))
+    <*> optional (option (eitherReader parseSearchOrder) (long "sort" <> metavar "relevance|ascending|descending" <> help "Sort by relevance or last edited time"))
     <*> switch (long "json" <> help "Output raw JSON")
+
+parseSearchOrder :: String -> Either String SearchOrder
+parseSearchOrder = \case
+  "relevance" -> Right Relevance
+  "ascending" -> Right LastEditedAscending
+  "descending" -> Right LastEditedDescending
+  other -> Left $ "unknown sort order '" <> other <> "' (expected relevance, ascending, or descending)"

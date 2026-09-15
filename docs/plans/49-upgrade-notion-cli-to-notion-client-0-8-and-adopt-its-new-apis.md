@@ -10,6 +10,12 @@ provenance:
     model: "gpt-5.6-sol"
     harness: "codex-cli"
     at: 2026-09-15T16:48:42Z
+  revisions:
+    - model: "gpt-5.6-sol"
+      harness: "codex-cli"
+      at: 2026-09-15T17:01:37Z
+      mode: "implement"
+      note: "Began implementation and verified the 0.8 release baseline"
 ---
 
 # Upgrade notion-cli to notion-client 0.8 and adopt its new APIs
@@ -48,10 +54,18 @@ Use a checklist to summarize granular steps. Every stopping point must be docume
 even if it requires splitting a partially completed task into two ("done" vs. "remaining").
 This section must always reflect the actual current state of the work.
 
-- [ ] **M1 — Pin and compile against 0.8.** Update the Git source pin and Cabal bounds, migrate
+- [x] **M1 — Resolve and compile against 0.8.** Resolve the Hackage release and update Cabal bounds, migrate
       every construction or match broken by the new public types, and make the Tasty suite a
       real flake check. Acceptance: `nix build .#notion-cli-exe -L` and `nix flake check -L`
       finish successfully against release commit `73432e2935efb6e0853b250502cddfde91a88761`.
+  - [x] (2026-09-15 17:01Z) Reverified Hackage releases and upstream tags, then reproduced the
+        expected first 0.8 compile failure at `MeetingNotesBlock.children` with the read-only
+        override build.
+  - [x] (2026-09-15 18:05Z) Removed the Notion Git/local source inputs, resolved
+        `notion-client-0.8.0.0` and `notion-client-effectful-0.2.0.0` with hashed
+        `callHackageDirect` derivations, migrated the compile-breaking public types, and added
+        the flake test check. `nix build .#notion-cli-exe -L` and `nix flake check -L` pass; the
+        latter runs all 169 existing Tasty tests.
 - [ ] **M2 — Consume typed search results and relevance sort.** Remove the raw-JSON parsing
       workaround from all three search call sites, handle full, partial, and unknown results,
       and add `--sort relevance`. Acceptance: unit fixtures cover every result constructor and
@@ -76,7 +90,27 @@ This section must always reflect the actual current state of the work.
 Document unexpected behaviors, bugs, optimizations, or insights discovered during
 implementation. Provide concise evidence.
 
-(None yet.)
+- Surprise: `callHackageDirect.sha256` expects the unpacked package hash, not the raw tarball
+  hash shown by a plain download. `nix-prefetch-url --unpack` produced the accepted hashes
+  `09nn353ribgcgvxw8r5h9hwb26va8hgcj0zf0djj4jvywdw2bb9n` and
+  `0cv9irx8v1lzpn2ssmnnmkzvlbq49ihswm08fqkns7jb5nw8as43`.
+  Evidence: Nix rejected the raw hashes with a fixed-output mismatch, then fetched and compiled
+  both packages after the unpacked hashes were installed.
+
+- Surprise: enabling a real test derivation exposed one intentionally stale assertion: an
+  unknown Markdown fence now becomes `OtherLanguage "dogescript"`, as required by 0.8, rather
+  than `PlainText`.
+  Evidence: the first `nix flake check -L` ran 169 tests and failed only that assertion; after
+  updating it to the new lossless behavior, all 169 passed.
+
+- Surprise: the registered local Baikai checkout had independently removed its deprecated
+  record base aliases and constructor-style interactive request API, so rebuilding the complete
+  executable also required the mechanical replacements `emptyModel`/`emptyContext`/`emptyOptions`
+  and `interactiveLaunchRequest`.
+  Evidence: the first full compile failed at `_Model` and then at a term-level
+  `InteractiveLaunchRequest`; Mori source for `mori://shinzui/baikai/packages/baikai` documented
+  the replacements. Baikai remains a local Cabal package and its Hackage migration is outside
+  this plan.
 
 
 ## Decision Log
@@ -91,16 +125,15 @@ Record every decision made while working on the plan.
   `7b52159`, while the library repository itself is already versioned and tagged at 0.8.
   Date: 2026-09-15
 
-- Decision: Pin the source to the immutable release commit
-  `73432e2935efb6e0853b250502cddfde91a88761` and set Cabal bounds to the matching major ranges,
-  after verifying both the package registry and upstream tag.
+- Decision: Resolve the released packages from Hackage, pinning their archive hashes in Nix, and
+  set Cabal bounds to the matching major ranges. Do not use the registered local dependency
+  checkout through `cabal.project`.
   Rationale: `git ls-remote --tags` verifies that annotated tag `v0.8.0.0` dereferences to that
-  commit. Direct authoritative Hackage URLs return HTTP 200 for `notion-client-0.8.0.0` and
-  `notion-client-effectful-0.2.0.0`, and the downloaded Cabal metadata declares version 0.8.0.0.
-  The local `cabal list` ending at 0.7.0.2 was a stale local package index, not release evidence.
-  The CLI already obtains these packages from a Git flake input because they are not in its
-  nixpkgs package set, so the verified commit remains the reproducible source pin. The bounds
-  become `notion-client >=0.8 && <0.9` and `notion-client-effectful >=0.2 && <0.3`.
+  commit. Hackage publishes `notion-client-0.8.0.0` and `notion-client-effectful-0.2.0.0`; the
+  implementation uses `callHackageDirect` with prefetched hashes for reproducible Nix builds.
+  The user explicitly required Hackage resolution and removal of the optional local packages
+  from `cabal.project`. The bounds become `notion-client >=0.8 && <0.9` and
+  `notion-client-effectful >=0.2 && <0.3`.
   Date: 2026-09-15
 
 - Decision: Adopt 0.8 features that strengthen or naturally extend existing CLI commands, and
@@ -135,7 +168,11 @@ Compare the result against the original purpose. Before marking the plan complet
 distill durable project context from the Decision Log, Surprises & Discoveries, and
 this section into docs/adr/. Keep task-local execution details here.
 
-(To be filled during and after implementation.)
+- Milestone 1 outcome: the normal executable and the newly meaningful flake test check are green
+  against Hackage `notion-client-0.8.0.0` and `notion-client-effectful-0.2.0.0`. The compile-driven
+  migration also removed duplicate language tables in favor of the first shared implementation,
+  and made response printers total for the new open-ended variants. Feature-specific tests and
+  the remaining runtime/query behavior are still pending.
 
 
 ## Context and Orientation

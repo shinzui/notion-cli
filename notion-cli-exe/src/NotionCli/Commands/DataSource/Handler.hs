@@ -22,8 +22,8 @@ import Notion.V1.Filter (Filter (..), PropertyCondition (..), SelectCondition (.
 import Notion.V1.Filter qualified as F
 import Notion.V1.ListOf (ListOf (..))
 import Notion.V1.Pagination (paginateAll)
-import Notion.V1.Properties (SelectOption (..))
-import Notion.V1.Search (SearchRequest (..), dataSourceFilter, parseSearchResults, _SearchRequest)
+import Notion.V1.Properties (OptionTarget (..), OptionUpdate (..), PropertySchema (..), PropertyUpdate (..), SelectOption (..))
+import Notion.V1.Search (SearchRequest (..), dataSourceFilter, _SearchRequest)
 import Notion.V1.Views (ViewObject (..))
 import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Commands.DataSource.Filter (buildFilters)
@@ -88,7 +88,8 @@ handleDataSourceCommand fzfConfig config methods = \case
                 startCursor = cursor,
                 pageSize = Just 100,
                 inTrash = Nothing,
-                filterProperties = Nothing
+                filterProperties = Nothing,
+                resultType = Nothing
               }
       Just n ->
         paginateUpTo n $ \cursor remaining ->
@@ -101,7 +102,8 @@ handleDataSourceCommand fzfConfig config methods = \case
                 startCursor = cursor,
                 pageSize = Just (min 100 remaining),
                 inTrash = Nothing,
-                filterProperties = Nothing
+                filterProperties = Nothing,
+                resultType = Nothing
               }
     case outputFormat of
       Json -> printQueryResultsJson pages
@@ -147,7 +149,7 @@ handleDataSourceCommand fzfConfig config methods = \case
       then printViewsJson views
       else printViews views
   DSSearch DSSearchOpts {queryText, jsonOutput} -> do
-    rawValues <-
+    results <-
       paginateAll $ \cursor ->
         search
           methods
@@ -158,10 +160,9 @@ handleDataSourceCommand fzfConfig config methods = \case
               pageSize = Just 100,
               sort = Nothing
             }
-    let parsed = parseSearchResults List {results = rawValues, hasMore = False, nextCursor = Nothing, type_ = Nothing, object = Nothing}
     if jsonOutput
-      then printSearchResultsJson parsed
-      else printSearchResults parsed
+      then printSearchResultsJson results
+      else printSearchResults results
   DSAddProp DSAddPropOpts {dataSourceId = mDataSourceId, propName, propType, options = mOptions, numberFormat = mNumFmt, formula = mFormula, relatedDs = mRelatedDs} -> do
     DataSourceObject {id = dsUuid} <- resolveDataSourceObject fzfConfig config methods mDataSourceId
     case buildPropertySchema propType mOptions mNumFmt mFormula mRelatedDs of
@@ -176,7 +177,7 @@ handleDataSourceCommand fzfConfig config methods = \case
             DataSources.UpdateDataSource
               { title = Nothing,
                 icon = Nothing,
-                properties = Just (Map.singleton propName (Just schema)),
+                properties = Just (Map.singleton propName (SetPropertySchema schema)),
                 inTrash = Nothing,
                 parent = Nothing
               }
@@ -206,7 +207,6 @@ handleDataSourceCommand fzfConfig config methods = \case
             then TextIO.putStrLn $ "No new options to add to " <> propName <> " (all already present)."
             else do
               let merged = existing <> Vector.fromList toAdd
-                  updatedSchema = setSchemaOptions merged existingSchema
               updatedDs <-
                 updateDataSource
                   methods
@@ -214,7 +214,7 @@ handleDataSourceCommand fzfConfig config methods = \case
                   DataSources.UpdateDataSource
                     { title = Nothing,
                       icon = Nothing,
-                      properties = Just (Map.singleton propName (Just updatedSchema)),
+                      properties = Just (Map.singleton propName (optionsPropertyUpdate existingSchema merged)),
                       inTrash = Nothing,
                       parent = Nothing
                     }
@@ -246,18 +246,18 @@ handleDataSourceCommand fzfConfig config methods = \case
           exitFailure
         Just existing -> do
           -- Keep the matched option's id so Notion renames/recolors in place.
-          let applyUpdate SelectOption {id = oid, name = oldName, color = oldColor} =
+          let applyUpdate SelectOption {id = oid, name = oldName, color = oldColor, description} =
                 SelectOption
                   { id = oid,
                     name = fromMaybe oldName mNewName,
-                    color = maybe oldColor Just mColor
+                    color = maybe oldColor Just mColor,
+                    description
                   }
           case updateOptionByName targetName applyUpdate existing of
             Left err -> do
               TextIO.hPutStrLn stderr ("Error: " <> err)
               exitFailure
             Right updated -> do
-              let updatedSchema = setSchemaOptions updated existingSchema
               updatedDs <-
                 updateDataSource
                   methods
@@ -265,7 +265,7 @@ handleDataSourceCommand fzfConfig config methods = \case
                   DataSources.UpdateDataSource
                     { title = Nothing,
                       icon = Nothing,
-                      properties = Just (Map.singleton propName (Just updatedSchema)),
+                      properties = Just (Map.singleton propName (optionsPropertyUpdate existingSchema updated)),
                       inTrash = Nothing,
                       parent = Nothing
                     }
@@ -299,7 +299,6 @@ handleDataSourceCommand fzfConfig config methods = \case
                       <> ": any page currently using them will lose the value. Re-run with --force to proceed."
                   exitFailure
                 else do
-                  let updatedSchema = setSchemaOptions remaining existingSchema
                   updatedDs <-
                     updateDataSource
                       methods
@@ -307,7 +306,7 @@ handleDataSourceCommand fzfConfig config methods = \case
                       DataSources.UpdateDataSource
                         { title = Nothing,
                           icon = Nothing,
-                          properties = Just (Map.singleton propName (Just updatedSchema)),
+                          properties = Just (Map.singleton propName (optionsPropertyUpdate existingSchema remaining)),
                           inTrash = Nothing,
                           parent = Nothing
                         }
@@ -327,7 +326,7 @@ handleDataSourceCommand fzfConfig config methods = \case
             DataSources.UpdateDataSource
               { title = Nothing,
                 icon = Nothing,
-                properties = Just (Map.singleton propName Nothing),
+                properties = Just (Map.singleton propName RemoveProperty),
                 inTrash = Nothing,
                 parent = Nothing
               }
@@ -339,8 +338,7 @@ handleDataSourceCommand fzfConfig config methods = \case
         let available = Map.keys schemaMap
         TextIO.hPutStrLn stderr $ "Error: Property '" <> propName <> "' not found. Available properties: " <> Text.intercalate ", " available
         exitFailure
-      Just existingSchema -> do
-        let updatedSchema = renameSchema newName existingSchema
+      Just _existingSchema -> do
         updatedDs <-
           updateDataSource
             methods
@@ -348,7 +346,7 @@ handleDataSourceCommand fzfConfig config methods = \case
             DataSources.UpdateDataSource
               { title = Nothing,
                 icon = Nothing,
-                properties = Just (Map.singleton propName (Just updatedSchema)),
+                properties = Just (Map.singleton propName (RenameProperty newName)),
                 inTrash = Nothing,
                 parent = Nothing
               }
@@ -410,6 +408,23 @@ dedupeByName existingNames = go existingNames
     go seen (opt@SelectOption {name = n} : rest)
       | n `elem` seen = go seen rest
       | otherwise = opt : go (n : seen) rest
+
+optionsPropertyUpdate :: PropertySchema -> Vector.Vector SelectOption -> PropertyUpdate
+optionsPropertyUpdate schema options =
+  let updates = fmap selectOptionUpdate options
+   in case schema of
+        SelectSchema {} -> UpdateSelectOptions {newName = Nothing, optionUpdates = updates}
+        MultiSelectSchema {} -> UpdateMultiSelectOptions {newName = Nothing, optionUpdates = updates}
+        StatusSchema {} -> UpdateStatusOptions {newName = Nothing, optionUpdates = updates}
+        _ -> SetPropertySchema schema
+
+selectOptionUpdate :: SelectOption -> OptionUpdate
+selectOptionUpdate SelectOption {id, name, color, description} =
+  OptionUpdate
+    { target = maybe (OptionNamed name) (\optionId -> OptionWithId optionId (Just name)) id,
+      color,
+      description
+    }
 
 -- | Retrieve a data source, falling back to "look up as a database and
 -- use its sole data source" when the ID is really a database ID. On a

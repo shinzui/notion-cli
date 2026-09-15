@@ -79,7 +79,7 @@ buildBaikaiModel cfg = case cfg.agentProvider of
         Baikai.name = maybe "Codex CLI default" id cfg.agentModel
       }
   AgentProviderAnthropic ->
-    Baikai._Model
+    Baikai.emptyModel
       { Baikai.modelId = maybe "claude-sonnet-4-6" id cfg.agentModel,
         Baikai.name = maybe "Claude Sonnet 4.6" id cfg.agentModel,
         Baikai.api = Baikai.AnthropicMessages,
@@ -87,7 +87,7 @@ buildBaikaiModel cfg = case cfg.agentProvider of
         Baikai.baseUrl = "https://api.anthropic.com"
       }
   AgentProviderOpenAI ->
-    Baikai._Model
+    Baikai.emptyModel
       { Baikai.modelId = maybe "gpt-4o-mini" id cfg.agentModel,
         Baikai.name = maybe "GPT-4o Mini" id cfg.agentModel,
         Baikai.api = Baikai.OpenAIChatCompletions,
@@ -96,7 +96,7 @@ buildBaikaiModel cfg = case cfg.agentProvider of
       }
   where
     baseCliModel c =
-      Baikai._Model
+      Baikai.emptyModel
         { Baikai.modelId = maybe "" id c.agentModel,
           Baikai.contextWindow = 0,
           Baikai.maxOutputTokens = 0
@@ -121,13 +121,13 @@ runAgentCompletion req = do
   registerAgentProviders
   let model = buildBaikaiModel req.completionModelConfig
       ctx =
-        Baikai._Context
+        Baikai.emptyContext
           { Baikai.systemPrompt = Just req.completionSystemPrompt,
             Baikai.messages =
               maybe V.empty (V.singleton . Baikai.user) req.completionInitialPrompt,
             Baikai.tools = V.empty
           }
-  result <- try (Baikai.completeRequest model ctx Baikai._Options) :: IO (Either Baikai.BaikaiError Baikai.Response)
+  result <- try (Baikai.completeRequest model ctx Baikai.emptyOptions) :: IO (Either Baikai.BaikaiError Baikai.Response)
   pure $ case result of
     Left err -> Left (Text.pack (show err))
     Right resp ->

@@ -16,6 +16,7 @@ import Notion.V1.Blocks qualified as Blocks
 import Notion.V1.Common (ExternalFile (..), UUID (..))
 import Notion.V1.ListOf (ListOf (..))
 import Notion.V1.RichText (RichText)
+import NotionCli.CodeLanguage (parseCodeLanguage)
 import NotionCli.Commands.Block.Print (printBlock, printBlockChildren, printBlockChildrenJson, printBlockJson, printCreatedBlocks, printCreatedBlocksJson, printDeletedBlock, printDeletedBlockJson)
 import NotionCli.Commands.Block.Types (BlockAddOpts (..), BlockChildrenOpts (..), BlockCommand (..), BlockDeleteOpts (..), BlockGetOpts (..), BlockMoveOpts (..), BlockUpdateOpts (..))
 import NotionCli.Config.Types (ResolvedConfig)
@@ -79,10 +80,15 @@ handleBlockCommand _fzfConfig _config methods = \case
         hPutStrLn stderr $ "Error: " <> Text.unpack err
         exitFailure
       Right updatedContent -> do
-        updated <- updateBlock methods (UUID blockId) (Blocks.BlockUpdate updatedContent)
-        if jsonOutput
-          then printBlockJson updated
-          else printBlock updated
+        case Blocks.blockUpdateFromContent updatedContent of
+          Nothing -> do
+            hPutStrLn stderr $ "Error: Cannot update block type '" <> Text.unpack (blockContentType updatedContent) <> "'."
+            exitFailure
+          Just updateContent -> do
+            updated <- updateBlock methods (UUID blockId) (Blocks.mkBlockUpdate updateContent)
+            if jsonOutput
+              then printBlockJson updated
+              else printBlock updated
   BlockDelete BlockDeleteOpts {blockId, jsonOutput} -> do
     deleted <- deleteBlock methods (UUID blockId)
     if jsonOutput
@@ -129,11 +135,7 @@ buildBlockContent typeName mBody mLang isChecked mUrl mCaption mFileName = case 
     Right $ calloutBlock (mkRichText t) Nothing
   "code" -> do
     t <- requireText mBody
-    lang <- case mLang of
-      Just l -> case parseLanguage l of
-        Just cl -> Right cl
-        Nothing -> Left $ "Unknown language: " <> l <> ". Use a language name like 'javascript', 'python', 'haskell', etc."
-      Nothing -> Right PlainText
+    let lang = maybe PlainText parseCodeLanguage mLang
     Right $ codeBlock (mkRichText t) lang
   "divider" -> Right dividerBlock
   "bookmark" -> requireText mBody >>= Right . bookmarkBlock
@@ -146,7 +148,7 @@ buildBlockContent typeName mBody mLang isChecked mUrl mCaption mFileName = case 
     Right $ VideoBlock (ExternalSource (ExternalFile u)) (mkCaption mCaption)
   "audio" -> do
     u <- requireUrl mUrl
-    Right $ AudioBlock (ExternalSource (ExternalFile u))
+    Right $ AudioBlock (ExternalSource (ExternalFile u)) (mkCaption mCaption)
   "file" -> do
     u <- requireUrl mUrl
     Right $ FileBlock (ExternalSource (ExternalFile u)) (mkCaption mCaption) mFileName
@@ -164,7 +166,7 @@ buildBlockContentWithUpload :: Text -> UUID -> Maybe Text -> Maybe Text -> Eithe
 buildBlockContentWithUpload typeName uploadId mCaption mFileName = case typeName of
   "image" -> Right $ ImageBlock (FileUploadSource uploadId) (mkCaption mCaption)
   "video" -> Right $ VideoBlock (FileUploadSource uploadId) (mkCaption mCaption)
-  "audio" -> Right $ AudioBlock (FileUploadSource uploadId)
+  "audio" -> Right $ AudioBlock (FileUploadSource uploadId) (mkCaption mCaption)
   "file" -> Right $ FileBlock (FileUploadSource uploadId) (mkCaption mCaption) mFileName
   "pdf" -> Right $ PdfBlock (FileUploadSource uploadId) (mkCaption mCaption)
   _ -> Left $ "The --file flag is only supported for media block types: image, video, audio, file, pdf"
@@ -234,86 +236,3 @@ updateBlockContent current mBody mChecked = case current of
 requireNewRichText :: Maybe Text -> Either Text (Vector RichText)
 requireNewRichText (Just t) | not (Text.null t) = Right (mkRichText t)
 requireNewRichText _ = Left "Content text is required to update this block type. Pass text as an argument or use --stdin."
-
--- | Parse a language name into a CodeLanguage.
-parseLanguage :: Text -> Maybe CodeLanguage
-parseLanguage = \case
-  "abap" -> Just Abap
-  "arduino" -> Just Arduino
-  "bash" -> Just Bash
-  "basic" -> Just Basic
-  "c" -> Just C
-  "clojure" -> Just Clojure
-  "coffeescript" -> Just CoffeeScript
-  "c++" -> Just Cpp
-  "cpp" -> Just Cpp
-  "c#" -> Just CSharp
-  "csharp" -> Just CSharp
-  "css" -> Just Css
-  "dart" -> Just Dart
-  "diff" -> Just Diff
-  "docker" -> Just Docker
-  "elixir" -> Just Elixir
-  "elm" -> Just Elm
-  "erlang" -> Just Erlang
-  "flow" -> Just Flow
-  "fortran" -> Just Fortran
-  "f#" -> Just FSharp
-  "fsharp" -> Just FSharp
-  "gherkin" -> Just Gherkin
-  "glsl" -> Just Glsl
-  "go" -> Just Go
-  "graphql" -> Just GraphQL
-  "groovy" -> Just Groovy
-  "haskell" -> Just Haskell
-  "html" -> Just Html
-  "java" -> Just Java
-  "javascript" -> Just JavaScript
-  "js" -> Just JavaScript
-  "json" -> Just Json
-  "julia" -> Just Julia
-  "kotlin" -> Just Kotlin
-  "latex" -> Just LaTeX
-  "less" -> Just Less
-  "lisp" -> Just Lisp
-  "livescript" -> Just LiveScript
-  "lua" -> Just Lua
-  "makefile" -> Just Makefile
-  "markdown" -> Just Markdown
-  "markup" -> Just Markup
-  "matlab" -> Just Matlab
-  "mermaid" -> Just Mermaid
-  "nix" -> Just Nix
-  "objective-c" -> Just ObjectiveC
-  "ocaml" -> Just OCaml
-  "pascal" -> Just Pascal
-  "perl" -> Just Perl
-  "php" -> Just Php
-  "plain text" -> Just PlainText
-  "plaintext" -> Just PlainText
-  "powershell" -> Just PowerShell
-  "prolog" -> Just Prolog
-  "protobuf" -> Just Protobuf
-  "python" -> Just Python
-  "r" -> Just R
-  "reason" -> Just Reason
-  "ruby" -> Just Ruby
-  "rust" -> Just Rust
-  "sass" -> Just Sass
-  "scala" -> Just Scala
-  "scheme" -> Just Scheme
-  "scss" -> Just Scss
-  "shell" -> Just Shell
-  "sql" -> Just Sql
-  "swift" -> Just Swift
-  "typescript" -> Just TypeScript
-  "ts" -> Just TypeScript
-  "vb.net" -> Just VbNet
-  "verilog" -> Just Verilog
-  "vhdl" -> Just Vhdl
-  "visual basic" -> Just VisualBasic
-  "webassembly" -> Just WebAssembly
-  "wasm" -> Just WebAssembly
-  "xml" -> Just Xml
-  "yaml" -> Just Yaml
-  _ -> Nothing

@@ -24,12 +24,12 @@ import Data.Text.IO qualified as Text
 import Data.Vector (Vector)
 import Data.Vector qualified as Vector
 import Notion.V1.Common (UUID (..))
-import Notion.V1.DataSources (DataSourceObject (..))
-import Notion.V1.Pages (PageObject (..))
+import Notion.V1.DataSources (DataSourceObject (..), PageOrDataSource (..), PartialDataSourceObject (..))
+import Notion.V1.Pages (PageObject (..), PartialPageObject (..))
 import Notion.V1.Properties (PropertySchema (..), RelationType (..))
 import Notion.V1.PropertyValue (PropertyValue (..), SelectOptionValue (..))
 import Notion.V1.RichText (RichText (..))
-import Notion.V1.Search (SearchResult (..))
+import Notion.V1.Search (SearchResult)
 import Notion.V1.Views (ViewObject (..), ViewType (..))
 import NotionCli.Pretty (bold, dim, sectionHeader)
 
@@ -72,7 +72,7 @@ schemaTypeName = \case
   RelationSchema {relationDataSourceId = UUID dsId, relationType} ->
     let typeInfo = case relationType of
           SingleProperty -> "one-way"
-          DualProperty {syncedPropertyName = name} -> "two-way, synced: " <> name
+          DualProperty {syncedPropertyName = name} -> "two-way, synced: " <> maybe "(unnamed)" (\syncedName -> syncedName) name
      in "relation -> " <> dsId <> " (" <> typeInfo <> ")"
   RollupSchema {} -> "rollup"
   CreatedTimeSchema {} -> "created_time"
@@ -84,6 +84,9 @@ schemaTypeName = \case
   PlaceSchema {} -> "place"
   ButtonSchema {} -> "button"
   VerificationSchema {} -> "verification"
+  LocationSchema {} -> "location"
+  LastVisitedTimeSchema {} -> "last_visited_time"
+  UnknownSchema {schemaType} -> schemaType <> " (unknown)"
 
 printDataSourceJson :: DataSourceObject -> IO ()
 printDataSourceJson DataSourceObject {id = UUID dsId, title = dsTitle, description = dsDesc, url = dsUrl, properties = dsProps} =
@@ -99,10 +102,18 @@ printDataSourceJson DataSourceObject {id = UUID dsId, title = dsTitle, descripti
 
 -- Query results display
 
-printQueryResults :: Vector PageObject -> IO ()
-printQueryResults pages
-  | Vector.null pages = Text.putStrLn $ dim "(no results)"
-  | otherwise = Vector.forM_ pages printPageSummary
+printQueryResults :: Vector PageOrDataSource -> IO ()
+printQueryResults results
+  | Vector.null results = Text.putStrLn $ dim "(no results)"
+  | otherwise = Vector.forM_ results printQueryResult
+
+printQueryResult :: PageOrDataSource -> IO ()
+printQueryResult = \case
+  PageResult page -> printPageSummary page
+  PartialPageResult PartialPageObject {id = UUID pageId} -> Text.putStrLn $ bold "[page] (partial)" <> "  " <> dim pageId
+  DataSourceResult DataSourceObject {id = UUID dsId, title} -> Text.putStrLn $ bold "[data source]" <> "  " <> extractRichTextTitle title <> "  " <> dim dsId
+  PartialDataSourceResult PartialDataSourceObject {id = UUID dsId} -> Text.putStrLn $ bold "[data source] (partial)" <> "  " <> dim dsId
+  UnknownResult _ -> Text.putStrLn $ dim "[unknown]"
 
 printPageSummary :: PageObject -> IO ()
 printPageSummary PageObject {properties = props, url = pageUrl} =
@@ -135,9 +146,25 @@ extractStatus props =
     isStatusProp (StatusValue _ _) = True
     isStatusProp _ = False
 
-printQueryResultsJson :: Vector PageObject -> IO ()
-printQueryResultsJson pages =
-  LBS.putStrLn $ Aeson.Pretty.encodePretty $ Aeson.toJSON pages
+printQueryResultsJson :: Vector PageOrDataSource -> IO ()
+printQueryResultsJson results =
+  LBS.putStrLn $ Aeson.Pretty.encodePretty $ fmap queryResultToJson results
+
+queryResultToJson :: PageOrDataSource -> Aeson.Value
+queryResultToJson = \case
+  PageResult page -> Aeson.toJSON page
+  PartialPageResult PartialPageObject {id} -> Aeson.object ["object" .= ("page" :: Text), "id" .= id, "partial" .= True]
+  DataSourceResult DataSourceObject {id, title, description, url, properties} ->
+    Aeson.object
+      [ "object" .= ("data_source" :: Text),
+        "id" .= id,
+        "title" .= title,
+        "description" .= description,
+        "url" .= url,
+        "properties" .= properties
+      ]
+  PartialDataSourceResult PartialDataSourceObject {id, properties} -> Aeson.object ["object" .= ("data_source" :: Text), "id" .= id, "properties" .= properties, "partial" .= True]
+  UnknownResult raw -> raw
 
 -- Views display
 
@@ -166,6 +193,7 @@ viewTypeText = \case
   ChartView -> "chart"
   MapView -> "map"
   DashboardView -> "dashboard"
+  UnknownViewType t -> t
 
 printViewsJson :: Vector ViewObject -> IO ()
 printViewsJson views =
@@ -191,22 +219,23 @@ printSearchResults results
 printSearchEntry :: SearchResult -> IO ()
 printSearchEntry (DataSourceResult DataSourceObject {id = UUID dsId, title = dsTitle}) =
   Text.putStrLn $ "  " <> bold (extractRichTextTitle dsTitle) <> "  " <> dim dsId
+printSearchEntry (PartialDataSourceResult PartialDataSourceObject {id = UUID dsId}) =
+  Text.putStrLn $ "  " <> bold "(partial data source)" <> "  " <> dim dsId
+printSearchEntry (UnknownResult _) = Text.putStrLn $ dim "  [unknown]"
 printSearchEntry _ = pure ()
 
 printSearchResultsJson :: Vector SearchResult -> IO ()
 printSearchResultsJson results =
   LBS.putStrLn $
     Aeson.Pretty.encodePretty $
-      Vector.mapMaybe searchResultToJson results
+      fmap searchResultToJson results
   where
     searchResultToJson (DataSourceResult DataSourceObject {id = UUID dsId, title = dsTitle, url = dsUrl}) =
-      Just $
-        Aeson.object
-          [ "id" .= dsId,
-            "title" .= extractRichTextTitle dsTitle,
-            "url" .= dsUrl
-          ]
-    searchResultToJson _ = Nothing
+      Aeson.object ["id" .= dsId, "title" .= extractRichTextTitle dsTitle, "url" .= dsUrl]
+    searchResultToJson (PartialDataSourceResult PartialDataSourceObject {id, properties}) =
+      Aeson.object ["id" .= id, "properties" .= properties, "partial" .= True]
+    searchResultToJson (UnknownResult raw) = raw
+    searchResultToJson other = Aeson.object ["unexpected_result" .= show other]
 
 -- Helpers
 

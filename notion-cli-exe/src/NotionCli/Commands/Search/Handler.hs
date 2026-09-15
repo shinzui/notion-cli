@@ -5,22 +5,22 @@ where
 
 import Notion.V1 (Methods)
 import Notion.V1.Effectful (search)
-import Notion.V1.ListOf (ListOf (..))
-import Notion.V1.Search (SearchRequest (..), SearchSort (..), SearchSortDirection (..), dataSourceFilter, pageFilter, parseSearchResults, _SearchRequest)
+import Notion.V1.Search (SearchRequest (..), SearchSort (..), SearchSortDirection (..), dataSourceFilter, pageFilter, _SearchRequest)
 import NotionCli.Commands.Search.Print (printSearchResults, printSearchResultsJson)
-import NotionCli.Commands.Search.Types (SearchCommand (..), SearchOpts (..))
+import NotionCli.Commands.Search.Types (SearchCommand (..), SearchOpts (..), SearchOrder (..))
 import NotionCli.Effectful (dieWithNotionError, paginateAllEff, runCli)
 
 handleSearchCommand :: Methods -> SearchCommand -> IO ()
-handleSearchCommand methods (Search SearchOpts {queryText, filterPages, filterDataSources, sortDirection, jsonOutput}) = do
+handleSearchCommand methods (Search SearchOpts {queryText, filterPages, filterDataSources, sortOrder, jsonOutput}) = do
   let mFilter
         | filterPages && not filterDataSources = Just pageFilter
         | filterDataSources && not filterPages = Just dataSourceFilter
         | otherwise = Nothing
-      mSort = case sortDirection of
-        Just "ascending" -> Just SearchSort {direction = Ascending, timestamp = "last_edited_time"}
-        Just "descending" -> Just SearchSort {direction = Descending, timestamp = "last_edited_time"}
-        _ -> Nothing
+      mSort = case sortOrder of
+        Just Relevance -> Just SearchByRelevance
+        Just LastEditedAscending -> Just (SearchByLastEditedTime Ascending)
+        Just LastEditedDescending -> Just (SearchByLastEditedTime Descending)
+        Nothing -> Nothing
   result <- runCli methods $
     paginateAllEff $ \cursor ->
       search
@@ -32,9 +32,8 @@ handleSearchCommand methods (Search SearchOpts {queryText, filterPages, filterDa
             pageSize = Just 100
           }
   case result of
-    Right rawValues -> do
-      let parsed = parseSearchResults List {results = rawValues, hasMore = False, nextCursor = Nothing, type_ = Nothing, object = Nothing}
+    Right results -> do
       if jsonOutput
-        then printSearchResultsJson parsed
-        else printSearchResults parsed
+        then printSearchResultsJson results
+        else printSearchResults results
     Left notionErr -> dieWithNotionError notionErr

@@ -32,15 +32,15 @@ tests =
 mockSchema :: Map.Map Text PropertySchema
 mockSchema =
   Map.fromList
-    [ ("Name", TitleSchema {schemaId = "title", schemaName = "Name"}),
-      ("Description", RichTextSchema {schemaId = "desc", schemaName = "Description"}),
-      ("Score", NumberSchema {schemaId = "score", schemaName = "Score", numberFormat = NumberPlain}),
-      ("Priority", SelectSchema {schemaId = "pri", schemaName = "Priority", selectOptions = Vector.empty}),
-      ("Tags", MultiSelectSchema {schemaId = "tags", schemaName = "Tags", multiSelectOptions = Vector.empty}),
-      ("Status", StatusSchema {schemaId = "status", schemaName = "Status", statusOptions = Vector.empty, statusGroups = Vector.empty}),
-      ("Due", DateSchema {schemaId = "due", schemaName = "Due"}),
-      ("Active", CheckboxSchema {schemaId = "active", schemaName = "Active"}),
-      ("TaskId", UniqueIdSchema {schemaId = "uid", schemaName = "TaskId", uniqueIdPrefix = Just "TASK"})
+    [ ("Name", TitleSchema {schemaId = "title", schemaName = "Name", schemaDescription = Nothing}),
+      ("Description", RichTextSchema {schemaId = "desc", schemaName = "Description", schemaDescription = Nothing}),
+      ("Score", NumberSchema {schemaId = "score", schemaName = "Score", schemaDescription = Nothing, numberFormat = NumberPlain}),
+      ("Priority", SelectSchema {schemaId = "pri", schemaName = "Priority", schemaDescription = Nothing, selectOptions = Vector.empty}),
+      ("Tags", MultiSelectSchema {schemaId = "tags", schemaName = "Tags", schemaDescription = Nothing, multiSelectOptions = Vector.empty}),
+      ("Status", StatusSchema {schemaId = "status", schemaName = "Status", schemaDescription = Nothing, statusOptions = Vector.empty, statusGroups = Vector.empty}),
+      ("Due", DateSchema {schemaId = "due", schemaName = "Due", schemaDescription = Nothing}),
+      ("Active", CheckboxSchema {schemaId = "active", schemaName = "Active", schemaDescription = Nothing}),
+      ("TaskId", UniqueIdSchema {schemaId = "uid", schemaName = "TaskId", schemaDescription = Nothing, uniqueIdPrefix = Just "TASK"})
     ]
 
 buildFiltersTests :: TestTree

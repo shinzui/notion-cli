@@ -1,6 +1,8 @@
 module NotionCli.Commands.Search.Print
   ( printSearchResults,
     printSearchResultsJson,
+    searchResultLine,
+    searchResultToJson,
   )
 where
 
@@ -14,11 +16,11 @@ import Data.Text.IO qualified as Text
 import Data.Vector (Vector)
 import Data.Vector qualified as Vector
 import Notion.V1.Common (UUID (..))
-import Notion.V1.DataSources (DataSourceObject (..))
-import Notion.V1.Pages (PageObject (..))
+import Notion.V1.DataSources (DataSourceObject (..), PageOrDataSource (..), PartialDataSourceObject (..))
+import Notion.V1.Pages (PageObject (..), PartialPageObject (..))
 import Notion.V1.PropertyValue (PropertyValue (..))
 import Notion.V1.RichText (RichText (..))
-import Notion.V1.Search (SearchResult (..))
+import Notion.V1.Search (SearchResult)
 import NotionCli.Pretty (bold, dim)
 
 printSearchResults :: Vector SearchResult -> IO ()
@@ -27,17 +29,19 @@ printSearchResults results
   | otherwise = Vector.forM_ results printSearchEntry
 
 printSearchEntry :: SearchResult -> IO ()
-printSearchEntry (PageResult PageObject {properties = props, url = pageUrl}) =
-  Text.putStrLn $ dim "[page]       " <> "  " <> bold (extractPageTitle props) <> "  " <> dim pageUrl
-printSearchEntry (DataSourceResult DataSourceObject {id = UUID dsId, title = dsTitle, url = dsUrl}) =
-  Text.putStrLn $
-    dim "[datasource] "
-      <> "  "
-      <> bold (extractRichTextTitle dsTitle)
-      <> "  "
-      <> dim dsId
-      <> "  "
-      <> dim dsUrl
+printSearchEntry = Text.putStrLn . searchResultLine
+
+searchResultLine :: SearchResult -> Text
+searchResultLine = \case
+  PageResult PageObject {properties = props, url = pageUrl} ->
+    dim "[page]       " <> "  " <> bold (extractPageTitle props) <> "  " <> dim pageUrl
+  PartialPageResult PartialPageObject {id = UUID pageId} ->
+    dim "[page]       " <> "  " <> bold "(partial)" <> "  " <> dim pageId
+  DataSourceResult DataSourceObject {id = UUID dsId, title = dsTitle, url = dsUrl} ->
+    dim "[datasource] " <> "  " <> bold (extractRichTextTitle dsTitle) <> "  " <> dim dsId <> "  " <> dim dsUrl
+  PartialDataSourceResult PartialDataSourceObject {id = UUID dsId} ->
+    dim "[datasource] " <> "  " <> bold "(partial)" <> "  " <> dim dsId
+  UnknownResult _ -> dim "[unknown]"
 
 printSearchResultsJson :: Vector SearchResult -> IO ()
 printSearchResultsJson results =
@@ -46,20 +50,16 @@ printSearchResultsJson results =
       Vector.map searchResultToJson results
 
 searchResultToJson :: SearchResult -> Aeson.Value
-searchResultToJson (PageResult PageObject {id = UUID pageId, properties = props, url = pageUrl}) =
-  Aeson.object
-    [ "type" .= ("page" :: Text),
-      "id" .= pageId,
-      "title" .= extractPageTitle props,
-      "url" .= pageUrl
-    ]
-searchResultToJson (DataSourceResult DataSourceObject {id = UUID dsId, title = dsTitle, url = dsUrl}) =
-  Aeson.object
-    [ "type" .= ("datasource" :: Text),
-      "id" .= dsId,
-      "title" .= extractRichTextTitle dsTitle,
-      "url" .= dsUrl
-    ]
+searchResultToJson = \case
+  PageResult PageObject {id = UUID pageId, properties = props, url = pageUrl} ->
+    Aeson.object ["type" .= ("page" :: Text), "id" .= pageId, "title" .= extractPageTitle props, "url" .= pageUrl]
+  PartialPageResult PartialPageObject {id = UUID pageId} ->
+    Aeson.object ["type" .= ("page" :: Text), "id" .= pageId, "partial" .= True]
+  DataSourceResult DataSourceObject {id = UUID dsId, title = dsTitle, url = dsUrl} ->
+    Aeson.object ["type" .= ("data_source" :: Text), "id" .= dsId, "title" .= extractRichTextTitle dsTitle, "url" .= dsUrl]
+  PartialDataSourceResult PartialDataSourceObject {id = UUID dsId, properties} ->
+    Aeson.object ["type" .= ("data_source" :: Text), "id" .= dsId, "properties" .= properties, "partial" .= True]
+  UnknownResult raw -> raw
 
 extractPageTitle :: Map.Map Text PropertyValue -> Text
 extractPageTitle props =

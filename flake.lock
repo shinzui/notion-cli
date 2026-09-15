@@ -228,23 +228,6 @@
         "type": "github"
       }
     },
-    "notion-client-src": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1776463413,
-        "narHash": "sha256-6IOfZ+RtTK+qft/W043rJcq1odkXJnjuYetTRNk5cHU=",
-        "owner": "shinzui",
-        "repo": "notion-client",
-        "rev": "7b521597016f063cccb1ec20c029a2d4978bfbdf",
-        "type": "github"
-      },
-      "original": {
-        "owner": "shinzui",
-        "ref": "7b52159",
-        "repo": "notion-client",
-        "type": "github"
-      }
-    },
     "okf-src": {
       "flake": false,
       "locked": {
@@ -359,7 +342,6 @@
           "haskell-nix-dev",
           "nixpkgs"
         ],
-        "notion-client-src": "notion-client-src",
         "pre-commit-hooks": [
           "haskell-nix-dev",
           "pre-commit-hooks"

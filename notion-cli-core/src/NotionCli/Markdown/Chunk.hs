@@ -115,7 +115,7 @@ recursiveBlockCount b = 1 + sum (fmap recursiveBlockCount (blockChildren b))
       TableBlock {children = cs} -> cs
       SyncedBlockContent {children = cs} -> cs
       TabBlock {children = cs} -> cs
-      MeetingNotesBlock {children = cs} -> cs
+      MeetingNotesBlock {} -> Vector.empty
       TemplateBlock {children = cs} -> cs
       -- Everything else has no recursive children.
       _ -> Vector.empty

@@ -18,14 +18,15 @@ import Data.Text.IO qualified as Text
 import Data.Vector (Vector)
 import Data.Vector qualified as Vector
 import Notion.V1 (Methods (..))
-import Notion.V1.BlockContent (BlockContent (..), CodeLanguage (..), FileSource (..))
+import Notion.V1.BlockContent (BlockContent (..), FileSource (..))
 import Notion.V1.Blocks (BlockObject (..))
 import Notion.V1.Common (ExternalFile (..), File (..), Icon (..), UUID (..))
 import Notion.V1.Pages (PageObject (..))
 import Notion.V1.Properties (PropertySchema (..), SelectOption (..))
-import Notion.V1.PropertyValue (FileValue (..), FormulaResult (..), PropertyValue (..), RelationRef (..), RollupResult (..), SelectOptionValue (..), UniqueIdResult (..), VerificationResult (..))
+import Notion.V1.PropertyValue (FileValue (..), FormulaResult (..), PropertyValue (..), RelationRef (..), RollupResult (..), SelectOptionValue (..), UniqueIdResult (..), VerificationResult (..), VerificationState (..))
 import Notion.V1.RichText (Date (..), RichText (..))
-import Notion.V1.Users (UserReference (..))
+import Notion.V1.Users (GroupObject (..), PeopleEntry (..), UserReference (..), userValueId)
+import NotionCli.CodeLanguage (renderCodeLanguage)
 import NotionCli.Pretty (bold, dim, sectionHeader)
 
 printPage :: PageObject -> Vector BlockObject -> IO ()
@@ -147,6 +148,7 @@ propValueTypeName = \case
   PlaceValue {} -> "place"
   ButtonValue {} -> "button"
   VerificationValue {} -> "verification"
+  UnknownPropertyValue _ valueType _ -> valueType
 
 formatPropertyValue :: PropertyValue -> Text
 formatPropertyValue = \case
@@ -187,8 +189,9 @@ formatPropertyValue = \case
     maybe "" (<> "-") mPrefix <> Text.pack (show n)
   PlaceValue {} -> dim "(place)"
   ButtonValue {} -> dim "(button)"
-  VerificationValue _ (Just VerificationResult {state = s}) -> s
+  VerificationValue _ (Just VerificationResult {state = s}) -> verificationStateText s
   VerificationValue _ Nothing -> dim "(unverified)"
+  UnknownPropertyValue _ valueType _ -> dim ("(unknown " <> valueType <> ")")
 
 -- | Effectful version of 'formatPropertyValue' that resolves user UUIDs to names.
 formatPropertyValueM :: (Text -> IO Text) -> PropertyValue -> IO Text
@@ -198,9 +201,22 @@ formatPropertyValueM resolveUser = \case
   PeopleValue _ refs
     | Vector.null refs -> pure $ dim "(empty)"
     | otherwise -> do
-        names <- mapM (\UserReference {id = UUID uid} -> resolveUser uid) (Vector.toList refs)
+        names <- mapM resolvePeopleEntry (Vector.toList refs)
         pure $ Text.intercalate ", " names
   other -> pure $ formatPropertyValue other
+  where
+    resolvePeopleEntry = \case
+      PersonEntry user ->
+        let UUID uid = userValueId user
+         in resolveUser uid
+      GroupEntry GroupObject {id = UUID gid, name} -> pure (maybe gid (\groupName -> groupName) name)
+
+verificationStateText :: VerificationState -> Text
+verificationStateText = \case
+  Verified -> "verified"
+  Expired -> "expired"
+  Unverified -> "unverified"
+  UnknownVerificationState state -> state
 
 formatFormulaResult :: FormulaResult -> Text
 formatFormulaResult = \case
@@ -212,6 +228,8 @@ formatFormulaResult = \case
   FormulaBooleanResult Nothing -> dim "(empty)"
   FormulaDateResult (Just Date {start = s}) -> s
   FormulaDateResult Nothing -> dim "(empty)"
+  FormulaUnsupportedResult -> dim "(unsupported)"
+  UnknownFormulaResult _ -> dim "(unknown)"
 
 formatRollupResult :: RollupResult -> Text
 formatRollupResult = \case
@@ -222,6 +240,7 @@ formatRollupResult = \case
   RollupArrayResult arr _ -> Text.pack (show (Vector.length arr)) <> " items"
   RollupIncompleteResult _ -> dim "(incomplete)"
   RollupUnsupportedResult _ -> dim "(unsupported)"
+  RollupUnknownResult rollupType _ -> dim ("(unknown " <> rollupType <> ")")
 
 -- | Output properties as JSON.
 printPagePropsJson :: Map.Map Text PropertyValue -> IO ()
@@ -239,7 +258,7 @@ renderBlock BlockObject {content} = case content of
   ToDoBlock {richText, checked} ->
     "  " <> (if checked then "[x]" else "[ ]") <> " " <> extractBlockText richText
   CodeBlock {richText, language} ->
-    let lang = " (" <> showLanguage language <> ")"
+    let lang = " (" <> renderCodeLanguage language <> ")"
         code = extractBlockText richText
         indented = Text.unlines $ map ("    " <>) (Text.lines code)
      in "  Code" <> lang <> ":\n" <> indented
@@ -261,78 +280,3 @@ extractFileSourceUrl = \case
   ExternalSource ExternalFile {url} -> url
   NotionSource File {url} -> url
   _ -> "?"
-
-showLanguage :: CodeLanguage -> Text
-showLanguage = \case
-  Abap -> "abap"
-  Arduino -> "arduino"
-  Bash -> "bash"
-  Basic -> "basic"
-  C -> "c"
-  Clojure -> "clojure"
-  CoffeeScript -> "coffeescript"
-  Cpp -> "c++"
-  CSharp -> "c#"
-  Css -> "css"
-  Dart -> "dart"
-  Diff -> "diff"
-  Docker -> "docker"
-  Elixir -> "elixir"
-  Elm -> "elm"
-  Erlang -> "erlang"
-  Flow -> "flow"
-  Fortran -> "fortran"
-  FSharp -> "f#"
-  Gherkin -> "gherkin"
-  Glsl -> "glsl"
-  Go -> "go"
-  GraphQL -> "graphql"
-  Groovy -> "groovy"
-  Haskell -> "haskell"
-  Html -> "html"
-  Java -> "java"
-  JavaScript -> "javascript"
-  Json -> "json"
-  Julia -> "julia"
-  Kotlin -> "kotlin"
-  LaTeX -> "latex"
-  Less -> "less"
-  Lisp -> "lisp"
-  LiveScript -> "livescript"
-  Lua -> "lua"
-  Makefile -> "makefile"
-  Markdown -> "markdown"
-  Markup -> "markup"
-  Matlab -> "matlab"
-  Mermaid -> "mermaid"
-  Nix -> "nix"
-  ObjectiveC -> "objective-c"
-  OCaml -> "ocaml"
-  Pascal -> "pascal"
-  Perl -> "perl"
-  Php -> "php"
-  PlainText -> "plain text"
-  PowerShell -> "powershell"
-  Prolog -> "prolog"
-  Protobuf -> "protobuf"
-  Python -> "python"
-  R -> "r"
-  Reason -> "reason"
-  Ruby -> "ruby"
-  Rust -> "rust"
-  Sass -> "sass"
-  Scala -> "scala"
-  Scheme -> "scheme"
-  Scss -> "scss"
-  Shell -> "shell"
-  Sql -> "sql"
-  Swift -> "swift"
-  TypeScript -> "typescript"
-  VbNet -> "vb.net"
-  Verilog -> "verilog"
-  Vhdl -> "vhdl"
-  VisualBasic -> "visual basic"
-  WebAssembly -> "webassembly"
-  Xml -> "xml"
-  Yaml -> "yaml"
-  JavaCCppCSharp -> "java/c/c++/c#"
