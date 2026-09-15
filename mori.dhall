@@ -44,7 +44,7 @@ in  Schema.Project::{ project =
               , kind = Some Schema.DependencyKind.ThirdParty
               , source = Some Schema.DependencySource.Hackage
               , scope = Some Schema.DependencyScope.Regular
-              , versionConstraint = Some ">=0.7 && <0.8"
+              , versionConstraint = Some ">=0.8 && <0.9"
               }
           ]
         }
@@ -57,9 +57,33 @@ in  Schema.Project::{ project =
         , visibility = Schema.Visibility.Internal
         , dependencies =
           [ Schema.Dependency.ByName "haskell/aeson:aeson"
-          , Schema.Dependency.ByName "shinzui/baikai:baikai"
-          , Schema.Dependency.ByName "shinzui/baikai:baikai-claude"
-          , Schema.Dependency.ByName "shinzui/baikai:baikai-openai"
+          , Schema.Dependency.WithAugmentation
+              { name = "shinzui/baikai:baikai"
+              , extraDocs = [] : List Schema.DocRef.Type
+              , localPathOverride = None Text
+              , kind = Some Schema.DependencyKind.ThirdParty
+              , source = Some Schema.DependencySource.Hackage
+              , scope = Some Schema.DependencyScope.Regular
+              , versionConstraint = Some ">=0.7 && <0.8"
+              }
+          , Schema.Dependency.WithAugmentation
+              { name = "shinzui/baikai:baikai-claude"
+              , extraDocs = [] : List Schema.DocRef.Type
+              , localPathOverride = None Text
+              , kind = Some Schema.DependencyKind.ThirdParty
+              , source = Some Schema.DependencySource.Hackage
+              , scope = Some Schema.DependencyScope.Regular
+              , versionConstraint = Some ">=0.7 && <0.8"
+              }
+          , Schema.Dependency.WithAugmentation
+              { name = "shinzui/baikai:baikai-openai"
+              , extraDocs = [] : List Schema.DocRef.Type
+              , localPathOverride = None Text
+              , kind = Some Schema.DependencyKind.ThirdParty
+              , source = Some Schema.DependencySource.Hackage
+              , scope = Some Schema.DependencyScope.Regular
+              , versionConstraint = Some ">=0.7 && <0.8"
+              }
           , Schema.Dependency.ByName "effectful/effectful:effectful"
           , Schema.Dependency.ByName "effectful/effectful:effectful-core"
           , Schema.Dependency.ByName "ekmett/lens:lens"
@@ -80,7 +104,7 @@ in  Schema.Project::{ project =
               , kind = Some Schema.DependencyKind.ThirdParty
               , source = Some Schema.DependencySource.Hackage
               , scope = Some Schema.DependencyScope.Regular
-              , versionConstraint = Some ">=0.7 && <0.8"
+              , versionConstraint = Some ">=0.8 && <0.9"
               }
           , Schema.Dependency.WithAugmentation
               { name = "shinzui/notion-client:notion-client-effectful"
@@ -89,7 +113,7 @@ in  Schema.Project::{ project =
               , kind = Some Schema.DependencyKind.ThirdParty
               , source = Some Schema.DependencySource.Hackage
               , scope = Some Schema.DependencyScope.Regular
-              , versionConstraint = Some ">=0.1 && <0.2"
+              , versionConstraint = Some ">=0.2 && <0.3"
               }
           , Schema.Dependency.ByName "pcapriotti/optparse-applicative"
           ]
@@ -108,9 +132,33 @@ in  Schema.Project::{ project =
         , visibility = Schema.Visibility.Internal
         , dependencies =
           [ Schema.Dependency.ByName "haskell/aeson:aeson"
-          , Schema.Dependency.ByName "shinzui/baikai:baikai"
-          , Schema.Dependency.ByName "shinzui/baikai:baikai-claude"
-          , Schema.Dependency.ByName "shinzui/baikai:baikai-openai"
+          , Schema.Dependency.WithAugmentation
+              { name = "shinzui/baikai:baikai"
+              , extraDocs = [] : List Schema.DocRef.Type
+              , localPathOverride = None Text
+              , kind = Some Schema.DependencyKind.ThirdParty
+              , source = Some Schema.DependencySource.Hackage
+              , scope = Some Schema.DependencyScope.Regular
+              , versionConstraint = Some ">=0.7 && <0.8"
+              }
+          , Schema.Dependency.WithAugmentation
+              { name = "shinzui/baikai:baikai-claude"
+              , extraDocs = [] : List Schema.DocRef.Type
+              , localPathOverride = None Text
+              , kind = Some Schema.DependencyKind.ThirdParty
+              , source = Some Schema.DependencySource.Hackage
+              , scope = Some Schema.DependencyScope.Regular
+              , versionConstraint = Some ">=0.7 && <0.8"
+              }
+          , Schema.Dependency.WithAugmentation
+              { name = "shinzui/baikai:baikai-openai"
+              , extraDocs = [] : List Schema.DocRef.Type
+              , localPathOverride = None Text
+              , kind = Some Schema.DependencyKind.ThirdParty
+              , source = Some Schema.DependencySource.Hackage
+              , scope = Some Schema.DependencyScope.Regular
+              , versionConstraint = Some ">=0.7 && <0.8"
+              }
           , Schema.Dependency.WithAugmentation
               { name = "shinzui/notion-client:notion-client"
               , extraDocs = [] : List Schema.DocRef.Type
@@ -118,7 +166,7 @@ in  Schema.Project::{ project =
               , kind = Some Schema.DependencyKind.ThirdParty
               , source = Some Schema.DependencySource.Hackage
               , scope = Some Schema.DependencyScope.Regular
-              , versionConstraint = Some ">=0.7 && <0.8"
+              , versionConstraint = Some ">=0.8 && <0.9"
               }
           , Schema.Dependency.ByName "pcapriotti/optparse-applicative"
           , Schema.Dependency.WithAugmentation
@@ -158,8 +206,6 @@ in  Schema.Project::{ project =
       , "ekmett/lens:generic-lens"
       , "UnkindPartition/tasty:tasty"
       , "UnkindPartition/tasty:tasty-hunit"
-      , "composewell/streamly:streamly"
-      , "composewell/streamly:streamly-core"
       ]
     , dependencyRefs =
       [ Schema.MoriRef::{ namespace = "shinzui"
@@ -228,16 +274,6 @@ in  Schema.Project::{ project =
         , name = "tasty"
         , kind = Some Schema.MoriArtifactKind.Package
         , key = Some "tasty-hunit"
-        }
-      , Schema.MoriRef::{ namespace = "composewell"
-        , name = "streamly"
-        , kind = Some Schema.MoriArtifactKind.Package
-        , key = Some "streamly"
-        }
-      , Schema.MoriRef::{ namespace = "composewell"
-        , name = "streamly"
-        , kind = Some Schema.MoriArtifactKind.Package
-        , key = Some "streamly-core"
         }
       ]
     , standards = [ "shinzui/haskell-jitsurei" ]
