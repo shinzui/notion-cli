@@ -7,3 +7,5 @@ for targeted search-and-replace and insert edits that fail instead of overwritin
 in Notion.
 * **Addition**: IR-2 requests that `ntn page get --markdown` report truncated markdown and
 unknown block IDs instead of discarding them.
+* **Update**: IR-1 is completed. `ntn page edit` shipped with unit-tested request encoding and
+live acceptance evidence for AC-1 through AC-6.

@@ -82,10 +82,16 @@ AC-1 … AC-6 are restated in Validation and Acceptance below.
 - [x] (2026-09-15 21:00Z) Milestone 3: document the command in `notion-cli-exe/help/pages.md` and
       `notion-cli-exe/src/NotionCli/Commands/Agent/prompts/assist.md`. `nix fmt` and
       `nix flake check -L` pass (`All 238 tests passed`).
-- [ ] Milestone 4: live acceptance runs for AC-1 … AC-6 against a scratch page, with evidence
-      recorded in this plan.
-- [ ] Milestone 4: set IR-1 `status` to reflect delivery, write the ADR for the exit-status
-      contract, fill Outcomes & Retrospective.
+- [x] (2026-09-15 21:05Z) Milestone 4: live acceptance runs for AC-1 … AC-6 against scratch page
+      `3dc99d8a-8dd8-815e-b039-f871e7684d24` ("ntn edit acceptance") with the freshly built
+      binary; evidence in Outcomes & Retrospective.
+- [x] (2026-09-15 21:15Z) Milestone 4: set IR-1 `status: completed` (with `completedAt`,
+      `resolution`, `targetPlan`) and logged it in `docs/improvement-requests/log.md`; wrote
+      `docs/adr/0002-page-content-edits-use-exact-match-markdown-updates.md`; filled Outcomes &
+      Retrospective.
+- [ ] Optional cleanup for a person: archive the two scratch pages ("ntn edit probe" and
+      "ntn edit acceptance", children of the `test-page` alias) in Notion. `ntn` cannot archive
+      pages, so they were left in place.
 
 
 ## Surprises & Discoveries
@@ -286,7 +292,62 @@ scratch page `3dc99d8a-8dd8-817c-8d11-ddf17d976a45`).
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Delivered (2026-09-15). `ntn page edit PAGE` exposes Notion's exact-match page markdown edits:
+`--replace OLD --with NEW` pairs or `--replace-file` JSON, `--replace-all`, `--replace-range`,
+`--insert-after`, `--insert-start` and `--insert-end` with `--content` or `--content-file` (both
+file options accept `-` for stdin), `--allow-deleting-content` and `--json`. Invalid flags exit
+2 before anything is sent. A content mismatch or any `validation_error` exits 3, leaves the page
+unchanged, and names the failing search strings. The pure `Page edit` test group has 33 cases,
+and `nix flake check -L` passes with 238 tests. IR-1 is marked completed, and ADR 0002 records the
+design and the exit-status contract.
+
+Live acceptance evidence (scratch page `3dc99d8a-8dd8-815e-b039-f871e7684d24`, dev binary):
+
+```text
+AC-1  ntn page edit P --replace "Status: draft" --with "Status: ready" --replace "Untouched" --with "Still untouched"
+      prints the new markdown; diff before/after: exactly lines 2 and 6 changed.
+AC-2  (Status changed to "shipped" out of band first)
+      ntn page edit P --replace "Status: ready" --with "Status: done"
+        ntn: validation_error: No matches found for Status: ready. (request id: 20d939df-…)
+        ntn: the page was not changed; these search strings did not match:
+          not found: "Status: ready"
+        exit=3, cmp before/after: BYTE_IDENTICAL
+      ntn page edit P --replace "- [ ] todo" --with "- [x] todo"
+          matches 2 times (use --replace-all): "- [ ] todo"      exit=3, BYTE_IDENTICAL
+      ntn page edit P --replace "Owner: @name" --with "Owner: someone" --replace "Status: ready" --with "Status: done"
+        ntn: the page was not changed; these search strings do not match the current page (nothing was sent):
+          not found: "Status: ready"                              exit=3, BYTE_IDENTICAL
+AC-3  --insert-after "Status: shipped" --content "Inserted after"; --insert-start --content "Top line";
+      printf 'Bottom line' | ... --insert-end --content-file -     each exit=0
+      diff shows only the three added lines. A stale selector exits 3 with the message cut
+      before the embedded page: "String not found: <pattern>Status: gone...Status: gone</pattern>".
+AC-4  unit tests: no allow_deleting_content key without the flag, "allow_deleting_content": true with it.
+AC-5  printf '[{"old_str":"Owner: @name","new_str":%s}]' "$(jq -Rs . < new.txt)" | ntn page edit P --replace-file -
+      exit=0; ntn block get <owner block> --json →
+      [{"type":"text","plain_text":"Owner: "},{"type":"mention","plain_text":"@Nadeem Bitar"}]
+AC-6  every pre-existing block ID is unchanged (the diff shows only text changes on the same IDs and
+      three new IDs for the inserted lines); comment lists on the untouched heading block and on
+      the edited "Untouched paragraph" block are identical before and after.
+Extra removing a child page's <page> line without --allow-deleting-content: Notion's message, then
+      "every search string is present locally, so Notion rejected the edit for another reason", exit=3.
+```
+
+What differed from the plan. Milestone 1 showed that Notion silently skips unmatched strings in
+a batch. This added the pre-flight check, `requestUpdates`, and a documented residual race. It
+also showed that `allow_deleting_content` protects only child pages and databases, and that
+selector errors embed the whole page (hence `summarizeNotionMessage`). The plan's AC-6 scenario
+edited the very "Untouched paragraph" it meant to leave alone. The acceptance run therefore
+also commented on the heading block, which stayed untouched, and it recorded that the edited
+paragraph kept its comment too. `ntn block children --json` returns `{"blocks": [...]}`, so the
+jq path is `.blocks[]`. AC-2 simulated the person's edit with a direct API call rather than the
+Notion UI. For the matcher, only the text matters, not who made the change.
+
+Remaining. The scratch pages can be archived by a person. There is a sub-second window in which
+a concurrent human edit could make Notion skip one replacement of a batch. It is documented in
+`ntn help pages` and ADR 0002, and closing it would need Notion to make batches atomic.
+
+Lessons. Probing an undocumented endpoint before writing code paid off: the assumption that
+Notion validates every `old_str` was wrong in exactly the case IR-1 cared about.
 
 
 ## Context and Orientation
@@ -685,11 +746,11 @@ in Milestone 1:
   `printf '[{"old_str":"Owner: @name","new_str":%s}]' "$(jq -Rs . < "$TMPDIR/new.txt")" | ntn page edit "$PAGE_ID" --replace-file -`.
   Then `ntn block get OWNER_BLOCK_ID --json` shows a `rich_text` item with `"type": "mention"`.
 - AC-6. Before the AC-1 edit, add a comment on the "Untouched paragraph" block and save
-  `ntn block children "$PAGE_ID" --json | jq '[.[] | .id]'` and
+  `ntn block children "$PAGE_ID" --json | jq '[.blocks[] | .id]'` and
   `ntn comment list "$PAGE_ID" --block UNTOUCHED_BLOCK_ID`. After the edits, both outputs for
   blocks outside the edited passages are identical. Record what happened to the IDs of the
-  edited blocks too, as IR-1 asks. (If `block children --json` output is not a bare array,
-  adjust the `jq` path after inspecting it once.)
+  edited blocks too, as IR-1 asks. Note that AC-1 edits the "Untouched paragraph" itself, so
+  also comment on the heading block, which no scenario edits.
 
 
 ## Idempotence and Recovery
@@ -797,3 +858,15 @@ and `PageCommand` gains `| PageEdit !PageEditOpts`. The handler uses `Methods` f
 `NotionCli.Error`. Because the modules enable `DuplicateRecordFields`, construct and match the
 library records with field puns or qualified imports (`Pages.ContentUpdate {…}`) as the
 existing handler does for `Pages.PageMarkdown`.
+
+
+## Revision Notes
+
+- 2026-09-15 (implementation, claude-opus-5): Milestone 1 findings changed the design. A
+  pre-flight match check was added for multi-replacement edits, because Notion silently skips
+  unmatched strings in a batch. `isReplaceRequest` became `requestUpdates`, and
+  `summarizeNotionMessage` was added for selector errors that embed the page. The
+  `--allow-deleting-content` documentation was narrowed to child pages and databases. The AC-6
+  scenario now also comments on the heading block, because AC-1 edits the "Untouched" paragraph,
+  and the jq path was corrected to `.blocks[]`. Every milestone is complete, with evidence in
+  Outcomes & Retrospective.

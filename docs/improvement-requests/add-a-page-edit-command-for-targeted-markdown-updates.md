@@ -7,9 +7,20 @@ description: >-
   overwriting edits a person made in Notion.
 generated:
   by: anthropic-claude-code/claude-opus-5
-  at: "2026-09-15T12:56:04Z"
+  at: "2026-09-15T21:10:00Z"
 requestId: IR-1
-status: proposed
+status: completed
+completedAt: "2026-09-15T21:05:00Z"
+resolution: >-
+  Delivered as `ntn page edit` in notion-cli
+  (docs/plans/50-add-a-page-edit-command-for-targeted-markdown-updates.md). AC-1 to AC-6 were
+  verified by unit tests and live runs against a scratch page. Notion silently skips an unmatched
+  `old_str` when another update in the same request applies, so ntn checks every search string
+  against the current page before sending a multi-replacement edit. A mismatch exits with status 3
+  and names the failing strings; invalid flags exit with status 2. Edited blocks also keep their
+  IDs and comments. `allow_deleting_content` guards only child pages and databases. See
+  docs/adr/0002-page-content-edits-use-exact-match-markdown-updates.md.
+targetPlan: docs/plans/50-add-a-page-edit-command-for-targeted-markdown-updates.md
 origin: mori://shinzui/tan-os
 acceptanceCriteria:
   - id: AC-1
