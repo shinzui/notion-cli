@@ -1,6 +1,6 @@
 let Schema =
-      https://raw.githubusercontent.com/shinzui/mori-schema/a3c59033a08c2eaef2cfba4a3c99fc9c192ca6d7/package.dhall
-        sha256:18258ef583580a897f4af3e7c86db0342afb42fb40efc535b217ba1089230141
+      https://raw.githubusercontent.com/shinzui/mori-schema/3522f4a51181d73c9c90fc27a7c0838bd29ae95f/package.dhall
+        sha256:dcb19e2312e790bad14e622cc98a1281cd2298c5b564a2f0d0534d3c718d8803
 
 in  Schema.Project::{ project =
       Schema.ProjectIdentity::{ name = "notion-cli"
@@ -49,8 +49,46 @@ in  Schema.Project::{ project =
         }
       ]
     , dependencies =
-      [ "shinzui/notion-client", "pcapriotti/optparse-applicative" ]
+      [ "shinzui/notion-client:notion-client"
+      , "shinzui/notion-client:notion-client-effectful"
+      , "shinzui/baikai:baikai"
+      , "shinzui/baikai:baikai-claude"
+      , "shinzui/baikai:baikai-openai"
+      , "brandonchinn178/kdl-hs"
+      , "pcapriotti/optparse-applicative"
+      ]
+    , dependencyRefs =
+      [ Schema.MoriRef::{ namespace = "shinzui"
+        , name = "notion-client"
+        , kind = Some Schema.MoriArtifactKind.Package
+        , key = Some "notion-client"
+        }
+      , Schema.MoriRef::{ namespace = "shinzui"
+        , name = "notion-client"
+        , kind = Some Schema.MoriArtifactKind.Package
+        , key = Some "notion-client-effectful"
+        }
+      , Schema.MoriRef::{ namespace = "shinzui"
+        , name = "baikai"
+        , kind = Some Schema.MoriArtifactKind.Package
+        , key = Some "baikai"
+        }
+      , Schema.MoriRef::{ namespace = "shinzui"
+        , name = "baikai"
+        , kind = Some Schema.MoriArtifactKind.Package
+        , key = Some "baikai-claude"
+        }
+      , Schema.MoriRef::{ namespace = "shinzui"
+        , name = "baikai"
+        , kind = Some Schema.MoriArtifactKind.Package
+        , key = Some "baikai-openai"
+        }
+      , Schema.MoriRef::{ namespace = "brandonchinn178", name = "kdl-hs" }
+      , Schema.MoriRef::{ namespace = "pcapriotti", name = "optparse-applicative" }
+      ]
     , standards = [ "shinzui/haskell-jitsurei" ]
+    , standardRefs =
+      [ Schema.MoriRef::{ namespace = "shinzui", name = "haskell-jitsurei" } ]
     , docs =
       [ Schema.DocRef::{ key = "readme"
         , kind = Schema.DocKind.Guide
