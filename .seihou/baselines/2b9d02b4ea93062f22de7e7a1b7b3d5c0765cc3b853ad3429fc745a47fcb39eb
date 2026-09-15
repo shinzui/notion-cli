@@ -1,0 +1,10 @@
+.claude/
+CLAUDE.local.md
+.envrc
+.pre-commit-config.yaml
+.ntn.kdl
+dist-newstyle/
+result
+mori/repo-id
+.agents/
+.mina/
