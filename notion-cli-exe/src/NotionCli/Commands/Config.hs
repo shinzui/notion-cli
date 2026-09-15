@@ -1,8 +1,9 @@
-module NotionCli.Commands.Config (
-    ConfigCommand,
+module NotionCli.Commands.Config
+  ( ConfigCommand,
     configCommandParser,
     handleConfigCommand,
-) where
+  )
+where
 
 import NotionCli.Commands.Config.Handler (handleConfigCommand)
 import NotionCli.Commands.Config.Parser (configCommandParser)

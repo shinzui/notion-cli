@@ -1,5 +1,5 @@
-module NotionCli.Alias (
-    -- * Types
+module NotionCli.Alias
+  ( -- * Types
     ResourceType (..),
     Alias (..),
     resourceTypeToText,
@@ -16,7 +16,8 @@ module NotionCli.Alias (
     resolveIdOrAlias,
     resolveIdOrAliasAmong,
     looksLikeUUID,
-) where
+  )
+where
 
 import NotionCli.Alias.Db (getAlias, listAliases, removeAlias, setAlias, withAliasDb)
 import NotionCli.Alias.Resolve (looksLikeUUID, resolveIdOrAlias, resolveIdOrAliasAmong)

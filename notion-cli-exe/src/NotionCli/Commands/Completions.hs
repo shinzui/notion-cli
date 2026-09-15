@@ -1,8 +1,9 @@
-module NotionCli.Commands.Completions (
-    CompletionsCommand,
+module NotionCli.Commands.Completions
+  ( CompletionsCommand,
     completionsCommandParser,
     handleCompletionsCommand,
-) where
+  )
+where
 
 import NotionCli.Commands.Completions.Handler (handleCompletionsCommand)
 import NotionCli.Commands.Completions.Parser (completionsCommandParser)

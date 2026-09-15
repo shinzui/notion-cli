@@ -1,7 +1,8 @@
-module NotionCli.Config.UserConfig (
-    findConfigFile,
+module NotionCli.Config.UserConfig
+  ( findConfigFile,
     loadUserConfig,
-) where
+  )
+where
 
 import KDL qualified
 import NotionCli.Config.Types
@@ -10,45 +11,43 @@ import System.Directory (XdgDirectory (..), doesFileExist, getXdgDirectory)
 import System.Environment (lookupEnv)
 import System.FilePath ((</>))
 
-{- | Find the user config file by checking locations in priority order.
-
-1. @NTN_CONFIG@ environment variable (if set and file exists)
-2. @~\/.config\/ntn\/config.kdl@ (XDG config directory)
-
-Returns the file path and its source, or 'Nothing' if no config file exists.
--}
+-- | Find the user config file by checking locations in priority order.
+--
+-- 1. @NTN_CONFIG@ environment variable (if set and file exists)
+-- 2. @~\/.config\/ntn\/config.kdl@ (XDG config directory)
+--
+-- Returns the file path and its source, or 'Nothing' if no config file exists.
 findConfigFile :: IO (Maybe (FilePath, ConfigSource))
 findConfigFile = do
-    mEnvPath <- lookupEnv "NTN_CONFIG"
-    case mEnvPath of
-        Just envPath -> do
-            envExists <- doesFileExist envPath
-            if envExists
-                then pure (Just (envPath, ConfigFromEnv))
-                else findXDGConfig
-        Nothing -> findXDGConfig
+  mEnvPath <- lookupEnv "NTN_CONFIG"
+  case mEnvPath of
+    Just envPath -> do
+      envExists <- doesFileExist envPath
+      if envExists
+        then pure (Just (envPath, ConfigFromEnv))
+        else findXDGConfig
+    Nothing -> findXDGConfig
   where
     findXDGConfig :: IO (Maybe (FilePath, ConfigSource))
     findXDGConfig = do
-        xdgDir <- getXdgDirectory XdgConfig "ntn"
-        let xdgPath = xdgDir </> "config.kdl"
-        xdgExists <- doesFileExist xdgPath
-        if xdgExists
-            then pure (Just (xdgPath, ConfigFromXDG))
-            else pure Nothing
+      xdgDir <- getXdgDirectory XdgConfig "ntn"
+      let xdgPath = xdgDir </> "config.kdl"
+      xdgExists <- doesFileExist xdgPath
+      if xdgExists
+        then pure (Just (xdgPath, ConfigFromXDG))
+        else pure Nothing
 
-{- | Load the user config from disk.
-
-Returns 'Right' 'defaultUserConfig' if no config file is found.
-Returns 'Left' with an error message if the file exists but cannot be parsed.
--}
+-- | Load the user config from disk.
+--
+-- Returns 'Right' 'defaultUserConfig' if no config file is found.
+-- Returns 'Left' with an error message if the file exists but cannot be parsed.
 loadUserConfig :: IO (Either Text UserConfig)
 loadUserConfig = do
-    mPath <- findConfigFile
-    case mPath of
-        Nothing -> pure $ Right defaultUserConfig
-        Just (path, _source) -> do
-            result <- KDL.decodeFileWith userConfigDecoder path
-            case result of
-                Left err -> pure $ Left $ KDL.renderDecodeError err
-                Right config -> pure $ Right config
+  mPath <- findConfigFile
+  case mPath of
+    Nothing -> pure $ Right defaultUserConfig
+    Just (path, _source) -> do
+      result <- KDL.decodeFileWith userConfigDecoder path
+      case result of
+        Left err -> pure $ Left $ KDL.renderDecodeError err
+        Right config -> pure $ Right config

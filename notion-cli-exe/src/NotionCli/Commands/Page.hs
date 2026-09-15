@@ -1,8 +1,9 @@
-module NotionCli.Commands.Page (
-    PageCommand,
+module NotionCli.Commands.Page
+  ( PageCommand,
     pageCommandParser,
     handlePageCommand,
-) where
+  )
+where
 
 import NotionCli.Commands.Page.Handler (handlePageCommand)
 import NotionCli.Commands.Page.Parser (pageCommandParser)

@@ -1,8 +1,9 @@
-module NotionCli.Commands.Block (
-    BlockCommand,
+module NotionCli.Commands.Block
+  ( BlockCommand,
     blockCommandParser,
     handleBlockCommand,
-) where
+  )
+where
 
 import NotionCli.Commands.Block.Handler (handleBlockCommand)
 import NotionCli.Commands.Block.Parser (blockCommandParser)

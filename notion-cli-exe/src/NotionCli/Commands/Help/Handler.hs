@@ -1,9 +1,10 @@
 {-# LANGUAGE TemplateHaskell #-}
 
-module NotionCli.Commands.Help.Handler (
-    handleHelpCommand,
+module NotionCli.Commands.Help.Handler
+  ( handleHelpCommand,
     helpTopics,
-) where
+  )
+where
 
 import Data.FileEmbed (embedStringFile)
 import Data.List (find)
@@ -50,39 +51,39 @@ kitTopicContent = $(embedStringFile "help/kit.md")
 
 helpTopics :: [HelpTopic]
 helpTopics =
-    [ HelpTopic "agent" "AI-assisted Notion workspace operations" agentTopicContent
-    , HelpTopic "aliases" "Managing aliases for resource IDs" aliasesTopicContent
-    , HelpTopic "browse" "Opening pages in the browser" browseTopicContent
-    , HelpTopic "command-aliases" "Config-defined command shortcuts" commandAliasesTopicContent
-    , HelpTopic "config" "Configuration reference" configTopicContent
-    , HelpTopic "databases" "Working with databases and data sources" databasesTopicContent
-    , HelpTopic "filtering" "Advanced filtering and sorting for queries" filteringTopicContent
-    , HelpTopic "fzf" "Interactive selection with fzf" fzfTopicContent
-    , HelpTopic "groups" "Organizing pages and databases into groups" groupsTopicContent
-    , HelpTopic "kit" "Managing Claude Code skills and subagents" kitTopicContent
-    , HelpTopic "pages" "Working with Notion pages" pagesTopicContent
-    , HelpTopic "users" "Listing and retrieving workspace users" usersTopicContent
-    ]
+  [ HelpTopic "agent" "AI-assisted Notion workspace operations" agentTopicContent,
+    HelpTopic "aliases" "Managing aliases for resource IDs" aliasesTopicContent,
+    HelpTopic "browse" "Opening pages in the browser" browseTopicContent,
+    HelpTopic "command-aliases" "Config-defined command shortcuts" commandAliasesTopicContent,
+    HelpTopic "config" "Configuration reference" configTopicContent,
+    HelpTopic "databases" "Working with databases and data sources" databasesTopicContent,
+    HelpTopic "filtering" "Advanced filtering and sorting for queries" filteringTopicContent,
+    HelpTopic "fzf" "Interactive selection with fzf" fzfTopicContent,
+    HelpTopic "groups" "Organizing pages and databases into groups" groupsTopicContent,
+    HelpTopic "kit" "Managing Claude Code skills and subagents" kitTopicContent,
+    HelpTopic "pages" "Working with Notion pages" pagesTopicContent,
+    HelpTopic "users" "Listing and retrieving workspace users" usersTopicContent
+  ]
 
 handleHelpCommand :: HelpCommand -> IO ()
 handleHelpCommand = \case
-    ListTopics -> listTopics
-    ShowTopic name -> showTopic name
+  ListTopics -> listTopics
+  ShowTopic name -> showTopic name
 
 listTopics :: IO ()
 listTopics = do
-    Text.putStrLn "HELP TOPICS\n"
-    forM_ helpTopics $ \HelpTopic{topicName, topicDescription} ->
-        Text.putStrLn $ "  " <> padRight 18 topicName <> topicDescription
-    Text.putStrLn "\nUse 'ntn help <topic>' for details."
+  Text.putStrLn "HELP TOPICS\n"
+  forM_ helpTopics $ \HelpTopic {topicName, topicDescription} ->
+    Text.putStrLn $ "  " <> padRight 18 topicName <> topicDescription
+  Text.putStrLn "\nUse 'ntn help <topic>' for details."
 
 showTopic :: Text -> IO ()
 showTopic name =
-    case find (\t -> topicName t == Text.toLower name) helpTopics of
-        Just HelpTopic{topicContent} -> Text.putStrLn topicContent
-        Nothing -> do
-            Text.putStrLn $ "Unknown topic: " <> name
-            Text.putStrLn $ "Available: " <> Text.intercalate ", " (map topicName helpTopics)
+  case find (\t -> topicName t == Text.toLower name) helpTopics of
+    Just HelpTopic {topicContent} -> Text.putStrLn topicContent
+    Nothing -> do
+      Text.putStrLn $ "Unknown topic: " <> name
+      Text.putStrLn $ "Available: " <> Text.intercalate ", " (map topicName helpTopics)
 
 padRight :: Int -> Text -> Text
 padRight n t = t <> Text.replicate (max 0 (n - Text.length t)) " "

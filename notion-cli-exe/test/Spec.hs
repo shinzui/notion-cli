@@ -18,17 +18,17 @@ main = defaultMain tests
 
 tests :: TestTree
 tests =
-    testGroup
-        "ntn"
-        [ NotionCli.UrlTest.tests
-        , NotionCli.Commands.DataSource.FilterTest.tests
-        , NotionCli.Commands.DataSource.ParserTest.tests
-        , NotionCli.Commands.DataSource.SchemaParseTest.tests
-        , NotionCli.Commands.Page.PropertyParseTest.tests
-        , NotionCli.Commands.Browse.UrlTest.tests
-        , NotionCli.Commands.Group.RenderTest.tests
-        , NotionCli.Markdown.ToBlocksTest.tests
-        , NotionCli.Markdown.ChunkTest.tests
-        , NotionCli.Commands.Agent.CompletionTest.tests
-        , NotionCli.Commands.Agent.ConfigTest.tests
-        ]
+  testGroup
+    "ntn"
+    [ NotionCli.UrlTest.tests,
+      NotionCli.Commands.DataSource.FilterTest.tests,
+      NotionCli.Commands.DataSource.ParserTest.tests,
+      NotionCli.Commands.DataSource.SchemaParseTest.tests,
+      NotionCli.Commands.Page.PropertyParseTest.tests,
+      NotionCli.Commands.Browse.UrlTest.tests,
+      NotionCli.Commands.Group.RenderTest.tests,
+      NotionCli.Markdown.ToBlocksTest.tests,
+      NotionCli.Markdown.ChunkTest.tests,
+      NotionCli.Commands.Agent.CompletionTest.tests,
+      NotionCli.Commands.Agent.ConfigTest.tests
+    ]

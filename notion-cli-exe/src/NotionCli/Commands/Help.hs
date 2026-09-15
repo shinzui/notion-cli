@@ -1,8 +1,9 @@
-module NotionCli.Commands.Help (
-    HelpCommand,
+module NotionCli.Commands.Help
+  ( HelpCommand,
     helpCommandParser,
     handleHelpCommand,
-) where
+  )
+where
 
 import NotionCli.Commands.Help.Handler (handleHelpCommand)
 import NotionCli.Commands.Help.Parser (helpCommandParser)

@@ -1,8 +1,9 @@
-module NotionCli.Commands.Alias (
-    AliasCommand,
+module NotionCli.Commands.Alias
+  ( AliasCommand,
     aliasCommandParser,
     handleAliasCommand,
-) where
+  )
+where
 
 import NotionCli.Commands.Alias.Handler (handleAliasCommand)
 import NotionCli.Commands.Alias.Parser (aliasCommandParser)

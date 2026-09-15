@@ -1,6 +1,7 @@
-module NotionCli.Commands.Database.Handler (
-    handleDatabaseCommand,
-) where
+module NotionCli.Commands.Database.Handler
+  ( handleDatabaseCommand,
+  )
+where
 
 import Data.Foldable (for_)
 import Data.Map.Strict qualified as Map
@@ -29,69 +30,69 @@ import System.IO (stderr)
 
 handleDatabaseCommand :: FzfConfig -> ResolvedConfig -> Methods -> DatabaseCommand -> IO ()
 handleDatabaseCommand fzfConfig config methods = \case
-    DatabaseGet DatabaseGetOpts{databaseId = mDatabaseId, outputFormat} -> do
-        let ResolvedConfig{dataDir = dir} = config
-        resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just DatabaseResource) mDatabaseId
-        db <- retrieveDatabase methods (UUID resolvedId)
-        case outputFormat of
-            Json -> printDatabaseJson db
-            _ -> printDatabase db
-    DatabaseListDataSources DatabaseListDSOpts{databaseId = mDatabaseId} -> do
-        let ResolvedConfig{dataDir = dir} = config
-        resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just DatabaseResource) mDatabaseId
-        db <- retrieveDatabase methods (UUID resolvedId)
-        printDataSourcesList (Vector.toList (dataSources db))
-    DatabaseCreate opts -> handleDatabaseCreate config methods opts
+  DatabaseGet DatabaseGetOpts {databaseId = mDatabaseId, outputFormat} -> do
+    let ResolvedConfig {dataDir = dir} = config
+    resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just DatabaseResource) mDatabaseId
+    db <- retrieveDatabase methods (UUID resolvedId)
+    case outputFormat of
+      Json -> printDatabaseJson db
+      _ -> printDatabase db
+  DatabaseListDataSources DatabaseListDSOpts {databaseId = mDatabaseId} -> do
+    let ResolvedConfig {dataDir = dir} = config
+    resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just DatabaseResource) mDatabaseId
+    db <- retrieveDatabase methods (UUID resolvedId)
+    printDataSourcesList (Vector.toList (dataSources db))
+  DatabaseCreate opts -> handleDatabaseCreate config methods opts
 
 handleDatabaseCreate :: ResolvedConfig -> Methods -> DatabaseCreateOpts -> IO ()
-handleDatabaseCreate config methods DatabaseCreateOpts{parentPage, title, propSpecs, titlePropName, aliasKey, autoAlias, outputFormat} = do
-    let ResolvedConfig{dataDir = dir} = config
-    parentId <- resolveIdOrAlias dir (workspaceName config) (Just PageResource) parentPage
-    -- Build the initial data source schema from the --prop specs.
-    builtProps <- case traverse buildSpec propSpecs of
-        Left err -> do
-            TextIO.hPutStrLn stderr ("Error: " <> err)
-            exitFailure
-        Right ps -> pure ps
-    -- Notion requires exactly one title property. Inject one named
-    -- 'titlePropName' unless the user already supplied a title-typed prop.
-    let hasTitle = any (isTitleSchema . snd) builtProps
-        titleEntry = (titlePropName, TitleSchema{schemaId = "", schemaName = ""})
-        propMap = Map.fromList (if hasTitle then builtProps else titleEntry : builtProps)
-    let request =
-            CreateDatabase
-                { parent = PageParent{pageId = UUID parentId}
-                , title = Vector.singleton (plainTextRichText title)
-                , initialDataSource = Just InitialDataSource{properties = propMap}
-                , icon = Nothing
-                , cover = Nothing
-                , description = Nothing
-                , isInline = Nothing
-                }
-    db <- createDatabase methods request
-    case outputFormat of
-        Json -> printDatabaseJson db
-        _ -> do
-            let DatabaseObject{id = UUID dbId, dataSources = dsList} = db
-            TextIO.putStrLn $ "Created database: " <> bold title
-            TextIO.putStrLn $ "Database ID: " <> dbId
-            for_ (Vector.toList dsList) $ \DataSource{id = UUID dsId} ->
-                TextIO.putStrLn $ "Data source ID: " <> dsId
-            let mAliasKey = case (aliasKey, autoAlias) of
-                    (Just k, _) -> Just k
-                    (Nothing, True) -> Just (toSlug title)
-                    (Nothing, False) -> Nothing
-            for_ mAliasKey $ \k -> do
-                withAliasDb dir $ \conn ->
-                    setAlias conn (workspaceName config) k DatabaseResource dbId Nothing
-                TextIO.putStrLn $ "Alias " <> bold ("'" <> k <> "'") <> " created."
+handleDatabaseCreate config methods DatabaseCreateOpts {parentPage, title, propSpecs, titlePropName, aliasKey, autoAlias, outputFormat} = do
+  let ResolvedConfig {dataDir = dir} = config
+  parentId <- resolveIdOrAlias dir (workspaceName config) (Just PageResource) parentPage
+  -- Build the initial data source schema from the --prop specs.
+  builtProps <- case traverse buildSpec propSpecs of
+    Left err -> do
+      TextIO.hPutStrLn stderr ("Error: " <> err)
+      exitFailure
+    Right ps -> pure ps
+  -- Notion requires exactly one title property. Inject one named
+  -- 'titlePropName' unless the user already supplied a title-typed prop.
+  let hasTitle = any (isTitleSchema . snd) builtProps
+      titleEntry = (titlePropName, TitleSchema {schemaId = "", schemaName = ""})
+      propMap = Map.fromList (if hasTitle then builtProps else titleEntry : builtProps)
+  let request =
+        CreateDatabase
+          { parent = PageParent {pageId = UUID parentId},
+            title = Vector.singleton (plainTextRichText title),
+            initialDataSource = Just InitialDataSource {properties = propMap},
+            icon = Nothing,
+            cover = Nothing,
+            description = Nothing,
+            isInline = Nothing
+          }
+  db <- createDatabase methods request
+  case outputFormat of
+    Json -> printDatabaseJson db
+    _ -> do
+      let DatabaseObject {id = UUID dbId, dataSources = dsList} = db
+      TextIO.putStrLn $ "Created database: " <> bold title
+      TextIO.putStrLn $ "Database ID: " <> dbId
+      for_ (Vector.toList dsList) $ \DataSource {id = UUID dsId} ->
+        TextIO.putStrLn $ "Data source ID: " <> dsId
+      let mAliasKey = case (aliasKey, autoAlias) of
+            (Just k, _) -> Just k
+            (Nothing, True) -> Just (toSlug title)
+            (Nothing, False) -> Nothing
+      for_ mAliasKey $ \k -> do
+        withAliasDb dir $ \conn ->
+          setAlias conn (workspaceName config) k DatabaseResource dbId Nothing
+        TextIO.putStrLn $ "Alias " <> bold ("'" <> k <> "'") <> " created."
   where
     buildSpec :: DBPropSpec -> Either Text (Text, PropertySchema)
-    buildSpec DBPropSpec{specName, specType, specOptions} =
-        case buildPropertySchema specType specOptions Nothing Nothing Nothing of
-            Left err -> Left ("property '" <> specName <> "': " <> err)
-            Right schema -> Right (specName, schema)
+    buildSpec DBPropSpec {specName, specType, specOptions} =
+      case buildPropertySchema specType specOptions Nothing Nothing Nothing of
+        Left err -> Left ("property '" <> specName <> "': " <> err)
+        Right schema -> Right (specName, schema)
 
 isTitleSchema :: PropertySchema -> Bool
-isTitleSchema TitleSchema{} = True
+isTitleSchema TitleSchema {} = True
 isTitleSchema _ = False

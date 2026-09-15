@@ -1,8 +1,9 @@
-module NotionCli.Commands.Agent (
-    AgentCommand,
+module NotionCli.Commands.Agent
+  ( AgentCommand,
     agentCommandParser,
     handleAgentCommand,
-) where
+  )
+where
 
 import NotionCli.Commands.Agent.Handler (handleAgentCommand)
 import NotionCli.Commands.Agent.Parser (agentCommandParser)

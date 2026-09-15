@@ -1,8 +1,9 @@
-module NotionCli.Commands.User (
-    UserCommand,
+module NotionCli.Commands.User
+  ( UserCommand,
     userCommandParser,
     handleUserCommand,
-) where
+  )
+where
 
 import NotionCli.Commands.User.Handler (handleUserCommand)
 import NotionCli.Commands.User.Parser (userCommandParser)

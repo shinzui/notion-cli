@@ -1,9 +1,10 @@
-module NotionCli.Commands.Comment (
-    CommentCommand,
+module NotionCli.Commands.Comment
+  ( CommentCommand,
     CommentAddOpts,
     commentCommandParser,
     handleCommentCommand,
-) where
+  )
+where
 
 import NotionCli.Commands.Comment.Handler (handleCommentCommand)
 import NotionCli.Commands.Comment.Parser (commentCommandParser)

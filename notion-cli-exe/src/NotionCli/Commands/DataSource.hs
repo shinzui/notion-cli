@@ -1,8 +1,9 @@
-module NotionCli.Commands.DataSource (
-    DataSourceCommand,
+module NotionCli.Commands.DataSource
+  ( DataSourceCommand,
     dataSourceCommandParser,
     handleDataSourceCommand,
-) where
+  )
+where
 
 import NotionCli.Commands.DataSource.Handler (handleDataSourceCommand)
 import NotionCli.Commands.DataSource.Parser (dataSourceCommandParser)

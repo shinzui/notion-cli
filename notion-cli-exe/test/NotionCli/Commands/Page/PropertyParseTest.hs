@@ -8,38 +8,38 @@ import Test.Tasty.HUnit
 
 tests :: TestTree
 tests =
-    testGroup
-        "NotionCli.Commands.Page.PropertyParse"
-        [ createMissingOptionsTests
-        ]
+  testGroup
+    "NotionCli.Commands.Page.PropertyParse"
+    [ createMissingOptionsTests
+    ]
 
 selectSchema :: PropertySchema
-selectSchema = SelectSchema{schemaId = "s", schemaName = "Chapter", selectOptions = Vector.fromList [SelectOption{id = Nothing, name = "Austin TX", color = Nothing}]}
+selectSchema = SelectSchema {schemaId = "s", schemaName = "Chapter", selectOptions = Vector.fromList [SelectOption {id = Nothing, name = "Austin TX", color = Nothing}]}
 
 statusSchema :: PropertySchema
-statusSchema = StatusSchema{schemaId = "st", schemaName = "Stage", statusOptions = Vector.fromList [SelectOption{id = Nothing, name = "Todo", color = Nothing}], statusGroups = Vector.empty}
+statusSchema = StatusSchema {schemaId = "st", schemaName = "Stage", statusOptions = Vector.fromList [SelectOption {id = Nothing, name = "Todo", color = Nothing}], statusGroups = Vector.empty}
 
 multiSelectSchema :: PropertySchema
-multiSelectSchema = MultiSelectSchema{schemaId = "m", schemaName = "Tags", multiSelectOptions = Vector.fromList [SelectOption{id = Nothing, name = "X", color = Nothing}]}
+multiSelectSchema = MultiSelectSchema {schemaId = "m", schemaName = "Tags", multiSelectOptions = Vector.fromList [SelectOption {id = Nothing, name = "X", color = Nothing}]}
 
 createMissingOptionsTests :: TestTree
 createMissingOptionsTests =
-    testGroup
-        "parsePropertyValue --create-missing-options"
-        [ testCase "select: known value parses regardless of flag" $ do
-            assertBool "False, known -> Right" (isRight (parsePropertyValue False sel "Austin TX"))
-            assertBool "True, known -> Right" (isRight (parsePropertyValue True sel "Austin TX"))
-        , testCase "select: unknown value rejected without flag" $
-            assertBool "False, unknown -> Left" (isLeft (parsePropertyValue False sel "San Francisco CA"))
-        , testCase "select: unknown value accepted with flag" $
-            assertBool "True, unknown -> Right" (isRight (parsePropertyValue True sel "San Francisco CA"))
-        , testCase "status: unknown value rejected without flag, accepted with flag" $ do
-            assertBool "False, unknown -> Left" (isLeft (parsePropertyValue False statusSchema "Doing"))
-            assertBool "True, unknown -> Right" (isRight (parsePropertyValue True statusSchema "Doing"))
-        , testCase "multi_select: unknown member rejected without flag, accepted with flag" $ do
-            assertBool "False, unknown -> Left" (isLeft (parsePropertyValue False multiSelectSchema "X,Y"))
-            assertBool "True, unknown -> Right" (isRight (parsePropertyValue True multiSelectSchema "X,Y"))
-        ]
+  testGroup
+    "parsePropertyValue --create-missing-options"
+    [ testCase "select: known value parses regardless of flag" $ do
+        assertBool "False, known -> Right" (isRight (parsePropertyValue False sel "Austin TX"))
+        assertBool "True, known -> Right" (isRight (parsePropertyValue True sel "Austin TX")),
+      testCase "select: unknown value rejected without flag" $
+        assertBool "False, unknown -> Left" (isLeft (parsePropertyValue False sel "San Francisco CA")),
+      testCase "select: unknown value accepted with flag" $
+        assertBool "True, unknown -> Right" (isRight (parsePropertyValue True sel "San Francisco CA")),
+      testCase "status: unknown value rejected without flag, accepted with flag" $ do
+        assertBool "False, unknown -> Left" (isLeft (parsePropertyValue False statusSchema "Doing"))
+        assertBool "True, unknown -> Right" (isRight (parsePropertyValue True statusSchema "Doing")),
+      testCase "multi_select: unknown member rejected without flag, accepted with flag" $ do
+        assertBool "False, unknown -> Left" (isLeft (parsePropertyValue False multiSelectSchema "X,Y"))
+        assertBool "True, unknown -> Right" (isRight (parsePropertyValue True multiSelectSchema "X,Y"))
+    ]
   where
     sel = selectSchema
 

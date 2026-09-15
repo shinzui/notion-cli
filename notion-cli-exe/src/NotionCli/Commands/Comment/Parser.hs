@@ -1,6 +1,7 @@
-module NotionCli.Commands.Comment.Parser (
-    commentCommandParser,
-) where
+module NotionCli.Commands.Comment.Parser
+  ( commentCommandParser,
+  )
+where
 
 import Data.Text qualified as Text
 import NotionCli.Commands.Comment.Types (CommentAddOpts (..), CommentCommand (..), CommentListOpts (..))
@@ -8,24 +9,24 @@ import Options.Applicative
 
 commentCommandParser :: Parser CommentCommand
 commentCommandParser =
-    subparser
-        ( command "list" (info (CommentList <$> commentListParser <**> helper) (progDesc "List comments on a page or block"))
-            <> command "add" (info (CommentAdd <$> commentAddParser <**> helper) (progDesc "Add a comment to a page or block"))
-        )
+  subparser
+    ( command "list" (info (CommentList <$> commentListParser <**> helper) (progDesc "List comments on a page or block"))
+        <> command "add" (info (CommentAdd <$> commentAddParser <**> helper) (progDesc "Add a comment to a page or block"))
+    )
 
 commentListParser :: Parser CommentListOpts
 commentListParser =
-    CommentListOpts
-        <$> optional (Text.pack <$> strArgument (metavar "PAGE_ID_OR_ALIAS" <> help "A Notion page ID, alias, or share URL (uses FZF if not provided)"))
-        <*> optional (Text.pack <$> strOption (long "block" <> metavar "BLOCK_ID" <> help "List comments on a specific block instead of the page"))
-        <*> switch (long "json" <> help "Output raw JSON instead of formatted text")
+  CommentListOpts
+    <$> optional (Text.pack <$> strArgument (metavar "PAGE_ID_OR_ALIAS" <> help "A Notion page ID, alias, or share URL (uses FZF if not provided)"))
+    <*> optional (Text.pack <$> strOption (long "block" <> metavar "BLOCK_ID" <> help "List comments on a specific block instead of the page"))
+    <*> switch (long "json" <> help "Output raw JSON instead of formatted text")
 
 commentAddParser :: Parser CommentAddOpts
 commentAddParser =
-    CommentAddOpts
-        <$> optional (Text.pack <$> strArgument (metavar "PAGE_ID_OR_ALIAS" <> help "A Notion page ID, alias, or share URL (uses FZF if not provided)"))
-        <*> optional (Text.pack <$> strOption (long "block" <> metavar "BLOCK_ID" <> help "Add comment to a specific block instead of the page"))
-        <*> optional (Text.pack <$> strOption (long "discussion" <> metavar "DISCUSSION_ID" <> help "Reply to an existing discussion thread"))
-        <*> optional (Text.pack <$> strArgument (metavar "TEXT" <> help "Comment text"))
-        <*> switch (long "stdin" <> help "Read comment text from standard input")
-        <*> switch (long "json" <> help "Output raw JSON instead of formatted text")
+  CommentAddOpts
+    <$> optional (Text.pack <$> strArgument (metavar "PAGE_ID_OR_ALIAS" <> help "A Notion page ID, alias, or share URL (uses FZF if not provided)"))
+    <*> optional (Text.pack <$> strOption (long "block" <> metavar "BLOCK_ID" <> help "Add comment to a specific block instead of the page"))
+    <*> optional (Text.pack <$> strOption (long "discussion" <> metavar "DISCUSSION_ID" <> help "Reply to an existing discussion thread"))
+    <*> optional (Text.pack <$> strArgument (metavar "TEXT" <> help "Comment text"))
+    <*> switch (long "stdin" <> help "Read comment text from standard input")
+    <*> switch (long "json" <> help "Output raw JSON instead of formatted text")

@@ -1,6 +1,7 @@
-module NotionCli.Pagination (
-    fetchAll,
-) where
+module NotionCli.Pagination
+  ( fetchAll,
+  )
+where
 
 import Data.Text (Text)
 import Data.Vector (Vector)
@@ -11,8 +12,8 @@ fetchAll :: (Maybe Text -> IO (ListOf a)) -> IO (Vector a)
 fetchAll fetcher = go Nothing Vector.empty
   where
     go cursor acc = do
-        List{results, hasMore, nextCursor} <- fetcher cursor
-        let newAcc = acc <> results
-        if hasMore
-            then go nextCursor newAcc
-            else pure newAcc
+      List {results, hasMore, nextCursor} <- fetcher cursor
+      let newAcc = acc <> results
+      if hasMore
+        then go nextCursor newAcc
+        else pure newAcc

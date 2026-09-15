@@ -1,14 +1,15 @@
-module NotionCli.Commands.Browse.Types (
-    BrowseCommand (..),
+module NotionCli.Commands.Browse.Types
+  ( BrowseCommand (..),
     BrowseOpts (..),
-) where
+  )
+where
 
 import NotionCli.Prelude
 
 newtype BrowseCommand = Browse BrowseOpts
-    deriving stock (Show)
+  deriving stock (Show)
 
 newtype BrowseOpts = BrowseOpts
-    { targetRef :: Maybe Text
-    }
-    deriving stock (Show)
+  { targetRef :: Maybe Text
+  }
+  deriving stock (Show)

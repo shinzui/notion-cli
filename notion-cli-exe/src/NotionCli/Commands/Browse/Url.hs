@@ -1,6 +1,7 @@
-module NotionCli.Commands.Browse.Url (
-    buildNotionUrl,
-) where
+module NotionCli.Commands.Browse.Url
+  ( buildNotionUrl,
+  )
+where
 
 import Data.Text qualified as Text
 import NotionCli.Prelude
@@ -9,4 +10,4 @@ import NotionCli.Prelude
 -- Notion routes by ID, so the same URL form works for both.
 buildNotionUrl :: Text -> Text
 buildNotionUrl uuid =
-    "notion://www.notion.so/" <> Text.filter (/= '-') uuid
+  "notion://www.notion.so/" <> Text.filter (/= '-') uuid

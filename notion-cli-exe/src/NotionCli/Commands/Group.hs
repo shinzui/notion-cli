@@ -1,8 +1,9 @@
-module NotionCli.Commands.Group (
-    GroupCommand,
+module NotionCli.Commands.Group
+  ( GroupCommand,
     groupCommandParser,
     handleGroupCommand,
-) where
+  )
+where
 
 import NotionCli.Commands.Group.Handler (handleGroupCommand)
 import NotionCli.Commands.Group.Parser (groupCommandParser)

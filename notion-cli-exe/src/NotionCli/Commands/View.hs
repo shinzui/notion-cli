@@ -1,8 +1,9 @@
-module NotionCli.Commands.View (
-    ViewCommand,
+module NotionCli.Commands.View
+  ( ViewCommand,
     viewCommandParser,
     handleViewCommand,
-) where
+  )
+where
 
 import NotionCli.Commands.View.Handler (handleViewCommand)
 import NotionCli.Commands.View.Parser (viewCommandParser)

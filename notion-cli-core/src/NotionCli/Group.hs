@@ -1,5 +1,5 @@
-module NotionCli.Group (
-    -- * Types
+module NotionCli.Group
+  ( -- * Types
     Group (..),
     GroupMember (..),
     MemberKind (..),
@@ -27,7 +27,8 @@ module NotionCli.Group (
     cacheResourceName,
     lookupResourceName,
     forgetResourceName,
-) where
+  )
+where
 
 import NotionCli.Group.Db
 import NotionCli.Group.Types

@@ -2,16 +2,16 @@
 {-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeOperators #-}
 
-{- | Small runtime glue used by handlers that have migrated to
-'Notion.V1.Effectful'. Exposes one idiomatic way to start an
-'Eff' stack from the CLI entry point and a pagination helper that
-mirrors 'Notion.V1.Pagination.paginateAll' for 'Eff'-typed fetchers.
--}
-module NotionCli.Effectful (
-    runCli,
+-- | Small runtime glue used by handlers that have migrated to
+-- 'Notion.V1.Effectful'. Exposes one idiomatic way to start an
+-- 'Eff' stack from the CLI entry point and a pagination helper that
+-- mirrors 'Notion.V1.Pagination.paginateAll' for 'Eff'-typed fetchers.
+module NotionCli.Effectful
+  ( runCli,
     paginateAllEff,
     dieWithNotionError,
-) where
+  )
+where
 
 import Data.Text qualified as Text
 import Data.Text.IO qualified as Text.IO
@@ -26,42 +26,39 @@ import Notion.V1.ListOf (ListOf (..))
 import System.Exit (exitFailure)
 import System.IO (stderr)
 
-{- | Run an 'Eff' computation with the 'Notion' and 'Error NotionError'
-effects handled. 'NotionError' is returned as 'Left'; other
-exceptions (network failures, decoding errors) escape as 'IO'
-exceptions — matching the contract of the underlying
-'Notion.V1.Methods' value.
--}
+-- | Run an 'Eff' computation with the 'Notion' and 'Error NotionError'
+-- effects handled. 'NotionError' is returned as 'Left'; other
+-- exceptions (network failures, decoding errors) escape as 'IO'
+-- exceptions — matching the contract of the underlying
+-- 'Notion.V1.Methods' value.
 runCli ::
-    Methods ->
-    Eff '[Notion, Error NotionError, IOE] a ->
-    IO (Either NotionError a)
+  Methods ->
+  Eff '[Notion, Error NotionError, IOE] a ->
+  IO (Either NotionError a)
 runCli methods eff =
-    runEff . runErrorNoCallStack @NotionError $ runNotion methods eff
+  runEff . runErrorNoCallStack @NotionError $ runNotion methods eff
 
-{- | 'Eff'-typed counterpart of 'Notion.V1.Pagination.paginateAll'.
-Given a cursor-accepting fetcher, walks 'nextCursor' / 'hasMore'
-until exhausted and returns the concatenated 'Vector'.
--}
+-- | 'Eff'-typed counterpart of 'Notion.V1.Pagination.paginateAll'.
+-- Given a cursor-accepting fetcher, walks 'nextCursor' / 'hasMore'
+-- until exhausted and returns the concatenated 'Vector'.
 paginateAllEff ::
-    (Maybe Text.Text -> Eff es (ListOf a)) ->
-    Eff es (Vector a)
+  (Maybe Text.Text -> Eff es (ListOf a)) ->
+  Eff es (Vector a)
 paginateAllEff fetch = go Nothing Vector.empty
   where
     go cursor acc = do
-        List{results, nextCursor, hasMore} <- fetch cursor
-        let acc' = acc <> results
-        if hasMore
-            then case nextCursor of
-                Just nc -> go (Just nc) acc'
-                Nothing -> pure acc'
-            else pure acc'
+      List {results, nextCursor, hasMore} <- fetch cursor
+      let acc' = acc <> results
+      if hasMore
+        then case nextCursor of
+          Just nc -> go (Just nc) acc'
+          Nothing -> pure acc'
+        else pure acc'
 
-{- | Print a 'NotionError' to stderr and exit with status 1.
-Used by handlers that let API errors bubble up through the
-'Error NotionError' effect instead of interpreting them inline.
--}
+-- | Print a 'NotionError' to stderr and exit with status 1.
+-- Used by handlers that let API errors bubble up through the
+-- 'Error NotionError' effect instead of interpreting them inline.
 dieWithNotionError :: NotionError -> IO a
-dieWithNotionError NotionError{code, message} = do
-    Text.IO.hPutStrLn stderr ("ntn: " <> code <> ": " <> message)
-    exitFailure
+dieWithNotionError NotionError {code, message} = do
+  Text.IO.hPutStrLn stderr ("ntn: " <> code <> ": " <> message)
+  exitFailure

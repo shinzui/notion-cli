@@ -1,8 +1,9 @@
-module NotionCli.Commands.Search (
-    SearchCommand,
+module NotionCli.Commands.Search
+  ( SearchCommand,
     searchCommandParser,
     handleSearchCommand,
-) where
+  )
+where
 
 import NotionCli.Commands.Search.Handler (handleSearchCommand)
 import NotionCli.Commands.Search.Parser (searchCommandParser)

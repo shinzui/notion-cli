@@ -1,18 +1,19 @@
-module NotionCli.Commands.Help.Types (
-    HelpTopic (..),
+module NotionCli.Commands.Help.Types
+  ( HelpTopic (..),
     HelpCommand (..),
-) where
+  )
+where
 
 import NotionCli.Prelude
 
 data HelpTopic = HelpTopic
-    { topicName :: !Text
-    , topicDescription :: !Text
-    , topicContent :: !Text
-    }
-    deriving stock (Show)
+  { topicName :: !Text,
+    topicDescription :: !Text,
+    topicContent :: !Text
+  }
+  deriving stock (Show)
 
 data HelpCommand
-    = ListTopics
-    | ShowTopic !Text
-    deriving stock (Show)
+  = ListTopics
+  | ShowTopic !Text
+  deriving stock (Show)

@@ -1,8 +1,9 @@
-module NotionCli.Commands.Database (
-    DatabaseCommand,
+module NotionCli.Commands.Database
+  ( DatabaseCommand,
     databaseCommandParser,
     handleDatabaseCommand,
-) where
+  )
+where
 
 import NotionCli.Commands.Database.Handler (handleDatabaseCommand)
 import NotionCli.Commands.Database.Parser (databaseCommandParser)

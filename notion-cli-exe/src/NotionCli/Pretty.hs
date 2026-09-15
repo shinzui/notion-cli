@@ -1,9 +1,10 @@
-module NotionCli.Pretty (
-    bold,
+module NotionCli.Pretty
+  ( bold,
     dim,
     sectionHeader,
     putDim,
-) where
+  )
+where
 
 import Data.Text (Text)
 import Data.Text.IO qualified as Text

@@ -1,7 +1,8 @@
-module NotionCli.Config (
-    ResolvedConfig (..),
+module NotionCli.Config
+  ( ResolvedConfig (..),
     resolveConfig,
-) where
+  )
+where
 
 import NotionCli.Config.Resolve (resolveConfig)
 import NotionCli.Config.Types (ResolvedConfig (..))

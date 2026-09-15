@@ -1,5 +1,5 @@
-module NotionCli.Commands.DataSource.Print (
-    printDataSource,
+module NotionCli.Commands.DataSource.Print
+  ( printDataSource,
     printDataSourceJson,
     printQueryResults,
     printQueryResultsJson,
@@ -8,7 +8,8 @@ module NotionCli.Commands.DataSource.Print (
     printSearchResults,
     printSearchResultsJson,
     printSchemaUpdateResult,
-) where
+  )
+where
 
 import Data.Aeson ((.=))
 import Data.Aeson qualified as Aeson
@@ -35,80 +36,80 @@ import NotionCli.Pretty (bold, dim, sectionHeader)
 -- Data Source display
 
 printDataSource :: DataSourceObject -> IO ()
-printDataSource DataSourceObject{title = dsTitle, url = dsUrl, description = dsDesc, properties = dsProps} = do
-    Text.putStrLn $ bold (extractRichTextTitle dsTitle)
-    Text.putStrLn $ dim dsUrl
-    if Vector.null dsDesc
-        then pure ()
-        else do
-            Text.putStrLn ""
-            Text.putStrLn $ extractRichTextPlain dsDesc
-    Text.putStrLn ""
-    sectionHeader "Properties"
-    if Map.null dsProps
-        then Text.putStrLn $ dim "  (none)"
-        else mapM_ printSchemaEntry (Map.toList dsProps)
+printDataSource DataSourceObject {title = dsTitle, url = dsUrl, description = dsDesc, properties = dsProps} = do
+  Text.putStrLn $ bold (extractRichTextTitle dsTitle)
+  Text.putStrLn $ dim dsUrl
+  if Vector.null dsDesc
+    then pure ()
+    else do
+      Text.putStrLn ""
+      Text.putStrLn $ extractRichTextPlain dsDesc
+  Text.putStrLn ""
+  sectionHeader "Properties"
+  if Map.null dsProps
+    then Text.putStrLn $ dim "  (none)"
+    else mapM_ printSchemaEntry (Map.toList dsProps)
 
 printSchemaEntry :: (Text, PropertySchema) -> IO ()
 printSchemaEntry (propName, schema) =
-    Text.putStrLn $ "  " <> bold propName <> "  " <> dim (schemaTypeName schema)
+  Text.putStrLn $ "  " <> bold propName <> "  " <> dim (schemaTypeName schema)
 
 schemaTypeName :: PropertySchema -> Text
 schemaTypeName = \case
-    TitleSchema{} -> "title"
-    RichTextSchema{} -> "rich_text"
-    NumberSchema{numberFormat} -> "number (" <> Text.pack (show numberFormat) <> ")"
-    SelectSchema{selectOptions} -> "select (" <> Text.pack (show (Vector.length selectOptions)) <> " options)"
-    MultiSelectSchema{multiSelectOptions} -> "multi_select (" <> Text.pack (show (Vector.length multiSelectOptions)) <> " options)"
-    DateSchema{} -> "date"
-    PeopleSchema{} -> "people"
-    FilesSchema{} -> "files"
-    CheckboxSchema{} -> "checkbox"
-    UrlSchema{} -> "url"
-    EmailSchema{} -> "email"
-    PhoneNumberSchema{} -> "phone_number"
-    FormulaSchema{} -> "formula"
-    RelationSchema{relationDataSourceId = UUID dsId, relationType} ->
-        let typeInfo = case relationType of
-                SingleProperty -> "one-way"
-                DualProperty{syncedPropertyName = name} -> "two-way, synced: " <> name
-         in "relation -> " <> dsId <> " (" <> typeInfo <> ")"
-    RollupSchema{} -> "rollup"
-    CreatedTimeSchema{} -> "created_time"
-    CreatedBySchema{} -> "created_by"
-    LastEditedTimeSchema{} -> "last_edited_time"
-    LastEditedBySchema{} -> "last_edited_by"
-    StatusSchema{statusOptions} -> "status (" <> Text.pack (show (Vector.length statusOptions)) <> " options)"
-    UniqueIdSchema{} -> "unique_id"
-    PlaceSchema{} -> "place"
-    ButtonSchema{} -> "button"
-    VerificationSchema{} -> "verification"
+  TitleSchema {} -> "title"
+  RichTextSchema {} -> "rich_text"
+  NumberSchema {numberFormat} -> "number (" <> Text.pack (show numberFormat) <> ")"
+  SelectSchema {selectOptions} -> "select (" <> Text.pack (show (Vector.length selectOptions)) <> " options)"
+  MultiSelectSchema {multiSelectOptions} -> "multi_select (" <> Text.pack (show (Vector.length multiSelectOptions)) <> " options)"
+  DateSchema {} -> "date"
+  PeopleSchema {} -> "people"
+  FilesSchema {} -> "files"
+  CheckboxSchema {} -> "checkbox"
+  UrlSchema {} -> "url"
+  EmailSchema {} -> "email"
+  PhoneNumberSchema {} -> "phone_number"
+  FormulaSchema {} -> "formula"
+  RelationSchema {relationDataSourceId = UUID dsId, relationType} ->
+    let typeInfo = case relationType of
+          SingleProperty -> "one-way"
+          DualProperty {syncedPropertyName = name} -> "two-way, synced: " <> name
+     in "relation -> " <> dsId <> " (" <> typeInfo <> ")"
+  RollupSchema {} -> "rollup"
+  CreatedTimeSchema {} -> "created_time"
+  CreatedBySchema {} -> "created_by"
+  LastEditedTimeSchema {} -> "last_edited_time"
+  LastEditedBySchema {} -> "last_edited_by"
+  StatusSchema {statusOptions} -> "status (" <> Text.pack (show (Vector.length statusOptions)) <> " options)"
+  UniqueIdSchema {} -> "unique_id"
+  PlaceSchema {} -> "place"
+  ButtonSchema {} -> "button"
+  VerificationSchema {} -> "verification"
 
 printDataSourceJson :: DataSourceObject -> IO ()
-printDataSourceJson DataSourceObject{id = UUID dsId, title = dsTitle, description = dsDesc, url = dsUrl, properties = dsProps} =
-    LBS.putStrLn $
-        Aeson.Pretty.encodePretty $
-            Aeson.object
-                [ "id" .= dsId
-                , "title" .= extractRichTextPlain dsTitle
-                , "description" .= extractRichTextPlain dsDesc
-                , "url" .= dsUrl
-                , "properties" .= dsProps
-                ]
+printDataSourceJson DataSourceObject {id = UUID dsId, title = dsTitle, description = dsDesc, url = dsUrl, properties = dsProps} =
+  LBS.putStrLn $
+    Aeson.Pretty.encodePretty $
+      Aeson.object
+        [ "id" .= dsId,
+          "title" .= extractRichTextPlain dsTitle,
+          "description" .= extractRichTextPlain dsDesc,
+          "url" .= dsUrl,
+          "properties" .= dsProps
+        ]
 
 -- Query results display
 
 printQueryResults :: Vector PageObject -> IO ()
 printQueryResults pages
-    | Vector.null pages = Text.putStrLn $ dim "(no results)"
-    | otherwise = Vector.forM_ pages printPageSummary
+  | Vector.null pages = Text.putStrLn $ dim "(no results)"
+  | otherwise = Vector.forM_ pages printPageSummary
 
 printPageSummary :: PageObject -> IO ()
-printPageSummary PageObject{properties = props, url = pageUrl} =
-    let titleText = extractPageTitle props
-        statusText = extractStatus props
-        line = bold titleText <> statusSuffix statusText <> "  " <> dim pageUrl
-     in Text.putStrLn line
+printPageSummary PageObject {properties = props, url = pageUrl} =
+  let titleText = extractPageTitle props
+      statusText = extractStatus props
+      line = bold titleText <> statusSuffix statusText <> "  " <> dim pageUrl
+   in Text.putStrLn line
 
 statusSuffix :: Maybe Text -> Text
 statusSuffix Nothing = ""
@@ -116,105 +117,105 @@ statusSuffix (Just s) = "  [" <> s <> "]"
 
 extractPageTitle :: Map.Map Text PropertyValue -> Text
 extractPageTitle props =
-    case List.filter isTitleProp (Map.elems props) of
-        (TitleValue _ rts : _) ->
-            let t = extractRichTextPlain rts
-             in if Text.null t then "(untitled)" else t
-        _ -> "(untitled)"
+  case List.filter isTitleProp (Map.elems props) of
+    (TitleValue _ rts : _) ->
+      let t = extractRichTextPlain rts
+       in if Text.null t then "(untitled)" else t
+    _ -> "(untitled)"
   where
     isTitleProp (TitleValue _ _) = True
     isTitleProp _ = False
 
 extractStatus :: Map.Map Text PropertyValue -> Maybe Text
 extractStatus props =
-    case List.filter isStatusProp (Map.elems props) of
-        (StatusValue _ (Just SelectOptionValue{name = n}) : _) -> Just n
-        _ -> Nothing
+  case List.filter isStatusProp (Map.elems props) of
+    (StatusValue _ (Just SelectOptionValue {name = n}) : _) -> Just n
+    _ -> Nothing
   where
     isStatusProp (StatusValue _ _) = True
     isStatusProp _ = False
 
 printQueryResultsJson :: Vector PageObject -> IO ()
 printQueryResultsJson pages =
-    LBS.putStrLn $ Aeson.Pretty.encodePretty $ Aeson.toJSON pages
+  LBS.putStrLn $ Aeson.Pretty.encodePretty $ Aeson.toJSON pages
 
 -- Views display
 
 printViews :: Vector ViewObject -> IO ()
 printViews views
-    | Vector.null views = Text.putStrLn $ dim "(no views)"
-    | otherwise = do
-        sectionHeader "Views"
-        Vector.forM_ views printViewEntry
+  | Vector.null views = Text.putStrLn $ dim "(no views)"
+  | otherwise = do
+      sectionHeader "Views"
+      Vector.forM_ views printViewEntry
 
 printViewEntry :: ViewObject -> IO ()
-printViewEntry ViewObject{id = UUID viewId, name = mName, type_ = mType} = do
-    let viewName = fromMaybe "(unnamed)" mName
-        viewType = maybe "" (\t -> "  " <> dim (viewTypeText t)) mType
-    Text.putStrLn $ "  " <> bold viewName <> viewType <> "  " <> dim viewId
+printViewEntry ViewObject {id = UUID viewId, name = mName, type_ = mType} = do
+  let viewName = fromMaybe "(unnamed)" mName
+      viewType = maybe "" (\t -> "  " <> dim (viewTypeText t)) mType
+  Text.putStrLn $ "  " <> bold viewName <> viewType <> "  " <> dim viewId
 
 viewTypeText :: ViewType -> Text
 viewTypeText = \case
-    TableView -> "table"
-    BoardView -> "board"
-    ListViewType -> "list"
-    CalendarView -> "calendar"
-    TimelineView -> "timeline"
-    GalleryView -> "gallery"
-    FormView -> "form"
-    ChartView -> "chart"
-    MapView -> "map"
-    DashboardView -> "dashboard"
+  TableView -> "table"
+  BoardView -> "board"
+  ListViewType -> "list"
+  CalendarView -> "calendar"
+  TimelineView -> "timeline"
+  GalleryView -> "gallery"
+  FormView -> "form"
+  ChartView -> "chart"
+  MapView -> "map"
+  DashboardView -> "dashboard"
 
 printViewsJson :: Vector ViewObject -> IO ()
 printViewsJson views =
-    LBS.putStrLn $
-        Aeson.Pretty.encodePretty $
-            fmap
-                ( \ViewObject{id = UUID viewId, name = vName, type_ = vType} ->
-                    Aeson.object
-                        [ "id" .= viewId
-                        , "name" .= vName
-                        , "type" .= fmap viewTypeText vType
-                        ]
-                )
-                views
+  LBS.putStrLn $
+    Aeson.Pretty.encodePretty $
+      fmap
+        ( \ViewObject {id = UUID viewId, name = vName, type_ = vType} ->
+            Aeson.object
+              [ "id" .= viewId,
+                "name" .= vName,
+                "type" .= fmap viewTypeText vType
+              ]
+        )
+        views
 
 -- Search results display
 
 printSearchResults :: Vector SearchResult -> IO ()
 printSearchResults results
-    | Vector.null results = Text.putStrLn $ dim "(no results)"
-    | otherwise = Vector.forM_ results printSearchEntry
+  | Vector.null results = Text.putStrLn $ dim "(no results)"
+  | otherwise = Vector.forM_ results printSearchEntry
 
 printSearchEntry :: SearchResult -> IO ()
-printSearchEntry (DataSourceResult DataSourceObject{id = UUID dsId, title = dsTitle}) =
-    Text.putStrLn $ "  " <> bold (extractRichTextTitle dsTitle) <> "  " <> dim dsId
+printSearchEntry (DataSourceResult DataSourceObject {id = UUID dsId, title = dsTitle}) =
+  Text.putStrLn $ "  " <> bold (extractRichTextTitle dsTitle) <> "  " <> dim dsId
 printSearchEntry _ = pure ()
 
 printSearchResultsJson :: Vector SearchResult -> IO ()
 printSearchResultsJson results =
-    LBS.putStrLn $
-        Aeson.Pretty.encodePretty $
-            Vector.mapMaybe searchResultToJson results
+  LBS.putStrLn $
+    Aeson.Pretty.encodePretty $
+      Vector.mapMaybe searchResultToJson results
   where
-    searchResultToJson (DataSourceResult DataSourceObject{id = UUID dsId, title = dsTitle, url = dsUrl}) =
-        Just $
-            Aeson.object
-                [ "id" .= dsId
-                , "title" .= extractRichTextTitle dsTitle
-                , "url" .= dsUrl
-                ]
+    searchResultToJson (DataSourceResult DataSourceObject {id = UUID dsId, title = dsTitle, url = dsUrl}) =
+      Just $
+        Aeson.object
+          [ "id" .= dsId,
+            "title" .= extractRichTextTitle dsTitle,
+            "url" .= dsUrl
+          ]
     searchResultToJson _ = Nothing
 
 -- Helpers
 
 extractRichTextTitle :: Vector RichText -> Text
 extractRichTextTitle rts
-    | Vector.null rts = "(untitled)"
-    | otherwise =
-        let t = extractRichTextPlain rts
-         in if Text.null t then "(untitled)" else t
+  | Vector.null rts = "(untitled)"
+  | otherwise =
+      let t = extractRichTextPlain rts
+       in if Text.null t then "(untitled)" else t
 
 extractRichTextPlain :: Vector RichText -> Text
 extractRichTextPlain = Text.concat . Vector.toList . fmap plainText
@@ -222,10 +223,10 @@ extractRichTextPlain = Text.concat . Vector.toList . fmap plainText
 -- Schema update result
 
 printSchemaUpdateResult :: Text -> Text -> DataSourceObject -> IO ()
-printSchemaUpdateResult action propName DataSourceObject{title = dsTitle, properties = dsProps} = do
-    Text.putStrLn $ "\ESC[32m✓\ESC[0m Property " <> bold ("\"" <> propName <> "\"") <> " " <> action <> " in " <> bold (extractRichTextTitle dsTitle)
-    Text.putStrLn ""
-    sectionHeader "Properties"
-    if Map.null dsProps
-        then Text.putStrLn $ dim "  (none)"
-        else mapM_ printSchemaEntry (Map.toList dsProps)
+printSchemaUpdateResult action propName DataSourceObject {title = dsTitle, properties = dsProps} = do
+  Text.putStrLn $ "\ESC[32m✓\ESC[0m Property " <> bold ("\"" <> propName <> "\"") <> " " <> action <> " in " <> bold (extractRichTextTitle dsTitle)
+  Text.putStrLn ""
+  sectionHeader "Properties"
+  if Map.null dsProps
+    then Text.putStrLn $ dim "  (none)"
+    else mapM_ printSchemaEntry (Map.toList dsProps)

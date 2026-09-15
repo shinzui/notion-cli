@@ -1,11 +1,11 @@
 {-# LANGUAGE CPP #-}
 {-# LANGUAGE TemplateHaskell #-}
 
-module NotionCli.Version (
-    appVersion,
+module NotionCli.Version
+  ( appVersion,
     appVersionWithGit,
     gitCommitShort,
-)
+  )
 where
 
 import Data.Text (Text, pack)
@@ -32,8 +32,8 @@ nixGitHash = Nothing
 -- | Short git commit hash (first 7 characters).
 gitCommitShort :: Maybe Text
 gitCommitShort = case gitInfo of
-    Right gi -> Just $ pack $ take 7 $ giHash gi
-    Left _ -> nixGitHash
+  Right gi -> Just $ pack $ take 7 $ giHash gi
+  Left _ -> nixGitHash
 
 -- | Full version string, e.g. "ntn v0.1.0.0 (a1b2c3d)"
 appVersionWithGit :: Text
