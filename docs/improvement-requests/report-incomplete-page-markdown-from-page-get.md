@@ -8,7 +8,18 @@ generated:
   by: anthropic-claude-code/claude-opus-5
   at: "2026-09-15T12:56:04Z"
 requestId: IR-2
-status: proposed
+status: completed
+completedAt: "2026-09-15T22:10:00Z"
+resolution: >-
+  Delivered in notion-cli (docs/plans/51-report-incomplete-page-markdown-from-page-get.md).
+  `ntn page get --markdown` keeps stdout unchanged and writes `warning:` lines to stderr naming a
+  truncation and every unknown block ID; `--strict` exits with status 3 on incomplete markdown;
+  `--markdown --json` prints id, markdown, truncated and unknown_block_ids. AC-1 to AC-3 were
+  verified by unit tests of a pure report module and live runs, including a 21,000-block probe page
+  that Notion returned with `truncated: true` and 1001 unknown blocks. Which blocks are left out
+  changes between requests, so two reads of a truncated page can differ. See
+  docs/adr/0003-page-get-reports-incomplete-markdown.md.
+targetPlan: docs/plans/51-report-incomplete-page-markdown-from-page-get.md
 origin: mori://shinzui/tan-os
 dependencies:
   - ref: mori://shinzui/notion-cli/okf/improvement-requests/concepts/IR-1

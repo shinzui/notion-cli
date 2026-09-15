@@ -9,3 +9,5 @@ in Notion.
 unknown block IDs instead of discarding them.
 * **Update**: IR-1 is completed. `ntn page edit` shipped with unit-tested request encoding and
 live acceptance evidence for AC-1 through AC-6.
+* **Update**: IR-2 is completed. `ntn page get --markdown` warns on stderr about truncated
+markdown and unknown blocks, `--strict` exits 3, and `--markdown --json` returns all three fields.

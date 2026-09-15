@@ -65,10 +65,10 @@ This plan implements improvement request IR-2, stored in this repository at
 - [x] (2026-09-15 21:12Z) Milestone 2: wire the `PageGet` branch of `notion-cli-exe/src/NotionCli/Commands/Page/Handler.hs` to `MarkdownReport`.
 - [x] (2026-09-15 21:15Z) Milestone 2: add `NotionCli.Commands.Page.ParserTest` covering flag combinations; tests pass (`All 253 tests passed`; `page get --help` lists the three flags; `page get anything --strict` prints the usage error with `exit=1`).
 - [x] (2026-09-15 21:20Z) Milestone 2: update `notion-cli-exe/help/pages.md`, `README.md` and `notion-cli-exe/src/NotionCli/Commands/Agent/prompts/assist.md`.
-- [ ] Milestone 3: live smoke against a real page for complete output, `--json` with `jq`, and `--strict`; record transcripts in Surprises & Discoveries or Outcomes.
-- [ ] Milestone 3: live smoke with an incomplete response (truncated or unknown blocks), or record why none could be produced.
-- [ ] Run `nix fmt`, commit with `ExecPlan:` and `Intention:` trailers.
-- [ ] Update IR-2 status if the improvement-request profile allows it, fill Outcomes & Retrospective, and do the ADR distillation pass.
+- [x] (2026-09-15 21:30Z) Milestone 3: live smoke against a real page for complete output, `--json` with `jq`, and `--strict`; transcript in Outcomes & Retrospective.
+- [x] (2026-09-15 22:05Z) Milestone 3: live smoke with an incomplete response. A 21,000-paragraph probe page returned `truncated: true` with 1001 unknown blocks; warnings, stdout purity and exit 3 confirmed (transcript in Outcomes & Retrospective).
+- [x] (2026-09-15 22:15Z) Run `nix fmt`, commit with `ExecPlan:` and `Intention:` trailers (Milestone 1 `a23e22a`, Milestone 2 `1d2fade`, closing docs commit).
+- [x] (2026-09-15 22:15Z) IR-2 marked `completed` with `resolution` and `targetPlan` (same shape as IR-1), bundle log updated, Outcomes filled, ADR distilled into `docs/adr/0003-page-get-reports-incomplete-markdown.md`.
 
 
 ## Surprises & Discoveries
@@ -81,6 +81,19 @@ This plan implements improvement request IR-2, stored in this repository at
   modules outside `Page/`.
 - The test suite build already prints `-Wmissing-home-modules` for `NotionCli.Pretty` and
   `NotionCli.RichText` before this change (checked with `git stash`); it is not caused by this plan.
+- Notion's truncation threshold is about 20,000 blocks (Notion's "Retrieve a page as markdown"
+  reference). A page of 21,000 paragraphs came back with `truncated: true` and exactly 1001
+  `unknown_block_ids`. Unrendered blocks show up inside the markdown as
+  `<unknown url="https://app.notion.com/p/<page>#<block>"/>` tags, so stdout is still valid markdown
+  but visibly holes out content.
+- A truncated response is not stable. Two back-to-back `--markdown` reads of the unchanged probe page
+  differed (`cmp`: `differ: char 88894, line 6001`), and a `--markdown --json` read differed from a
+  `--markdown` read at line 8000. Every read had 1001 unknown blocks, but not the same ones. So the
+  plan's `jq -j .markdown | cmp` check only proves byte equality on a complete page; on a truncated
+  page it must compare within one response. Unit case 3 covers that.
+- `mori improvement-requests validate --path .` reports that origin `mori://shinzui/tan-os` and the
+  `targetPlan` plan URIs do not resolve. IR-1 gets the same errors, so this is local registry lag,
+  not a bundle defect.
 
 
 ## Decision Log
@@ -139,10 +152,83 @@ This plan implements improvement request IR-2, stored in this repository at
   markdown can be incomplete.
   Date: 2026-09-15
 
+- Decision: Keep the truncation probe page ("truncation probe (plan 51)",
+  `3dc99d8a-8dd8-815c-995c-f6beb887221f`,
+  https://app.notion.com/p/truncation-probe-plan-51-3dc99d8a8dd8815c995cf6beb887221f) under the
+  `test-page` alias's page instead of archiving it.
+  Rationale: Creating it took 12m42s and 211 API calls. It is the only known way to reproduce a
+  truncated response, and plan 50 set the precedent of keeping scratch pages under `test-page` as
+  fixtures. Archive it in Notion if the fixture is not wanted.
+  Date: 2026-09-15
+
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Live evidence, complete page (scratch page `3dc99d8a-8dd8-815e-b039-f871e7684d24`, "ntn edit
+acceptance", dev binary via `cabal run -v0 ntn --`; `$S` is the session scratchpad):
+
+```text
+$ ntn page get $P --markdown > $S/md.out 2> $S/md.err; echo "exit=$?"
+exit=0
+$ wc -c $S/md.out $S/md.err
+328 md.out
+  0 md.err
+$ ntn page get $P --markdown --json | jq '{truncated, unknown: (.unknown_block_ids | length), chars: (.markdown | length)}'
+{ "truncated": false, "unknown": 0, "chars": 328 }
+$ jq -j .markdown md.json | cmp - md.out && echo "stdout matches markdown field"
+stdout matches markdown field
+$ ntn page get $P --markdown --json | jq -e 'has("markdown") and has("truncated") and has("unknown_block_ids")'
+true      (jq exit=0)
+$ ntn page get $P --markdown --strict > /dev/null; echo "strict exit=$?"
+strict exit=0
+$ ntn page get $P --json | jq keys
+["blocks", "page"]
+```
+
+`ntn page get $P` (human) still prints the bold title, URL and page body.
+
+Live evidence, incomplete page (probe page `3dc99d8a-8dd8-815c-995c-f6beb887221f`, 21,000
+paragraphs created with `ntn page create --page test-page --markdown big.md`, which reported
+`Appended 21000 blocks across 210 batches.`):
+
+```text
+$ ntn page get $P --markdown > big.out 2> big.err; echo "exit=$?"
+exit=0
+$ wc -c big.out big.err
+416985 big.out
+ 62309 big.err
+$ head -3 big.err
+warning: Notion truncated the markdown for page 3dc99d8a-8dd8-815c-995c-f6beb887221f; the output is incomplete.
+warning: Notion could not render 1001 block(s) on page 3dc99d8a-8dd8-815c-995c-f6beb887221f; their content is missing from the output:
+warning:   unknown block 3dc99d8a-8dd8-81a0-87f4-fc86a5bfaaad
+$ grep -c "unknown block" big.err; grep -c "^warning:" big.out
+1001
+0
+$ ntn page get $P --markdown --json | jq '{truncated, unknown: (.unknown_block_ids | length), chars: (.markdown | length)}'
+{ "truncated": true, "unknown": 1001, "chars": 416985 }
+$ ntn page get $P --markdown --strict > /dev/null 2>&1; echo "strict exit=$?"
+strict exit=3
+$ ntn page get $P --markdown --json --strict > big.json; echo "json strict exit=$?"; jq -e 'has("markdown")' big.json
+json strict exit=3
+true
+```
+
+Outcome. All three IR-2 acceptance criteria hold. AC-1: incomplete responses produce `warning:`
+lines on stderr naming the truncation and every unknown block ID, and stdout holds only markdown
+(unit cases 3 to 5, and the probe transcript). AC-2: `--strict` exits 3 for truncated, unknown-block
+and combined responses and 0 for complete ones (unit cases 2 to 5 and 8, and live exit 0 or 3).
+AC-3: `--markdown --json` gives exactly `id`, `markdown`, `truncated`, `unknown_block_ids` (unit
+cases 6 to 8, and live `jq -e` results). The test suite grew from 238 to 253 cases, all passing.
+`--json` alone and human output are unchanged (parser tests and live runs).
+
+Lessons. Putting the output rules in a pure module made the handler change about fifteen lines and
+let every acceptance rule be tested without a network stub. The most useful live finding was that
+truncated reads are unstable. A caller comparing two reads of a large page to detect human edits
+would see false changes, which is exactly the failure IR-2 worried about, so `--strict` (or checking
+`truncated`) matters more than the request assumed. It is recorded in ADR 0003.
+
+Remaining. `ntn` still does not fetch unknown blocks' subtrees (out of scope for IR-2). The probe page
+stays in Notion as a fixture; see the Decision Log.
 
 
 ## Context and Orientation
@@ -629,3 +715,11 @@ At the end of Milestone 2, `NotionCli.Commands.Page.Types` has
 accepts `--json`, `--markdown` and `--strict` on `page get` in any order, and
 `NotionCli.Commands.Page.Handler.handlePageCommand` performs `buildMarkdownReport` for both
 markdown formats.
+
+
+## Revision Notes
+
+- 2026-09-15 (implementation): Milestones 1 to 3 implemented. Added findings about Notion's shared
+  `OutputFormat` type, the ~20,000-block truncation limit and unstable truncated reads, plus the
+  decisions to add README examples and keep the probe page. Filled Outcomes, closed IR-2 and added
+  ADR 0003.
