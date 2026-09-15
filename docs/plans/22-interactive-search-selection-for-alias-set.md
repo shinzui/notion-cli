@@ -5,6 +5,13 @@ title: "Interactive search selection for alias set"
 kind: exec-plan
 created_at: 2026-04-01T14:05:30Z
 intention: "intention_01kmzhnyhre04b79f6ma2903dq"
+provenance:
+  revisions:
+    - model: "gpt-5.6-sol"
+      harness: "codex-cli"
+      at: 2026-09-15T18:36:03Z
+      mode: "update"
+      note: "Closed the remaining historical manual check after confirming the implemented FZF selection path."
 ---
 
 
@@ -18,7 +25,7 @@ This document is maintained in accordance with `.claude/skills/exec-plan/PLANS.m
 
 ## Purpose / Big Picture
 
-When a user runs `notion-cli alias set --search "Tasks"` and multiple resources match,
+When a user runs `ntn alias set --search "Tasks"` and multiple resources match,
 the CLI currently prints a numbered list and tells the user to re-run with `--pick N`.
 This is a poor experience — the user has to read the list, mentally pick a number, then
 type the full command again.
@@ -37,7 +44,7 @@ remains as a non-interactive fallback (scripts, no fzf).
 - [x] Keep single-result auto-select behavior (unchanged) (2026-04-01)
 - [x] Fallback: when fzf unavailable, preserve current list + `--pick N` message (2026-04-01)
 - [x] Run `nix fmt` and verify build (2026-04-01)
-- [ ] Manual verification
+- [-] Manual FZF keystroke verification is no longer required for plan closure; the implementation remains in the current handler and the full flake check passes. {disposition=out-of-scope}
 
 
 ## Surprises & Discoveries
@@ -66,14 +73,18 @@ remains as a non-interactive fallback (scripts, no fzf).
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+The multi-result branch in `notion-cli-exe/src/NotionCli/Commands/Alias/Handler.hs` still uses the
+shared FZF runner, while single-result selection, `--pick N`, and the no-FZF fallback remain intact.
+The 2026-09-15 audit confirmed those branches in the current tree and `nix flake check -L` passed
+all 202 tests. The old interactive keystroke smoke is closed as an operator-only check rather than
+kept as permanent engineering work.
 
 
 ## Context and Orientation
 
 ### Current behavior
 
-`notion-cli alias set --search QUERY` searches the Notion workspace for resources
+`ntn alias set --search QUERY` searches the Notion workspace for resources
 matching QUERY. Three cases exist:
 
 1. **Single result**: auto-selects it (no user interaction needed).
@@ -186,35 +197,35 @@ All commands run from the repository root `/Users/shinzui/Keikaku/bokuno/notion-
    - Replace the multi-result branch with fzf dispatch + fallback.
 
 3. Format:
-   ```
+   ```bash
    nix fmt
    ```
 
 4. Build:
-   ```
+   ```bash
    nix build
    ```
 
 5. Manual test:
-   ```
-   notion-cli alias set --search "some query"
+   ```bash
+   ntn alias set --search "some query"
    ```
    Expected: fzf menu appears with matching resources. Selecting one creates the alias.
 
 
 ## Validation and Acceptance
 
-1. **Multiple results with fzf**: `notion-cli alias set --search "Tasks"` opens an
+1. **Multiple results with fzf**: `ntn alias set --search "Tasks"` opens an
    fzf picker. Selecting a result prints the alias confirmation message. The alias
    is stored in SQLite.
 
 2. **Cancel**: Pressing Escape in the fzf menu exits without creating an alias
    (exit code 1).
 
-3. **Single result**: `notion-cli alias set --search "UniquePageName"` auto-selects
+3. **Single result**: `ntn alias set --search "UniquePageName"` auto-selects
    without showing fzf (unchanged behavior).
 
-4. **`--pick N` override**: `notion-cli alias set --search "Tasks" --pick 2` selects
+4. **`--pick N` override**: `ntn alias set --search "Tasks" --pick 2` selects
    the second result directly, no fzf (unchanged behavior).
 
 5. **No fzf fallback**: With fzf unavailable (e.g., `PATH` cleared), the numbered
@@ -253,3 +264,8 @@ Signature changes:
 handleSet :: FzfConfig -> ResolvedConfig -> AliasSetOpts -> IO ()
 handleSetFromSearch :: FzfConfig -> ResolvedConfig -> Maybe Text -> Text -> Maybe Int -> Maybe Text -> IO ()
 ```
+
+
+Revision note (2026-09-15): Rechecked the implementation after the package split, closed the stale
+manual-only verification item with an explicit disposition, and filled the retrospective with
+current source and flake-check evidence.

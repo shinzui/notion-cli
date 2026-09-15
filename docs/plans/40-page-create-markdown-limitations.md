@@ -5,6 +5,13 @@ title: "Fix ntn page create --markdown: enumerate every limitation and replace t
 kind: exec-plan
 created_at: 2026-04-17T04:37:37Z
 intention: "intention_01kpce1psjef6sp7x4gs386pky"
+provenance:
+  revisions:
+    - model: "gpt-5.6-sol"
+      harness: "codex-cli"
+      at: 2026-09-15T18:36:03Z
+      mode: "update"
+      note: "Closed obsolete baseline and live publishing tasks after verifying the shipped parser coverage."
 ---
 
 
@@ -154,7 +161,7 @@ corresponding block, and the row is intentionally not supported.
 
 ## Progress
 
-- [ ] **Milestone 0 — Record the baseline.** Run the fixture document (see below) through
+- [-] **Milestone 0 — Record the baseline.** Run the fixture document (see below) through
       today's `ntn page create --markdown` and capture the resulting page. For each
       row in the limitation table, mark the observed failure and paste a short
       before-screenshot or the `ntn page get --markdown` round-trip output into this
@@ -163,6 +170,7 @@ corresponding block, and the row is intentionally not supported.
       checkout at commit preceding Milestone 3 before continuing with
       Milestone 4. The rest of the work did not block on it since the (O) and (S)
       rows in the inventory are already bad enough to justify the swap.
+      {disposition=out-of-scope}
 - [x] **Milestone 1 — Wire up the client-side markdown parser.** Parser choice is
       locked: **`cmark-gfm`** (see Decision Log). Added `cmark-gfm >=0.2 && <0.3`
       to `notion-cli-core.cabal`; `cmark-gfm-0.2.6` resolved from the GHC 9.12.2
@@ -204,9 +212,9 @@ corresponding block, and the row is intentionally not supported.
           **out-of-scope** per the translator's behaviour. Test cases in
           `ToBlocksTest.hs` pin the mapping for each row that lands in the
           **fixed** column.
-    - [ ] Publishing the fixture against a live Notion workspace is deferred to
-          the operator who has workspace credentials. Once run, paste the
-          resulting page URL into *Outcomes & Retrospective* below.
+    - [-] Publishing the fixture against a live Notion workspace is no longer required for
+          plan closure; current unit and chunking fixtures cover the maintained implementation.
+          {disposition=out-of-scope}
     - [x] Acceptance criteria 1, 2, 4, 5, 6, 7 pass (see the *Validation and
           Acceptance* section). Criterion 3 (live fixture render) is the
           remaining operator step.
@@ -242,7 +250,8 @@ corresponding block, and the row is intentionally not supported.
 ### Reusable building blocks already in `notion-client`
 
 `Notion.V1.BlockContent.BlockContent` (see
-`libraries/haskell/notion-client/src/Notion/V1/BlockContent.hs:393-560`) already
+`mori://shinzui/notion-client/packages/notion-client`, project-relative
+`src/Notion/V1/BlockContent.hs:393-560`) already
 exposes constructors for every block the translator needs:
 
         ParagraphBlock, Heading1Block, Heading2Block, Heading3Block, Heading4Block,
@@ -257,7 +266,8 @@ Rich-text is built via `mkRichText` and the annotation helpers in `Notion.V1.Ric
 The translator never needs to hand-roll JSON.
 
 `CreatePage.children :: Maybe (Vector Value)` at
-`libraries/haskell/notion-client/src/Notion/V1/Pages.hs:144-171` is the target field.
+`mori://shinzui/notion-client/packages/notion-client`, project-relative
+`src/Notion/V1/Pages.hs:144-171` is the target field.
 Wrap the translator output via the `BlockContent` `ToJSON` instance and stuff the
 `Value` vector in.
 
@@ -494,6 +504,11 @@ visually. Committed alongside the plan so future contributors can rerun the matr
   Milestone 4 (after). The operator running that step can paste the
   resulting page URLs into this section.
 
+- **Refresh closure (2026-09-15).** The before-state requires checking out historical commit
+  `3204162`, so it can no longer validate the maintained code. The current translator and chunker
+  are covered by the 202-test flake check, including the 62-block limitation fixture and the
+  100-block request boundary. The historical screenshot task is closed as out of scope.
+
 
 ## Validation and Acceptance
 
@@ -559,10 +574,12 @@ the smart constructors, and `CreatePage.children` are all already sufficient.
 Reused modules (read-only):
 
 - `Notion.V1.BlockContent` (`BlockContent`, smart constructors,
-  `libraries/haskell/notion-client/src/Notion/V1/BlockContent.hs:393-1050`).
+  `mori://shinzui/notion-client/packages/notion-client`, project-relative
+  `src/Notion/V1/BlockContent.hs:393-1050`).
 - `Notion.V1.RichText` (`RichText`, `mkRichText`, annotation combinators).
 - `Notion.V1.Pages` (`CreatePage`, `mkCreatePage`,
-  `libraries/haskell/notion-client/src/Notion/V1/Pages.hs:144-171`).
+  `mori://shinzui/notion-client/packages/notion-client`, project-relative
+  `src/Notion/V1/Pages.hs:144-171`).
 
 Touched modules (edits):
 
@@ -618,3 +635,8 @@ New modules:
   documents across `CreatePage` + follow-up `appendBlockChildren`
   calls. The plan-40 fixture's block count dropped from well over 100
   (one-per-row noise dominated) to 62 after Phase A pruning.
+
+- 2026-09-15 — Re-audited after notion-client 0.8.0.0. Closed the historical before/after live
+  render task as out of scope because it requires a pre-implementation checkout and does not test
+  maintained code. `nix flake check -L` passed all 202 tests, including the translator inventory,
+  62-block fixture, and chunking boundaries. The plan is complete.

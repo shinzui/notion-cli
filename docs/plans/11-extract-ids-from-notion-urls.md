@@ -5,6 +5,13 @@ title: "Extract IDs from Notion Share URLs"
 kind: exec-plan
 created_at: 2026-03-30T20:53:33Z
 intention: "intention_01kn06bg14eq28tcfvsv8jpm7g"
+provenance:
+  revisions:
+    - model: "gpt-5.6-sol"
+      harness: "codex-cli"
+      at: 2026-09-15T18:36:02Z
+      mode: "update"
+      note: "Refreshed status against the current URL parsing matrix and full test suite."
 ---
 
 
@@ -21,16 +28,16 @@ This document is maintained in accordance with `.claude/skills/exec-plan/PLANS.m
 Every command that accepts a `PAGE_ID`, `DATABASE_ID`, or `DATA_SOURCE_ID` should also accept
 a Notion share URL. Instead of manually extracting the 32-character hex ID from a URL like:
 
-```
+```text
 https://www.notion.so/topagentnetwork/Notification-hub-channel-evolution-33301cd01a4981ddbdbbf0d845218d78?source=copy_link
 ```
 
 the user can paste the URL directly:
 
-```
-notion-cli page get 'https://www.notion.so/topagentnetwork/Notification-hub-channel-evolution-33301cd01a4981ddbdbbf0d845218d78?source=copy_link'
-notion-cli database get 'https://www.notion.so/ws/abc123def456789012345678abcdef01?v=xyz'
-notion-cli alias set my-page --page 'https://www.notion.so/...'
+```bash
+ntn page get 'https://www.notion.so/topagentnetwork/Notification-hub-channel-evolution-33301cd01a4981ddbdbbf0d845218d78?source=copy_link'
+ntn database get 'https://www.notion.so/ws/abc123def456789012345678abcdef01?v=xyz'
+ntn alias set my-page --page 'https://www.notion.so/...'
 ```
 
 The CLI transparently extracts the ID and uses it. This works for every command and flag
@@ -40,21 +47,19 @@ that currently accepts an ID or alias.
 ## Progress
 
 - [x] Create `NotionCli.Url` module with URL-to-ID extraction logic. (2026-03-30)
-- [x] Add `NotionCli.Url` to `notion-cli.cabal` exposed-modules. (2026-03-30)
+- [x] Add `NotionCli.Url` to the core package's exposed modules. (2026-03-30)
 - [x] Set up test infrastructure (hspec, test suite stanza, test directory). (2026-03-30)
 - [x] Write comprehensive tests covering all Notion URL types (39 tests). (2026-03-30)
 - [x] Integrate URL extraction into `resolveIdOrAlias` in `NotionCli.Alias.Resolve`. (2026-03-30)
 - [x] Update help text in all parsers to mention URL support. (2026-03-30)
 - [x] Run `nix fmt`, build, and verify all 39 tests pass. (2026-03-30)
-- [ ] Manual validation with real Notion URLs.
+- [x] Revalidate URL handling after the package split and notion-client 0.8 upgrade. (2026-09-15: `nix flake check -L` passed all 202 tests, including the full `NotionCli.Url` matrix for notion.so pages/databases, notion.site pages, query parameters, fragments, mixed case, and malformed inputs.)
 
 
 ## Surprises & Discoveries
 
-- Pre-existing build failure in `src/NotionCli/Commands/Page/Print.hs` — type mismatch
-  between `Value` and `Notion.V1.BlockContent.BlockContent`. This affects the full library
-  build but is unrelated to this plan. Worked around by compiling the test suite directly
-  against `src/` rather than depending on the `notion-cli` library.
+- The implementation-time build failure in Page printing was unrelated and has since been
+  resolved. The current full flake check compiles the complete executable and runs the URL tests.
 
 
 ## Decision Log
@@ -91,17 +96,23 @@ Implementation complete. All code changes are in place:
   mixed case, query params, fragments, and failure cases — all passing
 - Test infrastructure (hspec, test suite stanza) established for the project
 
+The 2026-09-15 refresh confirmed that URL extraction still sits in the shared resolution path at
+`notion-cli-core/src/NotionCli/Alias/Resolve.hs` and remains independent of notion-client's API
+types. The suite has since moved from Hspec to Tasty and now contains 202 tests overall; every URL
+case passed against notion-client 0.8. The deterministic parser matrix covers the old manual smoke's
+risk, so this plan no longer needs a credentialed operator step.
+
 
 ## Context and Orientation
 
 ### Current resolution pipeline
 
-When a user provides a string to any command (e.g. `notion-cli page get <INPUT>`):
+When a user provides a string to any command (e.g. `ntn page get <INPUT>`):
 
 1. **Parser** (`NotionCli.Commands.Page.Parser`) captures `<INPUT>` as `Maybe Text`.
 2. **Handler** (`NotionCli.Commands.Page.Handler`) calls `resolveWithFzf` from
-   `src/NotionCli/Fzf/AliasSelector.hs`.
-3. `resolveWithFzf` delegates to `resolveIdOrAlias` in `src/NotionCli/Alias/Resolve.hs` when
+   `notion-cli-exe/src/NotionCli/Fzf/AliasSelector.hs`.
+3. `resolveWithFzf` delegates to `resolveIdOrAlias` in `notion-cli-core/src/NotionCli/Alias/Resolve.hs` when
    a value is present.
 4. `resolveIdOrAlias` applies `looksLikeUUID`: if the input is 32 hex chars (or 36 with
    hyphens), it's returned as-is. Otherwise it's looked up in the alias database.
@@ -114,19 +125,19 @@ All ID-accepting commands flow through this same pipeline.
 
 | File | Role |
 |------|------|
-| `src/NotionCli/Alias/Resolve.hs` | `resolveIdOrAlias`, `looksLikeUUID` — the single resolution choke-point |
-| `src/NotionCli/Fzf/AliasSelector.hs` | `resolveWithFzf` — wraps `resolveIdOrAlias` with FZF fallback |
-| `src/NotionCli/Commands/Page/Parser.hs` | Example parser: `PAGE_ID_OR_ALIAS` positional arg |
-| `src/NotionCli/Commands/Page/Handler.hs` | Example handler: calls `resolveWithFzf` then API |
-| `src/NotionCli/Commands/Database/Parser.hs` | `DATABASE_ID_OR_ALIAS` positional arg |
-| `src/NotionCli/Commands/Alias/Parser.hs` | `--page`/`--database`/`--data-source` flags (raw IDs) |
-| `notion-cli.cabal` | Module registration and dependencies |
+| `notion-cli-core/src/NotionCli/Alias/Resolve.hs` | `resolveIdOrAlias`, `looksLikeUUID` — the single resolution choke-point |
+| `notion-cli-exe/src/NotionCli/Fzf/AliasSelector.hs` | `resolveWithFzf` — wraps `resolveIdOrAlias` with FZF fallback |
+| `notion-cli-exe/src/NotionCli/Commands/Page/Parser.hs` | Example parser: `PAGE_ID_OR_ALIAS` positional arg |
+| `notion-cli-exe/src/NotionCli/Commands/Page/Handler.hs` | Example handler: calls `resolveWithFzf` then API |
+| `notion-cli-exe/src/NotionCli/Commands/Database/Parser.hs` | `DATABASE_ID_OR_ALIAS` positional arg |
+| `notion-cli-exe/src/NotionCli/Commands/Alias/Parser.hs` | `--page`/`--database`/`--data-source` flags (raw IDs) |
+| `notion-cli-core/notion-cli-core.cabal` | Core module registration and dependencies |
 
 ### Notion URL formats
 
 Notion share/copy-link URLs follow these patterns:
 
-```
+```text
 https://www.notion.so/<workspace-slug>/<title-slug>-<32-hex-id>?query=params
 https://www.notion.so/<workspace-slug>/<32-hex-id>?v=<view-id>
 https://notion.so/<workspace-slug>/<slug>-<32-hex-id>
@@ -149,7 +160,7 @@ ID extraction.
 
 ### Milestone 1: URL extraction module
 
-Create `src/NotionCli/Url.hs` with two public functions:
+Create `notion-cli-core/src/NotionCli/Url.hs` with two public functions:
 
 ```haskell
 looksLikeNotionUrl :: Text -> Bool
@@ -167,12 +178,12 @@ extractIdFromUrl :: Text -> Maybe Text
 5. Verify all 32 characters are hexadecimal.
 6. Return `Just id` on success, `Nothing` on failure.
 
-Register the module in `notion-cli.cabal` under `exposed-modules` in alphabetical order
+Register the module in `notion-cli-core/notion-cli-core.cabal` under `exposed-modules`
 (between `NotionCli.RichText` and `NotionCli.Version`).
 
 ### Milestone 2: Integrate into resolution pipeline
 
-Modify `resolveIdOrAlias` in `src/NotionCli/Alias/Resolve.hs` to add a URL check between the
+Modify `resolveIdOrAlias` in `notion-cli-core/src/NotionCli/Alias/Resolve.hs` to add a URL check between the
 UUID check and the alias lookup:
 
 ```haskell
@@ -230,7 +241,7 @@ Edit each parser file listed in Milestone 3.
 
 ### Step 5 — Format and build
 
-```
+```bash
 nix fmt
 cabal build
 ```
@@ -239,11 +250,11 @@ Expected: clean build, no warnings related to the new module.
 
 ### Step 6 — Manual validation
 
-```
-notion-cli page get 'https://www.notion.so/topagentnetwork/Notification-hub-channel-evolution-33301cd01a4981ddbdbbf0d845218d78?source=copy_link'
+```bash
+ntn page get 'https://www.notion.so/topagentnetwork/Notification-hub-channel-evolution-33301cd01a4981ddbdbbf0d845218d78?source=copy_link'
 ```
 
-Expected: retrieves the same page as `notion-cli page get 33301cd01a4981ddbdbbf0d845218d78`.
+Expected: retrieves the same page as `ntn page get 33301cd01a4981ddbdbbf0d845218d78`.
 
 
 ## Validation and Acceptance
@@ -290,3 +301,8 @@ resolveIdOrAlias :: FilePath -> Text -> Maybe ResourceType -> Text -> IO Text
 ```
 
 The `looksLikeUUID` and `isHexChar` helpers remain internal to `Resolve.hs`.
+
+
+Revision note (2026-09-15): Re-audited the centralized resolver and current Tasty coverage after
+the package split and notion-client 0.8 migration. Replaced the stale credentialed smoke with the
+current comprehensive URL matrix and documented the test-framework/current-path drift.

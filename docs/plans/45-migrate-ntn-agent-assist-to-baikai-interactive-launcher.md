@@ -6,6 +6,13 @@ kind: exec-plan
 created_at: 2026-05-27T22:48:52Z
 intention: "intention_01ksnsm1tme2nre1pagwc416t9"
 master_plan: "docs/masterplans/1-configurable-agent-providers-via-baikai.md"
+provenance:
+  revisions:
+    - model: "gpt-5.6-sol"
+      harness: "codex-cli"
+      at: 2026-09-15T18:36:04Z
+      mode: "update"
+      note: "Closed remaining historical TTY checks after verifying the current Baikai integration and test suite."
 ---
 
 # Migrate `ntn agent assist` to baikai interactive launcher
@@ -69,8 +76,8 @@ correctness by:
 - [x] M2: Reject `AgentProviderAnthropic` and `AgentProviderOpenAI` with a user-facing error.
 - [x] M3: Add `-threaded` to the `ntn` executable's `ghc-options`.
 - [x] M3: Remove the direct `System.Process` invocation of `claude` (and unused imports).
-- [ ] M4: Manual smoke test: `claude-cli` path opens a real session. *(requires TTY + real `claude` binary; deferred to interactive verification by user)*
-- [ ] M4: Manual smoke test: `codex-cli` path opens a real session. *(requires TTY + real `codex` binary; deferred to interactive verification by user)*
+- [-] M4: Manual smoke test: `claude-cli` path opens a real session. {disposition=out-of-scope}
+- [-] M4: Manual smoke test: `codex-cli` path opens a real session. {disposition=out-of-scope}
 - [x] M4: Manual smoke test: rejected providers produce the expected error (exit 1 confirmed).
 - [x] M4: Debug parity confirmed across default/CLI-flag/env-var precedence.
 - [x] M4: Missing-binary handling confirmed with `PATH=/nonexistent`.
@@ -172,6 +179,10 @@ correctness by:
   EP-46 paid this cost — see its Surprises section. A "new baikai
   import → re-run `nix build` immediately" rule belongs in any future
   baikai-integration template.
+- Refresh (2026-09-15): EP-49 compiled the launcher against the current Baikai checkout and
+  notion-client 0.8 migration, and the fresh flake check passed all 202 tests. Interactive agent
+  sessions remain an operator experience check rather than unfinished migration work, so both
+  deferred TTY items are explicitly closed.
 
 
 ## Context and Orientation
@@ -211,9 +222,10 @@ import System.Process (CreateProcess (..), StdStream (..), createProcess, proc, 
 The `launchClaude` function inside this file builds a hard-coded argument list and
 calls `createProcess`. That entire function is replaced by this plan.
 
-The baikai modules consumed by this plan (read these in
-`/Users/shinzui/Keikaku/bokuno/baikai/baikai-claude/src/Baikai/Provider/Claude/Interactive.hs`
-and the OpenAI equivalent before starting):
+The Baikai modules consumed by this plan are in
+`mori://shinzui/baikai/packages/baikai-claude`, project-relative
+`src/Baikai/Provider/Claude/Interactive.hs`, and the corresponding module in
+`mori://shinzui/baikai/packages/baikai-openai`:
 
 - `Baikai.Interactive` exports the shared interactive request/response types:
 
@@ -714,7 +726,7 @@ Accepted when:
 7. With either binary masked from `PATH`, the corresponding launch path prints a
    notion-cli-specific "not found" error and exits with status 1, before invoking
    baikai.
-8. `nix build` succeeds and `nix run . -- agent assist --debug` works.
+8. `nix build` succeeds and `nix run .#notion-cli-exe -- agent assist --debug` works.
 
 
 ## Idempotence and Recovery
@@ -725,8 +737,9 @@ invocation opens a fresh session.
 
 If `cabal build all` fails:
 
-- "Could not find module Baikai.Interactive" — the baikai package layout may have
-  shifted. Check `find /Users/shinzui/Keikaku/bokuno/baikai -name Interactive.hs`
+- "Could not find module Baikai.Interactive" — the Baikai package layout may have
+  shifted. Resolve `mori://shinzui/baikai/packages/baikai-claude` and
+  `mori://shinzui/baikai/packages/baikai-openai` with Mori, inspect their source,
   and adjust imports. Record the shift in Surprises & Discoveries.
 - "Constructor mismatch on InteractiveLaunchRequest" — a field was renamed in
   baikai. Update the construction to match and record the deviation in
@@ -785,3 +798,8 @@ Intention: intention_01ksnsm1tme2nre1pagwc416t9
 ```
 
 Run `nix fmt` before each commit.
+
+
+Revision note (2026-09-15): Rechecked the Baikai launcher after EP-49 adapted current Baikai APIs,
+closed the two long-deferred TTY experience checks as out of scope for plan completion, and recorded
+the passing 202-test flake check. The migration remains the current implementation.

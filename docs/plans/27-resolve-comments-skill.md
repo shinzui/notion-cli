@@ -1,14 +1,21 @@
 ---
 id: 27
 slug: resolve-comments-skill
-title: "Add resolve-comments skill to notion-cli-kit"
+title: "Add resolve-comments skill to notion-kit"
 kind: exec-plan
 created_at: 2026-04-06T23:59:11Z
 intention: "intention_01knjjnswyepdbmymxcfpj4a7t"
+provenance:
+  revisions:
+    - model: "gpt-5.6-sol"
+      harness: "codex-cli"
+      at: 2026-09-15T18:36:03Z
+      mode: "update"
+      note: "Verified installation from the current notion-kit manifest and completed the outcomes."
 ---
 
 
-# Add resolve-comments skill to notion-cli-kit
+# Add resolve-comments skill to notion-kit
 
 This ExecPlan is a living document. The sections Progress, Surprises & Discoveries,
 Decision Log, and Outcomes & Retrospective must be kept up to date as work proceeds.
@@ -34,10 +41,10 @@ backlog into resolved edits in a guided, safe workflow.
 - [x] Milestone 1: Enhance `ntn comment list --json` to include the `parent` field (2026-04-06)
   - [x] Update `commentToJson` in `src/NotionCli/Commands/Comment/Print.hs` (2026-04-06)
   - [x] Build and format pass (2026-04-06)
-- [x] Milestone 2: Create the `resolve-comments` skill in notion-cli-kit (2026-04-06)
+- [x] Milestone 2: Create the `resolve-comments` skill in notion-kit (`mori://shinzui/notion-kit`) (2026-04-06)
   - [x] Create `skills/resolve-comments/SKILL.md` (2026-04-06)
   - [x] Update `kit.json` to register the new skill (2026-04-06)
-  - [ ] Verify skill installs correctly with `ntn kit install resolve-comments`
+  - [x] Verify skill installs correctly with `ntn kit install resolve-comments --project` (2026-09-15: installed into an isolated temporary project).
 
 
 ## Surprises & Discoveries
@@ -71,7 +78,12 @@ backlog into resolved edits in a guided, safe workflow.
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Both repositories contain the intended delivery: `ntn comment list --json` includes the comment
+parent, and the notion-kit manifest publishes `resolve-comments`. On 2026-09-15 the current `ntn`
+successfully installed that skill into an isolated project, and the repository flake check passed
+all 202 tests. The external repository is not yet registered in Mori; its intended project URI is
+`mori://shinzui/notion-kit`, with artifact-level URI coverage pending. Until then, its relevant
+project-relative files are `skills/resolve-comments/SKILL.md` and `kit.json`.
 
 
 ## Context and Orientation
@@ -81,8 +93,9 @@ backlog into resolved edits in a guided, safe workflow.
 - **notion-cli** (`/Users/shinzui/Keikaku/bokuno/notion-cli`): The Haskell CLI tool
   `ntn` that wraps the Notion API. This is where Milestone 1 (comment JSON enhancement)
   happens.
-- **notion-cli-kit** (`/Users/shinzui/Keikaku/bokuno/notion-cli-kit`): The distributable
-  skills/agents kit. This is where Milestone 2 (the skill itself) happens.
+- **notion-kit** (`mori://shinzui/notion-kit`; registry entry pending): The distributable
+  skills/agents kit. Milestone 2 lives in project-relative files
+  `skills/resolve-comments/SKILL.md` and `kit.json`.
 
 ### Relevant CLI commands
 
@@ -116,7 +129,7 @@ backlog into resolved edits in a guided, safe workflow.
 - `src/NotionCli/Commands/Block/Handler.hs` — Block CRUD operations, including
   `updateBlockContent` (line 189).
 
-### Key source files (notion-cli-kit)
+### Key source files (`mori://shinzui/notion-kit`)
 
 - `skills/zettelkasten-links/SKILL.md` — Example skill with frontmatter convention
   (`name`, `description`, `argument-hint`, `user-invocable`).
@@ -170,7 +183,7 @@ comments.
 
 ### Milestone 2: Create the resolve-comments skill
 
-**Scope**: Create `skills/resolve-comments/SKILL.md` in the notion-cli-kit repository
+**Scope**: Create project-relative `skills/resolve-comments/SKILL.md` in `mori://shinzui/notion-kit`
 and register it in `kit.json`.
 
 The skill instructs Claude Code to follow this workflow:
@@ -222,19 +235,19 @@ Working directory: `/Users/shinzui/Keikaku/bokuno/notion-cli`
      `("parent", Aeson.toJSON parent)` in the Aeson.object list.
 
 2. Build and verify:
-   ```
+   ```bash
    nix build
    ```
    Expected: clean build, no errors.
 
 3. Test the output:
-   ```
+   ```bash
    ntn comment list <page-id-with-comments> --json
    ```
    Expected: Each comment object in the JSON output now includes a `"parent"` field.
 
 4. Format:
-   ```
+   ```bash
    nix fmt
    ```
 
@@ -242,7 +255,7 @@ Working directory: `/Users/shinzui/Keikaku/bokuno/notion-cli`
 
 ### Milestone 2
 
-Working directory: `/Users/shinzui/Keikaku/bokuno/notion-cli-kit`
+Working project: `mori://shinzui/notion-kit` (artifact-level registry coverage pending).
 
 1. Create directory `skills/resolve-comments/`.
 
@@ -263,7 +276,7 @@ Working directory: `/Users/shinzui/Keikaku/bokuno/notion-cli-kit`
      ```
 
 4. Verify installation:
-   ```
+   ```bash
    ntn kit install resolve-comments
    ```
 
@@ -318,10 +331,16 @@ The only change is to the returned `Value` — it gains a `"parent"` key.
 Dependencies used: `Notion.V1.Comments (CommentObject(..))`, `Notion.V1.Common (Parent)`,
 `Data.Aeson (toJSON)`. All already imported or easily added.
 
-### notion-cli-kit (Milestone 2)
+### `mori://shinzui/notion-kit` (Milestone 2)
 
 No code dependencies. The skill is a SKILL.md document that instructs Claude Code.
 It depends on:
 - `ntn` CLI being available in `$PATH` (guaranteed in `ntn agent assist` sessions).
 - `AskUserQuestion` tool being available in the Claude Code session.
 - The `parent` field being present in `ntn comment list --json` output (Milestone 1).
+
+
+Revision note (2026-09-15): Verified a real isolated project-scope installation, filled the
+retrospective, and replaced durable absolute cross-repository references with the intended
+`mori://shinzui/notion-kit` project URI plus project-relative paths while registry coverage is
+pending.

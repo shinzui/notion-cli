@@ -5,6 +5,13 @@ title: "Add sharing and unsharing of resources"
 kind: exec-plan
 created_at: 2026-03-31T15:26:45Z
 intention: "intention_01kn278w8mef8agyxnfx4v8cj3"
+provenance:
+  revisions:
+    - model: "gpt-5.6-sol"
+      harness: "codex-cli"
+      at: 2026-09-15T18:36:03Z
+      mode: "update"
+      note: "Retired the plan after rechecking the current official Notion API surface and notion-client 0.8."
 ---
 
 
@@ -32,37 +39,42 @@ The user can also toggle public link sharing on a resource:
 These commands accept aliases and Notion URLs in place of raw IDs, and support FZF-based interactive selection when no ID is provided, consistent with every other resource command in the CLI.
 
 
-## Blocker: Notion API Does Not Yet Expose Sharing Endpoints
+## Blocker: Notion API Does Not Expose Sharing Endpoints
 
-As of 2026-03-31, the Notion REST API (version 2026-03-11) does not expose any endpoints for programmatically managing page or database permissions. There is no way to share a resource with a user, revoke access, list who has access, or toggle public sharing via the API. The only sharing-related data available is the read-only `publicUrl` field on `PageObject`, `DatabaseObject`, and `DataSourceObject`, which indicates whether a resource has been publicly shared through the Notion UI.
+As rechecked on 2026-09-15, the Notion REST API does not expose endpoints for programmatically
+managing page or database permissions. There is no supported call to share a resource with a user,
+revoke access, list resource permissions, or toggle public sharing. The current official API index
+does expose Admin API permission-group management, but those endpoints manage workspace groups and
+do not grant content access. The only content-sharing signal on page and database objects remains
+the read-only `public_url` field.
 
-Community discussions and official documentation confirm this is an intentional limitation. Integrations operate under a capability-based access model: workspace members must manually share pages with an integration through the Notion UI, and the integration can only see what has been explicitly shared with it.
+The official capability documentation describes what an integration may do with content it can
+access; it does not provide content-sharing operations. Workspace members still grant an
+integration access through Notion rather than through a public content-permission endpoint.
 
-This plan is therefore on hold until Notion adds sharing/permissions endpoints to their API. The design below is complete and ready to implement once the API is available. When the API launches, the implementer should verify the actual endpoint shapes against the speculative design in this plan and adjust accordingly.
+The plan is retired rather than left indefinitely active. If Notion adds content-permission
+endpoints, create a fresh ExecPlan from the released API contract; the speculative endpoint and
+request shapes below must not be treated as an implementation contract.
 
-Evidence gathered:
-- The Notion API changelog (https://developers.notion.com/page/changelog) through 2026-03-30 contains no sharing endpoint entries.
-- The full endpoint index at https://developers.notion.com/llms.txt lists no sharing, permissions, or access control endpoints.
-- The notion-client library (v0.6.0.0) at `/Users/shinzui/Keikaku/bokuno/libraries/haskell/notion-client` has no sharing-related modules or methods in its `Methods` record.
-- Community threads (Latenode forums, 2025) confirm the limitation.
+Evidence refreshed on 2026-09-15:
+- The official [API reference index](https://developers.notion.com/llms.txt) lists no page or database content-sharing, permission, or access-control endpoints.
+- The official [page object reference](https://developers.notion.com/reference/page) documents `public_url` as response data rather than a writable sharing operation.
+- The official [integration capabilities reference](https://developers.notion.com/reference/capabilities) covers read, update, insert, and user-information capabilities without adding content-permission management.
+- The released `mori://shinzui/notion-client/packages/notion-client` 0.8.0.0 source has no sharing-related modules or methods in its `Methods` record.
 
 
 ## Progress
 
-- [x] Research Notion API for sharing endpoints (2026-03-31)
-- [x] Confirm API limitation and document blocker (2026-03-31)
-- [x] Design CLI command structure and types (2026-03-31)
-- [x] Design notion-client library additions (2026-03-31)
-- [ ] **BLOCKED**: Wait for Notion API to add sharing/permissions endpoints
-- [ ] Milestone 1: Add sharing types and endpoints to notion-client
-- [ ] Milestone 2: Add `share` command group to notion-cli
-- [ ] Milestone 3: Add help guide and shell completions
-- [ ] Validation: end-to-end share/unshare/list cycle
+- [-] Research and speculative design closed with no implementation. {disposition=declined}
+- [-] Waiting for an API announcement is not repository work and should not keep an ExecPlan active. {disposition=out-of-scope}
+- [-] notion-client sharing bindings cannot be implemented without released endpoints. {disposition=out-of-scope}
+- [-] The `share` command group cannot be implemented without released endpoints. {disposition=out-of-scope}
+- [-] Help, completions, and end-to-end validation are closed with the unavailable feature. {disposition=out-of-scope}
 
 
 ## Surprises & Discoveries
 
-- The Notion API has no sharing/permissions endpoints as of 2026-03-31 despite having a mature API surface with 33+ methods covering pages, databases, blocks, views, comments, file uploads, and webhooks. The webhook system does include an `AccessibleBy` type that reports who has access to an entity when changes occur, suggesting the internal permission model exists but is not yet exposed as a writable API.
+- The Notion API has no page or database content-sharing endpoints as of the 2026-09-15 refresh. The webhook model does expose access-related response data, but the public API still provides no corresponding writable permission operation.
 - The `publicUrl` field on `PageObject`, `DatabaseObject`, and `DataSourceObject` is read-only. There is no API to create or revoke public links.
 - The `UserReference` type in notion-client only has `id` and `object` fields (no email). The `PersonUser` type has `email` but is only available via the full `UserObject` from the Users API. Sharing by email may require a user lookup step.
 
@@ -88,12 +100,16 @@ Evidence gathered:
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+No product behavior shipped because the required Notion content-permission API does not exist.
+The 2026-09-15 refresh checked both the live official API index and released notion-client 0.8.0.0
+source and found the same blocker. Keeping speculative request types active would invite an
+implementation against invented contracts, so this plan is abandoned. A future API release should
+start a new plan grounded in its actual endpoint, authorization, and idempotence semantics.
 
 
 ## Context and Orientation
 
-The notion-cli project is a Haskell command-line tool that interacts with the Notion REST API. It lives at `/Users/shinzui/Keikaku/bokuno/notion-cli`. The project depends on the notion-client library at `/Users/shinzui/Keikaku/bokuno/libraries/haskell/notion-client`, which provides type-safe Servant-based API bindings.
+The notion-cli project is a Haskell command-line tool that interacts with the Notion REST API. It lives at `/Users/shinzui/Keikaku/bokuno/notion-cli`. The project depends on the type-safe Servant bindings in `mori://shinzui/notion-client/packages/notion-client`.
 
 Every command group in the CLI follows the same four-file pattern:
 
@@ -270,7 +286,7 @@ If a sharing operation fails partway (e.g., network error), simply re-running th
 
 ## Interfaces and Dependencies
 
-The notion-client library at `/Users/shinzui/Keikaku/bokuno/libraries/haskell/notion-client` must be updated first (Milestone 1). The notion-cli project depends on notion-client via its cabal constraint `notion-client >=0.6.0.0 && <0.7`. If the sharing additions bump the notion-client version, update this constraint accordingly.
+The retired design would have required changes in `mori://shinzui/notion-client/packages/notion-client` before changing notion-cli. Any future replacement plan must re-check the latest released notion-client version and dependency bound rather than reuse the historical constraint from this plan.
 
 In `src/Notion/V1/Sharing.hs`, define:
 
@@ -279,7 +295,7 @@ In `src/Notion/V1/Sharing.hs`, define:
     data Permission = Permission { userId :: UserID, role :: Role, userObject :: Maybe UserObject, sharedAt :: Maybe POSIXTime }
     data PublicSharingUpdate = PublicSharingUpdate { enabled :: Bool }
 
-In `src/Notion/V1.hs`, add to `Methods`:
+In `src/Notion/V1.hs`, the speculative design proposed adding to `Methods`:
 
     sharePage :: PageID -> ShareRequest -> IO Permission
     unsharePage :: PageID -> UserID -> IO ()
@@ -294,3 +310,9 @@ In `src/NotionCli/Commands/Share/Print.hs`, define:
 
     printPermissions :: Vector Permission -> IO ()
     printPermissionsJson :: Vector Permission -> IO ()
+
+
+Revision note (2026-09-15): Rechecked the official Notion API index and
+`mori://shinzui/notion-client/packages/notion-client` 0.8.0.0. Retired the plan because content
+sharing endpoints still do not exist, marked every proposed milestone closed with an explicit
+disposition, and clarified that the endpoint shapes below are historical speculation only.

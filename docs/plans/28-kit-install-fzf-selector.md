@@ -4,6 +4,13 @@ slug: kit-install-fzf-selector
 title: "Add FZF interactive selector to kit install"
 kind: exec-plan
 created_at: 2026-04-07T01:38:15Z
+provenance:
+  revisions:
+    - model: "gpt-5.6-sol"
+      harness: "codex-cli"
+      at: 2026-09-15T18:36:03Z
+      mode: "update"
+      note: "Verified named and FZF-driven installation in an isolated project."
 ---
 
 
@@ -36,8 +43,8 @@ user to install FZF or supply a name explicitly.
 - [x] Rewrite `installItem` to branch: if name provided, look up directly; if omitted, launch FZF selector. (2026-04-06)
 - [x] Handle fallback: when FZF is unavailable and no name given, print error with install hint. (2026-04-06)
 - [x] Build and verify compilation with `cabal build`. (2026-04-06)
-- [ ] Manual test: `ntn kit install` (no args) shows FZF menu.
-- [ ] Manual test: `ntn kit install exec-plan` (with args) still works as before.
+- [x] Manual test: `ntn kit install --project` selects through FZF. (2026-09-15: an isolated TTY run filtered to `resolve-comments`, selected it, and installed it.)
+- [x] Manual test: named installation still works. (2026-09-15: `ntn kit install resolve-comments --project` installed into an isolated temporary project; the old `exec-plan` example is no longer present in the current kit manifest.)
 - [x] Run `nix fmt` before committing. (2026-04-06)
 
 
@@ -63,7 +70,11 @@ user to install FZF or supply a name explicitly.
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+Interactive and named installation both work in the current CLI. A 2026-09-15 isolated TTY smoke
+used FZF's non-interactive filter to select `resolve-comments`, and a separate named invocation
+installed the same item directly. Both wrote only to a temporary project and were removed after
+verification. The old `exec-plan` sample item has left the current notion-kit manifest, so current
+examples should use an item returned by `ntn kit list`. `nix flake check -L` passed all 202 tests.
 
 
 ## Context and Orientation
@@ -256,28 +267,28 @@ All commands run from the repository root: `/Users/shinzui/Keikaku/bokuno/notion
 1. Edit `src/NotionCli/Commands/Kit.hs` with the changes described above.
 
 2. Build:
-   ```
+   ```bash
    cabal build
    ```
    Expected: compilation succeeds with no errors.
 
 3. Format:
-   ```
+   ```bash
    nix fmt
    ```
    Expected: exits 0, possibly reformats the edited file.
 
 4. Verify interactive mode:
-   ```
+   ```bash
    cabal run ntn -- kit install
    ```
    Expected: FZF menu appears with available kit items listed as `name  type  description`.
 
 5. Verify named mode still works:
+   ```bash
+   cabal run ntn -- kit install resolve-comments
    ```
-   cabal run ntn -- kit install exec-plan
-   ```
-   Expected: installs the `exec-plan` skill as before.
+   Expected: installs the `resolve-comments` skill without opening fzf.
 
 
 ## Validation and Acceptance
@@ -335,3 +346,8 @@ selectKitItem :: KitManifest -> IO KitItem
 skillDesc :: SkillEntry -> Text
 agentDesc :: AgentEntry -> Text
 ```
+
+
+Revision note (2026-09-15): Completed both deferred install smokes in an isolated project, replaced
+the stale `exec-plan` example with the currently published `resolve-comments` item, and filled the
+retrospective with current evidence.

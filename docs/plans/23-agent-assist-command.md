@@ -5,6 +5,13 @@ title: "Add Agent Assist Command"
 kind: exec-plan
 created_at: 2026-04-01T13:59:16Z
 intention: "intention_01kn3pvqnbeczrz8szmhwxdgav"
+provenance:
+  revisions:
+    - model: "gpt-5.6-sol"
+      harness: "codex-cli"
+      at: 2026-09-15T18:36:03Z
+      mode: "update"
+      note: "Marked the direct Claude launcher work as superseded by ExecPlan 45."
 ---
 
 
@@ -18,13 +25,13 @@ This document is maintained in accordance with `.claude/skills/exec-plan/PLANS.m
 
 ## Purpose / Big Picture
 
-After this change, a user can run `notion-cli agent assist` to launch a Claude Code session
+After this change, a user can run `ntn agent assist` to launch a Claude Code session
 pre-loaded with full context about their Notion workspace — resolved workspace config,
 available notion-cli commands, help topic summaries, and alias state. The AI assistant will
 understand the user's notion-cli installation and can immediately help them accomplish tasks
 against their Notion workspace without needing to be told about the tool's capabilities.
 
-Running `notion-cli agent assist --debug` prints the assembled system prompt to stdout for
+Running `ntn agent assist --debug` prints the assembled system prompt to stdout for
 inspection and iteration.
 
 
@@ -39,8 +46,8 @@ inspection and iteration.
 - [x] Add `"agent"` to `builtinCommands` in `NotionCli.CommandAlias` (2026-04-01)
 - [x] Register new modules in `notion-cli.cabal` exposed-modules (2026-04-01)
 - [x] Build and verify compilation with `nix build` (2026-04-01)
-- [x] Test `notion-cli agent assist --debug` to verify prompt output (2026-04-01)
-- [ ] Test `notion-cli agent assist` to verify Claude Code launch
+- [x] Test `ntn agent assist --debug` to verify prompt output (2026-04-01)
+- [-] Test the original direct Claude Code launcher. {disposition=superseded-by, by=docs/plans/45-migrate-ntn-agent-assist-to-baikai-interactive-launcher.md}
 
 
 ## Surprises & Discoveries
@@ -79,6 +86,11 @@ Both milestones implemented in a single pass — the handler includes both `--de
 - No new cabal dependencies — `file-embed`, `process`, and `directory` were already present
 - The prompt template rendered correctly with workspace-specific values from `ResolvedConfig`
 - The subcommand structure (`agent assist`) is ready for future variants (`agent bootstrap`, etc.)
+
+Refresh outcome (2026-09-15): EP-45 replaced the direct `System.Process` launcher with Baikai's
+Claude/Codex interactive launchers, so the remaining smoke for this original implementation is no
+longer runnable or useful. This plan is complete as historical delivery; current launcher behavior
+is owned by [EP-45](docs/plans/45-migrate-ntn-agent-assist-to-baikai-interactive-launcher.md).
 
 
 ## Context and Orientation
@@ -119,7 +131,7 @@ command structure under `src/NotionCli/Commands/`.
 
 Every command group follows this structure:
 
-```
+```text
 src/NotionCli/Commands/<Name>/
 ├── Types.hs    — Data types for the command (sum type of subcommands)
 ├── Parser.hs   — optparse-applicative parser
@@ -150,7 +162,7 @@ The re-export module exports `(<Name>Command, <name>CommandParser, handle<Name>C
 
 **Scope:** Create the Agent command module skeleton — types, parser, prompt template file,
 and handler that assembles the prompt from resolved config and embedded template. Wire
-everything into `Cli.hs`. At the end, `notion-cli agent assist --debug` prints the
+everything into `Cli.hs`. At the end, `ntn agent assist --debug` prints the
 assembled prompt.
 
 **Files to create:**
@@ -188,12 +200,12 @@ assembled prompt.
 
 8. **`notion-cli.cabal`** — Add the four new modules to `exposed-modules`.
 
-**Acceptance:** `nix build` succeeds. `notion-cli agent assist --debug` prints a
+**Acceptance:** `nix build` succeeds. `ntn agent assist --debug` prints a
 well-formed system prompt containing the active workspace name and available commands.
 
 ### Milestone 2: Claude Code subprocess launch
 
-**Scope:** Implement the process-spawning path so `notion-cli agent assist` (without `--debug`)
+**Scope:** Implement the process-spawning path so `ntn agent assist` (without `--debug`)
 launches Claude Code with the assembled prompt. At the end, running the command opens an
 interactive Claude Code session with full notion-cli context.
 
@@ -206,7 +218,7 @@ interactive Claude Code session with full notion-cli context.
    - Creates the process with `delegate_ctlc = True`, all std streams set to `Inherit`
    - Waits for the process and propagates its exit code via `exitWith`
 
-**Acceptance:** `notion-cli agent assist` launches an interactive Claude Code session.
+**Acceptance:** `ntn agent assist` launches an interactive Claude Code session.
 The Claude session understands the notion-cli commands and can assist with workspace tasks.
 
 
@@ -218,7 +230,7 @@ All commands run from the project root: `/Users/shinzui/Keikaku/bokuno/notion-cl
 
 **Step 1:** Create the directory for prompt templates:
 
-```
+```bash
 mkdir -p src/NotionCli/Commands/Agent/prompts
 ```
 
@@ -229,7 +241,7 @@ Plan of Work above).
 
 **Step 4:** Build:
 
-```
+```bash
 nix build
 ```
 
@@ -237,8 +249,8 @@ Expected: successful build with no errors.
 
 **Step 5:** Test debug mode:
 
-```
-nix run . -- agent assist --debug
+```bash
+nix run .#notion-cli-exe -- agent assist --debug
 ```
 
 Expected output: a multi-section markdown prompt starting with `# Notion CLI Assistant`
@@ -250,41 +262,41 @@ and containing workspace-specific values.
 
 **Step 7:** Build:
 
-```
+```bash
 nix build
 ```
 
 **Step 8:** Test launch:
 
-```
-nix run . -- agent assist
+```bash
+nix run .#notion-cli-exe -- agent assist
 ```
 
 Expected: Claude Code launches with the notion-cli context visible in its system prompt.
-The session understands commands like `notion-cli page get`, `notion-cli search`, etc.
+The session understands commands like `ntn page get`, `ntn search`, etc.
 
 
 ## Validation and Acceptance
 
 1. **Compilation:** `nix build` completes without errors.
 
-2. **Debug output:** `notion-cli agent assist --debug` prints:
+2. **Debug output:** `ntn agent assist --debug` prints:
    - A `# Notion CLI Assistant` header
    - A `## Workspace` section with the resolved workspace name
    - A `## Available Commands` section listing all notion-cli subcommands
    - A `## Help Topics` section listing available help topics
 
-3. **Claude launch:** `notion-cli agent assist` spawns a Claude Code session. Within the
+3. **Claude launch:** `ntn agent assist` spawns a Claude Code session. Within the
    session, asking "What commands does notion-cli have?" produces an accurate answer based
    on the injected context.
 
 4. **Signal forwarding:** Pressing Ctrl-C during the Claude session terminates it cleanly
    (no orphan process).
 
-5. **Missing claude binary:** Running `notion-cli agent assist` when `claude` is not on PATH
+5. **Missing claude binary:** Running `ntn agent assist` when `claude` is not on PATH
    prints a clear error message and exits with a non-zero code.
 
-6. **Help integration:** `notion-cli agent --help` shows the `assist` subcommand with
+6. **Help integration:** `ntn agent --help` shows the `assist` subcommand with
    a description.
 
 
@@ -334,3 +346,7 @@ In `src/NotionCli/Commands/Agent.hs`:
 ```haskell
 -- Re-exports: AgentCommand, agentCommandParser, handleAgentCommand
 ```
+
+
+Revision note (2026-09-15): Closed the obsolete direct-launch smoke as superseded by EP-45 and
+updated the retrospective to point at the current Baikai-owned implementation.

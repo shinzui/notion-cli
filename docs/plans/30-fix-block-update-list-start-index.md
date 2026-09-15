@@ -4,6 +4,13 @@ slug: fix-block-update-list-start-index
 title: "Fix ntn block update failing on numbered list items with list_start_index"
 kind: exec-plan
 created_at: 2026-04-09T23:57:20Z
+provenance:
+  revisions:
+    - model: "gpt-5.6-sol"
+      harness: "codex-cli"
+      at: 2026-09-15T18:36:03Z
+      mode: "update"
+      note: "Flattened completed progress so Mina recognizes the delivered plan."
 ---
 
 
@@ -31,7 +38,7 @@ The root cause spans two layers:
 
 **Error observed:**
 
-```
+```console
 $ ntn block update 33d01cd0-1a49-80dd-80fe-c7714c8904b5 "new text"
 ntn: NotionError {
   status = 400,
@@ -47,27 +54,10 @@ regardless of its `list_start_index` value. The update should only send writable
 
 ## Progress
 
-### Milestone 0: Validate the bug
-- [x] Confirm `list_start_index` is rejected on PATCH (2026-04-09: confirmed, 400 error)
-- [x] Test whether `list_format` is also rejected on PATCH (2026-04-09: confirmed, also 400)
-- [x] Confirm both fields are rejected on POST/create too (2026-04-09: confirmed, fully read-only)
-- [x] Baseline update without read-only fields succeeds (2026-04-09: confirmed via CLI and raw API)
-- [x] Determine full set of read-only fields: `list_start_index` AND `list_format`
-
-### Milestone 1: Fix `BlockUpdate` serialization in notion-client
-- [x] Add `stripReadOnlyFields` to `BlockContent.hs`, clear `listStartIndex` and `listFormat` (2026-04-09)
-- [x] Update `ToJSON BlockUpdate` to call `stripReadOnlyFields` before serializing (2026-04-09)
-- [x] Fix handler to set `listStartIndex = Nothing` and `listFormat = Nothing` in update (2026-04-09)
-- [x] Format (`nix fmt` / `fourmolu`) (2026-04-09)
-- [x] Build succeeds (`cabal build`, both repos) (2026-04-09)
-
-### Milestone 2: Verify
-- [x] GHCi test: `BlockUpdate` with `listStartIndex = Just 3, listFormat = Just Numbers` serializes without either field (2026-04-09)
-- [x] CLI baseline: `ntn block update` succeeds on plain numbered list item (2026-04-09)
-- [x] Manual verification: updated block with `list_format=roman` (33d99d8a-8dd8-8026), format preserved server-side (2026-04-09)
-- [x] Regression: paragraph block update succeeds (2026-04-09)
-- [x] Regression: quote block update succeeds (2026-04-09)
-- [x] Regression: numbered list item (plain) update succeeds (2026-04-09)
+- [x] Milestone 0 — Validate the bug and confirm that both `list_start_index` and `list_format` are read-only on PATCH and POST. (2026-04-09)
+- [x] Milestone 1 — Strip both fields from `BlockUpdate` serialization and from the CLI update payload; format and build both repositories. (2026-04-09)
+- [x] Milestone 2 — Verify numbered-list, paragraph, and quote updates live, including preservation of a Roman list format. (2026-04-09)
+- [x] Refresh — Confirm the plan still composes with the current notion-client release and repository checks. (2026-09-15: `nix flake check -L` passed all 202 tests against notion-client 0.8.0.0.)
 
 
 ## Surprises & Discoveries
@@ -162,9 +152,9 @@ the serializer's `maybe [] ...` produces no key-value pair.
 | File | Role |
 |------|------|
 | `src/NotionCli/Commands/Block/Handler.hs` (line 206-208) | CLI handler — reconstructs `NumberedListItemBlock` with `listStartIndex` preserved |
-| `notion-client: src/Notion/V1/BlockContent.hs` (line 650-657) | `blockContentFields` — serializes `list_start_index` for numbered list items |
-| `notion-client: src/Notion/V1/BlockContent.hs` (line 962-968) | `BlockUpdate` newtype — wraps `BlockContent` and delegates to `blockContentFields` |
-| `notion-client: src/Notion/V1/BlockContent.hs` (line 434-441) | `NumberedListItemBlock` data constructor with `listStartIndex :: Maybe Natural` field |
+| `mori://shinzui/notion-client/packages/notion-client`, project-relative `src/Notion/V1/BlockContent.hs` (line 650-657) | `blockContentFields` — serializes `list_start_index` for numbered list items |
+| `mori://shinzui/notion-client/packages/notion-client`, project-relative `src/Notion/V1/BlockContent.hs` (line 962-968) | `BlockUpdate` newtype — wraps `BlockContent` and delegates to `blockContentFields` |
+| `mori://shinzui/notion-client/packages/notion-client`, project-relative `src/Notion/V1/BlockContent.hs` (line 434-441) | `NumberedListItemBlock` data constructor with `listStartIndex :: Maybe Natural` field |
 
 **Reproduction:**
 
@@ -216,7 +206,7 @@ The exact set of fields to strip will be determined by Milestone 0 validation.
 
 ### Milestone 1: Fix `BlockUpdate` serialization in notion-client
 
-**File:** `notion-client: src/Notion/V1/BlockContent.hs`
+**File:** `mori://shinzui/notion-client/packages/notion-client`, project-relative `src/Notion/V1/BlockContent.hs`
 
 **Option A (preferred):** Add a `blockUpdateFields` function that delegates to
 `blockContentFields` but strips `list_start_index` from the inner object for
@@ -261,42 +251,42 @@ All commands run from the respective repository roots.
 ### Milestone 0: Validation (in notion-cli: `/Users/shinzui/Keikaku/bokuno/notion-cli`)
 
 0a. Find a numbered list block with `list_start_index > 1`:
-    ```
+    ```bash
     ntn block get <BLOCK_ID> --json | jq '.numbered_list_item.list_start_index'
     ```
     If no known block, create one in Notion by starting a numbered list at a non-1 index.
 
 0b. Confirm the update fails:
-    ```
+    ```bash
     ntn block update <BLOCK_ID> "validation test"
     ```
     Expected: 400 error mentioning `list_start_index should be not present`.
 
 0c. Find or create a block with non-default `list_format` (letters/roman):
-    ```
+    ```bash
     ntn block get <BLOCK_ID_WITH_FORMAT> --json | jq '.numbered_list_item.list_format'
     ```
 
 0d. Test whether `list_format` is also rejected:
-    ```
+    ```bash
     ntn block update <BLOCK_ID_WITH_FORMAT> "format validation test"
     ```
     Record the result — success or failure with exact error message.
 
 0e. Baseline: update a plain numbered list block (no `list_start_index`, no `list_format`):
-    ```
+    ```bash
     ntn block update <PLAIN_BLOCK_ID> "baseline test"
     ```
     Expected: succeeds.
 
-### Milestone 1: Fix (in notion-client: `/Users/shinzui/Keikaku/bokuno/libraries/haskell/notion-client`)
+### Milestone 1: Fix (in `mori://shinzui/notion-client/packages/notion-client`)
 
 1. Edit `src/Notion/V1/BlockContent.hs`:
    - Add `stripReadOnlyFields` helper (scope determined by Milestone 0 results)
    - Update `ToJSON BlockUpdate` instance to use it
 
 2. Format and build:
-   ```
+   ```bash
    nix fmt && nix build
    ```
 
@@ -307,14 +297,14 @@ All commands run from the respective repository roots.
    - If `list_format` is also read-only, set `listFormat = Nothing` as well
 
 4. Format and build:
-   ```
+   ```bash
    nix fmt && nix build
    ```
 
 ### Milestone 2: Verify (in notion-cli)
 
 5. Re-run the validation tests from Milestone 0:
-   ```
+   ```bash
    ntn block update <BLOCK_WITH_LIST_START_INDEX> "fixed test"
    ntn block update <BLOCK_WITH_FORMAT> "fixed format test"
    ntn block update <PLAIN_BLOCK_ID> "regression test"
@@ -358,3 +348,6 @@ safe to re-run.
   potentially affected field following the same serialization path — needs live API testing
   before the fix scope is finalized. Expanded Concrete Steps, Validation, and Progress
   sections accordingly.
+
+- **2026-09-15:** Flattened the completed Progress checklist so Mina can count it, and recorded
+  the passing 202-test flake check against notion-client 0.8.0.0. No product work remains.

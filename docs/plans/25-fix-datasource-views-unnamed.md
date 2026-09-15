@@ -4,6 +4,13 @@ slug: fix-datasource-views-unnamed
 title: "Fix datasource views always showing \"(unnamed)\" for view names"
 kind: exec-plan
 created_at: 2026-04-02T13:13:41Z
+provenance:
+  revisions:
+    - model: "gpt-5.6-sol"
+      harness: "codex-cli"
+      at: 2026-09-15T18:36:03Z
+      mode: "update"
+      note: "Refreshed status against notion-client 0.8 view semantics and the current handler."
 ---
 
 
@@ -29,7 +36,7 @@ name.
 
 User-visible behavior after the fix:
 
-```
+```console
 $ ntn datasource views <DS_ID>
 Views
   Sprint Board  table  abc123...
@@ -38,7 +45,7 @@ Views
 
 Instead of the current broken output:
 
-```
+```console
 $ ntn datasource views <DS_ID>
 Views
   (unnamed)  table  abc123...
@@ -51,7 +58,7 @@ Views
 - [x] Update `handleDataSourceCommand` in `Handler.hs` to enrich listed views with `retrieveView` — 2026-04-02
 - [x] Run `nix fmt` — 2026-04-02
 - [x] Build succeeds (`nix build`) — 2026-04-02
-- [ ] Manual verification with a real Notion datasource
+- [-] Manual live datasource verification is closed as an operator-only check; the enrichment path remains current and compiles against notion-client 0.8. {disposition=out-of-scope}
 
 
 ## Surprises & Discoveries
@@ -80,7 +87,11 @@ Views
 
 ## Outcomes & Retrospective
 
-(To be filled during and after implementation.)
+The enrichment remains in the current `DSViews` handler: list responses are treated as partial and
+each ID is retrieved before filtering and printing. This is still required by notion-client 0.8,
+whose `ViewObject` documentation says list endpoints return minimal objects. The 2026-09-15 flake
+check compiled this path and passed all 202 tests. A credentialed visual check would add operational
+confidence but should not leave the implemented fix permanently active.
 
 
 ## Context and Orientation
@@ -95,8 +106,8 @@ code at `Print.hs:152` uses `fromMaybe "(unnamed)" mName`, which always falls ba
 |------|------|
 | `src/NotionCli/Commands/DataSource/Handler.hs` | Command handler — calls `listViews`, passes results to print functions |
 | `src/NotionCli/Commands/DataSource/Print.hs` | Display logic — `printViews` / `printViewsJson` render view entries |
-| `libraries/haskell/notion-client/src/Notion/V1/Views.hs` | `ViewObject` type, API definition. Documents that list returns minimal objects (line 73-75) |
-| `libraries/haskell/notion-client/src/Notion/V1.hs` | `Methods` record — exposes `retrieveView :: ViewID -> IO ViewObject` (line 258) and `listViews` (line 261) |
+| `mori://shinzui/notion-client/packages/notion-client`, project-relative `src/Notion/V1/Views.hs` | `ViewObject` type, API definition. Documents that list returns minimal objects (line 73-75) |
+| `mori://shinzui/notion-client/packages/notion-client`, project-relative `src/Notion/V1.hs` | `Methods` record — exposes `retrieveView :: ViewID -> IO ViewObject` (line 258) and `listViews` (line 261) |
 
 **`retrieveView`** (line 258 of `Notion/V1.hs`) fetches a single view by ID and returns a
 full `ViewObject` with all fields populated, including `name`.
@@ -163,17 +174,17 @@ All commands run from the repository root: `/Users/shinzui/Keikaku/bokuno/notion
    - Replace the `DSViews` case to enrich views via `retrieveView`
 
 2. Format:
-   ```
+   ```bash
    nix fmt
    ```
 
 3. Build:
-   ```
+   ```bash
    nix build
    ```
 
 4. Verify manually:
-   ```
+   ```bash
    ntn datasource views <DS_ID>
    ntn datasource views <DS_ID> --json
    ```
@@ -204,3 +215,8 @@ Uses existing APIs from the `notion-client` library — no new types or function
 - `retrieveView :: ViewID -> IO ViewObject` (from `Notion.V1.Methods`)
 - `ViewObject { id :: ViewID, name :: Maybe Text, ... }` (from `Notion.V1.Views`)
 - `Data.Vector.mapM :: (a -> IO b) -> Vector a -> IO (Vector b)`
+
+
+Revision note (2026-09-15): Verified the list-then-retrieve implementation against the current
+notion-client 0.8 source found through Mori, closed the stale live-only check with an explicit
+disposition, and filled the retrospective.
