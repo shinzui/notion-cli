@@ -89,9 +89,9 @@ AC-1 … AC-6 are restated in Validation and Acceptance below.
       `resolution`, `targetPlan`) and logged it in `docs/improvement-requests/log.md`; wrote
       `docs/adr/0002-page-content-edits-use-exact-match-markdown-updates.md`; filled Outcomes &
       Retrospective.
-- [ ] Optional cleanup for a person: archive the two scratch pages ("ntn edit probe" and
-      "ntn edit acceptance", children of the `test-page` alias) in Notion. `ntn` cannot archive
-      pages, so they were left in place.
+- [x] (2026-09-15 21:40Z) Scratch pages: kept the two scratch pages ("ntn edit probe" and
+      "ntn edit acceptance", children of the `test-page` alias) in Notion as test fixtures
+      rather than archiving them.
 
 
 ## Surprises & Discoveries
@@ -342,7 +342,7 @@ paragraph kept its comment too. `ntn block children --json` returns `{"blocks": 
 jq path is `.blocks[]`. AC-2 simulated the person's edit with a direct API call rather than the
 Notion UI. For the matcher, only the text matters, not who made the change.
 
-Remaining. The scratch pages can be archived by a person. There is a sub-second window in which
+Remaining. The scratch pages are kept under `test-page` as fixtures. There is a sub-second window in which
 a concurrent human edit could make Notion skip one replacement of a batch. It is documented in
 `ntn help pages` and ADR 0002, and closing it would need Notion to make batches atomic.
 
