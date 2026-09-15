@@ -1,9 +1,6 @@
 packages:
   notion-cli-core
   notion-cli-exe
-  ../baikai/baikai
-  ../baikai/baikai-claude
-  ../baikai/baikai-openai
 
 write-ghc-environment-files: never
 
