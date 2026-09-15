@@ -1,44 +1,60 @@
 {
   description = "CLI to interact with notion";
 
+  # Every module-owned input is decided by the module's pins: the haskell-nix-dev revision
+  # below (and, with nix.haskell-nix, the haskell-nix revision). Everything else `follows`
+  # them, so this project's flake.lock is a pure function of those revs — every project on
+  # this nix-haskell-flake version locks to byte-identical pins and shares one store closure
+  # instead of each re-resolving `master` on its own schedule.
+  #
+  # The rev lives in the URL, not only in flake.lock, which is what makes it stick: a
+  # rev-pinned input cannot be moved by `nix flake update`, so a stray full update in this
+  # project is a no-op here and only touches inputs you added yourself. Verify with
+  # `git diff flake.lock` — it should come back empty.
+  #
+  # seihou-managed: to move the toolchain or the shared patches, release a new
+  # nix-haskell-flake version and `seihou update nix-haskell-flake`. Editing a rev here is a
+  # conflict at the next run.
   inputs = {
-    # The shared base flake. Provides the GHC 9.12.4 / cabal / HLS toolchain via
-    # `mkDevShell`, and the single pinned nixpkgs the whole fleet follows.
-    haskell-nix-dev.url = "github:shinzui/haskell-nix-dev";
+    haskell-nix-dev.url = "github:shinzui/haskell-nix-dev/206ecd25bcb4a07581210bdae3e6f43c8fd179d8";
     nixpkgs.follows = "haskell-nix-dev/nixpkgs";
-
-    flake-parts.url = "github:hercules-ci/flake-parts";
-    flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
-
+    flake-parts.follows = "haskell-nix-dev/flake-parts";
     treefmt-nix.follows = "haskell-nix-dev/treefmt-nix";
+    pre-commit-hooks.follows = "haskell-nix-dev/pre-commit-hooks";
 
-    pre-commit-hooks.url = "github:cachix/git-hooks.nix";
-    pre-commit-hooks.inputs.nixpkgs.follows = "nixpkgs";
-
-    # ---- PROJECT-SPECIFIC INPUTS ----
-    # Shared Haskell patch management (registry overlay), grafted onto the
-    # haskell-nix-dev nixpkgs in flake.module.nix for the package build.
+    # Shared Haskell patch registry (mori://shinzui/haskell-nix), consumed from
+    # ./flake.module.nix via `inputs.haskell-nix.lib.haskellExtension`. Rev-pinned by the
+    # module alongside haskell-nix-dev, so it moves only with a nix-haskell-flake release;
+    # both follows keep the lock to a single haskell-nix-dev and a single nixpkgs.
     haskell-nix = {
-      url = "github:shinzui/haskell-nix";
+      url = "github:shinzui/haskell-nix/7b696dc80f8aaccaf1783fda0ab6a7f978a67134";
+      inputs.haskell-nix-dev.follows = "haskell-nix-dev";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # On Hackage but not in nixpkgs — fetch source for callCabal2nix.
+    # ---- PROJECT-OWNED INPUTS ----
+    # Not owned by nix-haskell-flake, so it lives here by hand (a Nix requirement)
+    # and must be re-added after any `seihou run` that regenerates flake.nix.
+    # notion-client is on Hackage but not in nixpkgs — this fetches the source for
+    # callCabal2nix, consumed from ./flake.module.nix via ./nix/haskell-overlay.nix.
     notion-client-src = {
       url = "github:shinzui/notion-client/7b52159";
       flake = false;
     };
   };
 
+  # The haskell-nix-dev base flake's binary cache, so the first `nix develop` downloads
+  # prebuilt GHC/HLS/cabal instead of compiling HLS from source. nixConfig is only honored
+  # for users who trust this flake; for a guaranteed pull run `cachix use shinzui` once, or
+  # add these two lines to your nix.conf.
   nixConfig = {
-    extra-substituters = [ ];
-    extra-trusted-public-keys = [ ];
+    extra-substituters = [ "https://shinzui.cachix.org" ];
+    extra-trusted-public-keys = [ "shinzui.cachix.org-1:QEmAoJrA9WwLP0uxfDgktLi2BRrcvQQWdz8NzcMg4/E=" ];
   };
 
-  # Thin flake-parts shell. The dev toolchain comes from the haskell-nix-dev base
-  # flake (GHC 9.12.4 / cabal / HLS via mkDevShell); project wiring lives in the
-  # imported ./nix modules; the package build and any custom checks live in
-  # ./flake.module.nix.
+  # This flake is a thin, seihou-managed shell. All project wiring lives in the
+  # imported modules under ./nix, and your own customizations belong in an
+  # (optional, unmanaged) ./flake.module.nix — see flake.module.nix.example.
   outputs = inputs@{ flake-parts, nixpkgs, ... }:
     flake-parts.lib.mkFlake { inherit inputs; } {
       systems = nixpkgs.lib.systems.flakeExposed;
@@ -49,6 +65,8 @@
           ./nix/treefmt.nix
           ./nix/pre-commit.nix
         ]
+        # Your project-specific customizations. seihou never generates, touches,
+        # or migrates this file, so it is the conflict-free place to extend.
         ++ nixpkgs.lib.optional (builtins.pathExists ./flake.module.nix) ./flake.module.nix;
     };
 }
