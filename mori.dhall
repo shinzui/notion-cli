@@ -151,4 +151,24 @@ in  Schema.Project::{ project =
         , location = Schema.DocLocation.LocalFile "notion-cli-exe/help/command-aliases.md"
         }
       ]
+    , okfBundles =
+      [ Schema.OkfBundle::{
+        , name = "improvement-requests"
+        , path = "docs/improvement-requests"
+        , profileBinding = Some
+            ( Schema.ProfileBinding.Published
+                Schema.PinnedImport::{
+                , publisher = "shinzui/okf-profiles"
+                , publisherRef = Some Schema.MoriRef::{ namespace = "shinzui", name = "okf-profiles" }
+                , export = Some "coordination.improvementRequests"
+                , version = Some "v0.15.0"
+                , pin = Some
+                    "sha256:e1e7eaac9d08fd3409fe0d19057dba5634a4186733ccbf28323e9aa2a2512dc0"
+                }
+            )
+        , okfVersion = "0.2"
+        , description = Some
+            "Cross-repository improvement requests owned by notion-cli"
+        }
+      ]
     }
