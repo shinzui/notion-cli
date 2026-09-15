@@ -19,7 +19,7 @@ COMMAND OVERVIEW
     datasource search QUERY    Search workspace for data sources
     datasource add-prop ID       Add a property to the schema
     datasource add-option ID     Add options to a select/status property
-    datasource update-option ID  Rename or recolor an option in place
+    datasource update-option ID  Attempt and verify an option rename/recolor
     datasource remove-option ID  Remove option(s) from a property (--force)
     datasource remove-prop ID    Remove a property from the schema
     datasource rename-prop ID    Rename a property without affecting data
@@ -312,10 +312,9 @@ SCHEMA MANAGEMENT
 
   ntn datasource update-option DATA_SOURCE_ID_OR_ALIAS --prop NAME --option OLD
 
-  Renames and/or recolors a single existing option IN PLACE, without
-  data loss. The option keeps its internal Notion id, so every page
-  currently tagged with it keeps its value — the cell simply displays
-  the new name or color. Match the option by its current name with
+  Attempts to rename and/or recolor a single existing option in place,
+  then verifies the returned schema before reporting success. Match the
+  option by its current name with
   --option, then pass --to for a new name and/or --color for a new
   color (one of default, gray, brown, orange, yellow, green, blue,
   purple, pink, red):
@@ -325,11 +324,11 @@ SCHEMA MANAGEMENT
     ntn datasource update-option my-source --prop Chapter \
       --option "Austin, Texas" --color blue
 
-  At least one of --to or --color is required; a call with neither is
-  an error. An unknown option name, an unknown color, or a property
-  that is not select/multi_select/status each print an error and change
-  nothing. This is the non-destructive alternative to remove-option +
-  add-option, which would clear the value on every tagged page.
+  At least one of --to or --color is required. The current Notion API
+  does not support changing an existing option's name or color: color
+  changes are rejected, while name changes may be accepted but ignored.
+  In either case ntn exits non-zero instead of reporting a false success.
+  Use the Notion UI to rename or recolor an existing option.
 
   ntn datasource remove-option DATA_SOURCE_ID_OR_ALIAS --prop NAME --option VALUE --force
 

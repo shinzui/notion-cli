@@ -30,7 +30,7 @@ import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Commands.DataSource.Filter (buildFilters)
 import NotionCli.Commands.DataSource.Print (printDataSource, printDataSourceJson, printQueryResults, printQueryResultsJson, printSchemaUpdateResult, printSearchResults, printSearchResultsJson, printViews, printViewsJson)
 import NotionCli.Commands.DataSource.Query (QueryCompletenessError (..), allRowsFilterFor, paginateAllComplete)
-import NotionCli.Commands.DataSource.SchemaParse (buildPropertySchema, parseSelectColorE, parseSelectOption, removeOptionByName, schemaOptions, updateOptionByName)
+import NotionCli.Commands.DataSource.SchemaParse (buildPropertySchema, optionUpdateApplied, parseSelectColorE, parseSelectOption, removeOptionByName, schemaOptions, updateOptionByName)
 import NotionCli.Commands.DataSource.Types (DSAddOptionOpts (..), DSAddPropOpts (..), DSGetOpts (..), DSQueryOpts (..), DSRemoveOptionOpts (..), DSRemovePropOpts (..), DSRenamePropOpts (..), DSSearchOpts (..), DSUpdateOptionOpts (..), DSViewsOpts (..), DataSourceCommand (..), FilterLogic (..), SortDir (..), SortSpec (..))
 import NotionCli.Commands.Page.Types (OutputFormat (..))
 import NotionCli.Config.Types (ResolvedConfig (..))
@@ -251,7 +251,7 @@ handleDataSourceCommand fzfConfig config methods = \case
           TextIO.hPutStrLn stderr $ "Error: Property '" <> propName <> "' is not a select, multi_select, or status property."
           exitFailure
         Just existing -> do
-          -- Keep the matched option's id so Notion renames/recolors in place.
+          -- Keep the matched option's id so the request addresses the same option.
           let applyUpdate SelectOption {id = oid, name = oldName, color = oldColor, description} =
                 SelectOption
                   { id = oid,
@@ -259,12 +259,16 @@ handleDataSourceCommand fzfConfig config methods = \case
                     color = maybe oldColor Just mColor,
                     description
                   }
+              expectedName = fromMaybe targetName mNewName
+              targetId = case Vector.find (\SelectOption {name} -> name == targetName) existing of
+                Just SelectOption {id = oid} -> oid
+                Nothing -> Nothing
           case updateOptionByName targetName applyUpdate existing of
             Left err -> do
               TextIO.hPutStrLn stderr ("Error: " <> err)
               exitFailure
             Right updated -> do
-              updatedDs <-
+              updatedDs@DataSourceObject {properties = returnedSchemaMap} <-
                 updateDataSource
                   methods
                   dsUuid
@@ -275,7 +279,16 @@ handleDataSourceCommand fzfConfig config methods = \case
                       inTrash = Nothing,
                       parent = Nothing
                     }
-              printSchemaUpdateResult "updated" propName updatedDs
+              case Map.lookup propName returnedSchemaMap >>= schemaOptions of
+                Just returned
+                  | optionUpdateApplied targetId expectedName mColor returned ->
+                      printSchemaUpdateResult "updated" propName updatedDs
+                _ -> do
+                  TextIO.hPutStrLn stderr $
+                    "Error: Notion accepted the request but did not update option '"
+                      <> targetName
+                      <> "'. The Notion API does not currently support changing existing option names or colors; use the Notion UI."
+                  exitFailure
   DSRemoveOption DSRemoveOptionOpts {dataSourceId = mDataSourceId, propName, optionNames, force} -> do
     DataSourceObject {id = dsUuid, properties = schemaMap} <- resolveDataSourceObject fzfConfig config methods mDataSourceId
     case Map.lookup propName schemaMap of

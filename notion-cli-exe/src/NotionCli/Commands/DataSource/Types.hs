@@ -91,7 +91,7 @@ data DSUpdateOptionOpts = DSUpdateOptionOpts
     propName :: !Text,
     -- | Current option name to match.
     optionName :: !Text,
-    -- | --to: new option name (id preserved for a non-destructive rename).
+    -- | --to: requested new option name (server support is verified after PATCH).
     newName :: !(Maybe Text),
     -- | --color: raw color token, validated in the handler.
     newColor :: !(Maybe Text)

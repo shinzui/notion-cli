@@ -23,7 +23,7 @@ dataSourceCommandParser =
         <> command "search" (info (DSSearch <$> dsSearchParser <**> helper) (progDesc "Search for data sources by name"))
         <> command "add-prop" (info (DSAddProp <$> dsAddPropParser <**> helper) (progDesc "Add a new property to the schema"))
         <> command "add-option" (info (DSAddOption <$> dsAddOptionParser <**> helper) (progDesc "Add options to a select/multi_select/status property (non-destructive)"))
-        <> command "update-option" (info (DSUpdateOption <$> dsUpdateOptionParser <**> helper) (progDesc "Rename or recolor an option on a select/multi_select/status property (in place, non-destructive)"))
+        <> command "update-option" (info (DSUpdateOption <$> dsUpdateOptionParser <**> helper) (progDesc "Attempt to rename or recolor an option and verify the server applied it (currently unsupported by the Notion API)"))
         <> command "remove-option" (info (DSRemoveOption <$> dsRemoveOptionParser <**> helper) (progDesc "Remove option(s) from a select/multi_select/status property (destructive; requires --force)"))
         <> command "remove-prop" (info (DSRemoveProp <$> dsRemovePropParser <**> helper) (progDesc "Remove a property from the schema"))
         <> command "rename-prop" (info (DSRenameProp <$> dsRenamePropParser <**> helper) (progDesc "Rename a property in the schema"))
@@ -202,7 +202,7 @@ dsUpdateOptionParser =
     <$> optional (Text.pack <$> strArgument (metavar "DATA_SOURCE_ID_OR_ALIAS" <> help "A Notion data source ID, alias, or share URL (uses FZF if not provided)"))
     <*> (Text.pack <$> strOption (long "prop" <> metavar "NAME" <> help "Name of the select/multi_select/status property"))
     <*> (Text.pack <$> strOption (long "option" <> metavar "OLD" <> help "Current name of the option to update"))
-    <*> optional (Text.pack <$> strOption (long "to" <> metavar "NEW" <> help "New option name (id preserved; tagged pages keep their value)"))
+    <*> optional (Text.pack <$> strOption (long "to" <> metavar "NEW" <> help "Requested option name (the Notion API currently ignores existing-option renames)"))
     <*> optional (Text.pack <$> strOption (long "color" <> metavar "COLOR" <> help "New option color: one of default, gray, brown, orange, yellow, green, blue, purple, pink, red"))
 
 dsRemoveOptionParser :: Parser DSRemoveOptionOpts

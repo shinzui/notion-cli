@@ -4,7 +4,7 @@ import Data.Text qualified as Text
 import Data.Vector (Vector)
 import Data.Vector qualified as Vector
 import Notion.V1.Properties (SelectColor (..), SelectOption (..))
-import NotionCli.Commands.DataSource.SchemaParse (parseSelectColor, parseSelectColorE, parseSelectOption, removeOptionByName, updateOptionByName)
+import NotionCli.Commands.DataSource.SchemaParse (optionUpdateApplied, parseSelectColor, parseSelectColorE, parseSelectOption, removeOptionByName, updateOptionByName)
 import Test.Tasty
 import Test.Tasty.HUnit
 
@@ -16,6 +16,7 @@ tests =
       parseSelectColorTests,
       parseSelectColorETests,
       updateOptionByNameTests,
+      optionUpdateAppliedTests,
       removeOptionByNameTests
     ]
 
@@ -92,6 +93,28 @@ updateOptionByNameTests =
             assertBool ("error should list available options: " <> Text.unpack err) $
               Text.isInfixOf "Austin TX" err && Text.isInfixOf "Marin" err
           Right _ -> assertFailure "expected a Left for a missing option"
+    ]
+
+optionUpdateAppliedTests :: TestTree
+optionUpdateAppliedTests =
+  testGroup
+    "optionUpdateApplied"
+    [ testCase "accepts the requested name and color on the same option id" $
+        optionUpdateApplied
+          (Just "opt-1")
+          "Austin, Texas"
+          (Just Green)
+          (Vector.fromList [SelectOption {id = Just "opt-1", name = "Austin, Texas", color = Just Green, description = Nothing}])
+          @?= True,
+      testCase "rejects a response that kept the old name" $
+        optionUpdateApplied (Just "opt-1") "Austin, Texas" Nothing sampleOptions @?= False,
+      testCase "rejects the requested value on a different option id" $
+        optionUpdateApplied
+          (Just "opt-1")
+          "Austin, Texas"
+          Nothing
+          (Vector.fromList [SelectOption {id = Just "opt-2", name = "Austin, Texas", color = Just Blue, description = Nothing}])
+          @?= False
     ]
 
 removeOptionByNameTests :: TestTree

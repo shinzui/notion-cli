@@ -7,6 +7,7 @@ module NotionCli.Commands.DataSource.SchemaParse
     schemaOptions,
     setSchemaOptions,
     updateOptionByName,
+    optionUpdateApplied,
     removeOptionByName,
   )
 where
@@ -193,8 +194,7 @@ setSchemaOptions opts = \case
 
 -- | Apply @f@ to the option whose current name equals @target@, preserving its
 -- position in the vector. The caller's @f@ is responsible for keeping the option's
--- existing @id@ (which is what makes a rename/recolor non-destructive: Notion
--- updates the option in place and every tagged page keeps its value). Returns
+-- existing @id@ so the request addresses the same option. Returns
 -- 'Left' — naming the missing option and listing the available names — if no
 -- option matches.
 updateOptionByName ::
@@ -206,6 +206,16 @@ updateOptionByName target f opts =
   case Vector.findIndex (\SelectOption {name} -> name == target) opts of
     Nothing -> Left (optionNotFound [target] opts)
     Just i -> Right (opts Vector.// [(i, f (opts Vector.! i))])
+
+-- | Confirm that a data-source update response contains the requested option
+-- name and, when supplied, color. Prefer the stable option id when the fetched
+-- schema supplied one; name matching is only a fallback for id-less fixtures.
+optionUpdateApplied :: Maybe Text -> Text -> Maybe SelectColor -> Vector SelectOption -> Bool
+optionUpdateApplied targetId expectedName expectedColor =
+  Vector.any $ \SelectOption {id = actualId, name, color} ->
+    maybe (name == expectedName) (\expectedId -> actualId == Just expectedId) targetId
+      && name == expectedName
+      && maybe True (\expected -> color == Just expected) expectedColor
 
 -- | Drop every option whose name appears in @targets@. Returns 'Left' — naming
 -- all requested names that are absent, plus the available names — if any requested
