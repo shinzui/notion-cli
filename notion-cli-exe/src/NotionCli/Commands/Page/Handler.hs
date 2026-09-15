@@ -39,6 +39,7 @@ import NotionCli.Alias.Slug (toSlug)
 import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Commands.Page.Edit (EditInputs (..), EditUsageError (..), buildEditRequest, decodeReplaceFile, diagnoseMismatches, renderMismatch, requestUpdates, summarizeNotionMessage)
 import NotionCli.Commands.Page.Links (extractLinks, printLinks, printLinksJson)
+import NotionCli.Commands.Page.MarkdownReport (MarkdownMode (..), MarkdownReport (..), buildMarkdownReport)
 import NotionCli.Commands.Page.Print (extractTitle, printPage, printPageJson, printPageProps, printPagePropsJson)
 import NotionCli.Commands.Page.PropertyParse (parsePropertyValue)
 import NotionCli.Commands.Page.Types (AssignOp (..), MarkdownSource (..), OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageEditOpts (..), PageGetOpts (..), PageLinksOpts (..), PagePropsOpts (..), PageSetOpts (..), ParentRef (..))
@@ -55,18 +56,32 @@ import NotionCli.Pretty (bold)
 import System.Directory (doesFileExist)
 import System.Exit (ExitCode (..), exitFailure, exitWith)
 import System.FilePath (takeFileName)
-import System.IO (stderr)
+import System.IO (hFlush, stderr, stdout)
 
 handlePageCommand :: (Text -> IO Text) -> FzfConfig -> ResolvedConfig -> Methods -> PageCommand -> IO ()
 handlePageCommand resolveUser fzfConfig config methods = \case
-  PageGet PageGetOpts {pageId = mPageId, outputFormat} -> do
+  PageGet PageGetOpts {pageId = mPageId, outputFormat, strict} -> do
     let ResolvedConfig {dataDir = dir} = config
+        wantsMarkdown = case outputFormat of
+          Markdown -> True
+          MarkdownJson -> True
+          _ -> False
+    when (strict && not wantsMarkdown) $ do
+      TextIO.hPutStrLn stderr "Error: --strict only applies to --markdown output."
+      exitFailure
     resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just PageResource) mPageId
     let uuid = UUID resolvedId
+        emitMarkdown mode = do
+          pm <- retrievePageMarkdown methods uuid Nothing
+          let MarkdownReport {stdoutBytes, stderrLines, exitCode} = buildMarkdownReport mode strict pm
+          LBS.putStr stdoutBytes
+          -- Flush first so a warning never lands in the middle of the markdown.
+          hFlush stdout
+          for_ stderrLines (TextIO.hPutStrLn stderr)
+          when (exitCode /= ExitSuccess) (exitWith exitCode)
     case outputFormat of
-      Markdown -> do
-        Pages.PageMarkdown {Pages.markdown = md} <- retrievePageMarkdown methods uuid Nothing
-        TextIO.putStr md
+      Markdown -> emitMarkdown MarkdownText
+      MarkdownJson -> emitMarkdown MarkdownAsJson
       Json -> do
         page <- retrievePage methods uuid
         blocks <- fetchAll (\cursor -> listBlockChildren methods uuid Nothing cursor)

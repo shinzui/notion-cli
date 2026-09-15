@@ -26,7 +26,9 @@ data PageCommand
 
 data PageGetOpts = PageGetOpts
   { pageId :: !(Maybe Text),
-    outputFormat :: !OutputFormat
+    outputFormat :: !OutputFormat,
+    -- | @--strict@: exit 3 when Notion's markdown is incomplete
+    strict :: !Bool
   }
   deriving stock (Show, Generic)
 
@@ -108,5 +110,7 @@ data AssignOp
     OpRemove
   deriving stock (Show, Eq)
 
-data OutputFormat = Human | Json | Markdown
-  deriving stock (Show)
+-- | 'MarkdownJson' is @--markdown --json@ on @page get@: the markdown
+-- response with its completeness fields, as JSON.
+data OutputFormat = Human | Json | Markdown | MarkdownJson
+  deriving stock (Show, Eq)

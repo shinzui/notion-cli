@@ -194,6 +194,8 @@ test-suite notion-cli-test
     NotionCli.Commands.Page.EditTest
     NotionCli.Commands.Page.MarkdownReport
     NotionCli.Commands.Page.MarkdownReportTest
+    NotionCli.Commands.Page.Parser
+    NotionCli.Commands.Page.ParserTest
     NotionCli.Commands.Page.PropertyParse
     NotionCli.Commands.Page.PropertyParseTest
     NotionCli.Commands.Page.Types

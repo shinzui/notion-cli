@@ -23,12 +23,19 @@ pageGetParser =
   PageGetOpts
     <$> optional (Text.pack <$> strArgument (metavar "PAGE_ID_OR_ALIAS" <> help "A Notion page ID, alias, or share URL (uses FZF if not provided)"))
     <*> outputFormatParser
+    <*> switch (long "strict" <> help "With --markdown, exit with status 3 if Notion's markdown is truncated or has unrendered blocks")
 
+-- | @--json@ and @--markdown@ combine: both together select 'MarkdownJson'.
 outputFormatParser :: Parser OutputFormat
 outputFormatParser =
-  flag' Json (long "json" <> help "Output raw JSON instead of formatted text")
-    <|> flag' Markdown (long "markdown" <> help "Output page content as markdown")
-    <|> pure Human
+  select
+    <$> switch (long "json" <> help "Output raw JSON; with --markdown, output the markdown response (markdown, truncated, unknown_block_ids) as JSON")
+    <*> switch (long "markdown" <> help "Output page content as Notion-flavored markdown; warns on stderr when Notion returns incomplete markdown")
+  where
+    select True True = MarkdownJson
+    select True False = Json
+    select False True = Markdown
+    select False False = Human
 
 pageCreateParser :: Parser PageCreateOpts
 pageCreateParser =

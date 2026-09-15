@@ -30,6 +30,20 @@ FETCHING A PAGE
   This calls the Notion markdown API directly and is useful for
   piping into other tools or saving to .md files.
 
+  Notion may return incomplete markdown: it truncates very large pages
+  and skips blocks it cannot render. When that happens, stdout still
+  holds only the markdown, and ntn writes "warning:" lines to stderr
+  saying whether the output was truncated and listing each unrendered
+  block ID. Add --strict to also exit with status 3 in that case, so a
+  script or agent never acts on a partial page:
+
+    ntn page get weekly --markdown --strict
+
+  Combine --markdown with --json to get the markdown response as one
+  JSON object with id, markdown, truncated and unknown_block_ids:
+
+    ntn page get weekly --markdown --json | jq '.truncated'
+
 CREATING A PAGE
 
   ntn page create --database DATABASE_ID_OR_ALIAS --title "My Page"

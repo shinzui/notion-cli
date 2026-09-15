@@ -88,6 +88,12 @@ Available commands:
 # Get a page
 ntn page get 1234abcd-5678-efgh-ijkl-9012mnop3456
 
+# Get page markdown; exit 3 if Notion truncated it or skipped blocks
+ntn page get weekly --markdown --strict
+
+# Markdown plus truncated and unknown_block_ids as JSON
+ntn page get weekly --markdown --json | jq '.truncated'
+
 # Create a page under a parent
 ntn page create --parent PARENT_ID --title "Meeting notes"
 

@@ -13,7 +13,7 @@ read, create, and modify content in their Notion workspace.
 ## Available Commands
 
 ### Pages
-- `ntn page get [PAGE_ID]` — Retrieve a page (use `--json` for raw JSON, `--markdown` for markdown)
+- `ntn page get [PAGE_ID]` — Retrieve a page (use `--json` for raw JSON, `--markdown` for markdown). Notion's markdown can be truncated or skip unrendered blocks; `ntn` then warns on stderr. Use `--markdown --strict` (exits 3 on incomplete markdown) before acting on a page, or `--markdown --json` for `{id, markdown, truncated, unknown_block_ids}`
 - `ntn page create --database ID --title TITLE` — Create a page in a database (also accepts `--data-source` or `--page` as parent; use `--markdown FILE` to set body from a markdown file; use `--alias KEY` or `--auto-alias` to create an alias)
 - `ntn page edit PAGE_ID --replace OLD --with NEW` — Edit page content in place with exact-match markdown replacements (repeatable pairs, or `--replace-file PATH` JSON); `--insert-after SELECTION`, `--insert-start`, `--insert-end` and `--replace-range SELECTION` take `--content`/`--content-file`. Preserves formatting, mentions, block IDs and comments. Exit 3 means the text no longer matches and the page is unchanged: re-read with `ntn page get PAGE_ID --markdown` and redraft
 - `ntn page links [PAGE_ID]` — Extract links from a page

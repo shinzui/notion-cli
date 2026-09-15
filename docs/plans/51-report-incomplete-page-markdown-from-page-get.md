@@ -60,11 +60,11 @@ This plan implements improvement request IR-2, stored in this repository at
 
 - [x] (2026-09-15 20:55Z) Milestone 1: add the pure module `NotionCli.Commands.Page.MarkdownReport` with its unit tests, and register both in `notion-cli-exe/notion-cli-exe.cabal` and `notion-cli-exe/test/Spec.hs`.
 - [x] (2026-09-15 20:58Z) Milestone 1: `cabal test notion-cli-exe:test:notion-cli-test` passes, including the new `Page.MarkdownReport` group (8 cases; `All 246 tests passed`).
-- [ ] Milestone 2: add `MarkdownJson` to `OutputFormat` and `strict` to `PageGetOpts` in `notion-cli-exe/src/NotionCli/Commands/Page/Types.hs`.
-- [ ] Milestone 2: rewrite `outputFormatParser` and `pageGetParser` in `notion-cli-exe/src/NotionCli/Commands/Page/Parser.hs` so `--json` and `--markdown` combine, and add `--strict`.
-- [ ] Milestone 2: wire the `PageGet` branch of `notion-cli-exe/src/NotionCli/Commands/Page/Handler.hs` to `MarkdownReport`.
-- [ ] Milestone 2: add `NotionCli.Commands.Page.ParserTest` covering flag combinations; tests pass.
-- [ ] Milestone 2: update `notion-cli-exe/help/pages.md`, `README.md` and `notion-cli-exe/src/NotionCli/Commands/Agent/prompts/assist.md`.
+- [x] (2026-09-15 21:10Z) Milestone 2: add `MarkdownJson` to `OutputFormat` and `strict` to `PageGetOpts` in `notion-cli-exe/src/NotionCli/Commands/Page/Types.hs`.
+- [x] (2026-09-15 21:10Z) Milestone 2: rewrite `outputFormatParser` and `pageGetParser` in `notion-cli-exe/src/NotionCli/Commands/Page/Parser.hs` so `--json` and `--markdown` combine, and add `--strict`.
+- [x] (2026-09-15 21:12Z) Milestone 2: wire the `PageGet` branch of `notion-cli-exe/src/NotionCli/Commands/Page/Handler.hs` to `MarkdownReport`.
+- [x] (2026-09-15 21:15Z) Milestone 2: add `NotionCli.Commands.Page.ParserTest` covering flag combinations; tests pass (`All 253 tests passed`; `page get --help` lists the three flags; `page get anything --strict` prints the usage error with `exit=1`).
+- [x] (2026-09-15 21:20Z) Milestone 2: update `notion-cli-exe/help/pages.md`, `README.md` and `notion-cli-exe/src/NotionCli/Commands/Agent/prompts/assist.md`.
 - [ ] Milestone 3: live smoke against a real page for complete output, `--json` with `jq`, and `--strict`; record transcripts in Surprises & Discoveries or Outcomes.
 - [ ] Milestone 3: live smoke with an incomplete response (truncated or unknown blocks), or record why none could be produced.
 - [ ] Run `nix fmt`, commit with `ExecPlan:` and `Intention:` trailers.
@@ -129,6 +129,14 @@ This plan implements improvement request IR-2, stored in this repository at
 - Decision: Do not fetch the subtrees of unknown blocks automatically.
   Rationale: IR-2 puts this out of scope explicitly. It only requires reporting that the blocks
   exist.
+  Date: 2026-09-15
+
+- Decision: Add a short `--markdown --strict` and `--markdown --json` example to the "Pages"
+  section of `README.md`, even though it only showed a bare `ntn page get` example and did not list
+  flags.
+  Rationale: The plan made the README edit conditional on a flag list. The README is where most
+  people first see the command, and two example lines are the least surprising place to learn that
+  markdown can be incomplete.
   Date: 2026-09-15
 
 
