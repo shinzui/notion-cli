@@ -33,6 +33,7 @@ library
   exposed-modules:
     NotionCli.Cli
     NotionCli.Client
+    NotionCli.ClientConfig
     NotionCli.CommandAlias
     NotionCli.Commands.Agent
     NotionCli.Commands.Agent.Completion
@@ -58,6 +59,7 @@ library
     NotionCli.Commands.Comment.Handler
     NotionCli.Commands.Comment.Parser
     NotionCli.Commands.Comment.Print
+    NotionCli.Commands.Comment.Request
     NotionCli.Commands.Comment.Types
     NotionCli.Commands.Completions
     NotionCli.Commands.Completions.Handler
@@ -72,6 +74,7 @@ library
     NotionCli.Commands.DataSource.Handler
     NotionCli.Commands.DataSource.Parser
     NotionCli.Commands.DataSource.Print
+    NotionCli.Commands.DataSource.Query
     NotionCli.Commands.DataSource.SchemaParse
     NotionCli.Commands.DataSource.Types
     NotionCli.Commands.Database
@@ -112,6 +115,7 @@ library
     NotionCli.Commands.View.Print
     NotionCli.Commands.View.Types
     NotionCli.Effectful
+    NotionCli.Error
     NotionCli.FileUpload
     NotionCli.Fzf
     NotionCli.Fzf.AliasSelector
@@ -160,6 +164,8 @@ test-suite notion-cli-test
     src
 
   other-modules:
+    NotionCli.ClientConfig
+    NotionCli.CodeLanguageTest
     NotionCli.Commands.Agent.Completion
     NotionCli.Commands.Agent.CompletionTest
     NotionCli.Commands.Agent.Config
@@ -167,10 +173,16 @@ test-suite notion-cli-test
     NotionCli.Commands.Agent.Types
     NotionCli.Commands.Browse.Url
     NotionCli.Commands.Browse.UrlTest
+    NotionCli.Commands.Comment.Print
+    NotionCli.Commands.Comment.Request
+    NotionCli.Commands.CommentTest
     NotionCli.Commands.DataSource.Filter
     NotionCli.Commands.DataSource.FilterTest
     NotionCli.Commands.DataSource.Parser
     NotionCli.Commands.DataSource.ParserTest
+    NotionCli.Commands.DataSource.PropertyUpdateTest
+    NotionCli.Commands.DataSource.Query
+    NotionCli.Commands.DataSource.QueryTest
     NotionCli.Commands.DataSource.SchemaParse
     NotionCli.Commands.DataSource.SchemaParseTest
     NotionCli.Commands.DataSource.Types
@@ -179,16 +191,22 @@ test-suite notion-cli-test
     NotionCli.Commands.Page.PropertyParse
     NotionCli.Commands.Page.PropertyParseTest
     NotionCli.Commands.Page.Types
+    NotionCli.Commands.Search.Print
+    NotionCli.Commands.Search.PrintTest
+    NotionCli.Error
     NotionCli.Markdown.ChunkTest
     NotionCli.Markdown.ToBlocksTest
+    NotionCli.RuntimeTest
     NotionCli.UrlTest
 
   build-depends:
     aeson >=2.2 && <2.3,
+    aeson-pretty >=0.8 && <0.9,
     baikai,
     baikai-claude,
     baikai-openai,
     base >=4.18 && <5,
+    bytestring >=0.11 && <0.13,
     containers >=0.6 && <0.8,
     notion-cli-core,
     notion-client >=0.8 && <0.9,
@@ -197,6 +215,7 @@ test-suite notion-cli-test
     tasty >=1.5 && <1.6,
     tasty-hunit >=0.10 && <0.11,
     text >=2.0 && <2.2,
+    time >=1.12 && <1.15,
     vector >=0.13 && <0.14,
 
 executable ntn

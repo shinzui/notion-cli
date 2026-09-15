@@ -3,6 +3,8 @@ module NotionCli.Commands.Comment.Print
     printCommentsJson,
     printCreatedComment,
     printCreatedCommentJson,
+    createdCommentLine,
+    createdCommentJson,
   )
 where
 
@@ -62,19 +64,24 @@ extractCommentText :: Vector RichText -> Text
 extractCommentText = Text.concat . Vector.toList . Vector.map (\RichText {plainText} -> plainText)
 
 printCreatedComment :: CommentResponse -> IO ()
-printCreatedComment = \case
+printCreatedComment = Text.putStrLn . createdCommentLine
+
+createdCommentLine :: CommentResponse -> Text
+createdCommentLine = \case
   FullComment CommentObject {id = UUID commentId, richText} -> do
     let body = extractCommentText richText
-    Text.putStrLn $ "Created comment " <> commentId <> ": " <> body
+    "Created comment " <> commentId <> ": " <> body
   PartialComment (UUID commentId) ->
-    Text.putStrLn $ "Created comment " <> commentId <> " (details unavailable)"
+    "Created comment " <> commentId <> " (details unavailable)"
 
 printCreatedCommentJson :: CommentResponse -> IO ()
-printCreatedCommentJson = \case
-  FullComment comment ->
-    LBS.putStrLn $ Aeson.Pretty.encodePretty $ commentToJson comment
+printCreatedCommentJson = LBS.putStrLn . Aeson.Pretty.encodePretty . createdCommentJson
+
+createdCommentJson :: CommentResponse -> Value
+createdCommentJson = \case
+  FullComment comment -> commentToJson comment
   PartialComment commentId ->
-    LBS.putStrLn $ Aeson.Pretty.encodePretty $ Aeson.object [("id", Aeson.toJSON commentId), ("partial", Bool True)]
+    Aeson.object [("id", Aeson.toJSON commentId), ("partial", Bool True)]
 
 formatTimestamp :: POSIXTime -> Text
 formatTimestamp t = Text.pack $ formatTime defaultTimeLocale "%Y-%m-%d %H:%M" (posixSecondsToUTCTime t)

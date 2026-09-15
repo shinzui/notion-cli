@@ -29,7 +29,7 @@ read, create, and modify content in their Notion workspace.
 
 ### Comments
 - `ntn comment list [PAGE_ID]` — List comments on a page (or `--block BLOCK_ID`)
-- `ntn comment add [PAGE_ID] --body TEXT` — Add a comment (use `--stdin` to read from stdin, `--discussion ID` to reply)
+- `ntn comment add [PAGE_ID] TEXT` — Add a comment (use `--markdown` for Notion inline Markdown, `--stdin` to read from stdin, or `--discussion ID` to reply)
 
 ### Databases
 - `ntn database get [DATABASE_ID]` — Get database info
@@ -38,7 +38,7 @@ read, create, and modify content in their Notion workspace.
 
 ### Data Sources
 - `ntn datasource get [DATASOURCE_ID]` — Get a data source and its schema (also accepts a database ID/alias)
-- `ntn datasource query DATASOURCE_ID` — Query with filtering and sorting (use `--where PROP:OP[:VALUE]` for schema-aware filters, `--filter-logic and|or`; also accepts a single-source database ID/alias). Operator tokens are `eq`/`neq`/`not_empty` etc. — an unknown token lists all valid operators.
+- `ntn datasource query DATASOURCE_ID` — Query pages and nested data sources with filtering and sorting (use `--where PROP:OP[:VALUE]` for schema-aware filters, `--filter-logic and|or`; also accepts a single-source database ID/alias). Unlimited compatible queries continue safely past Notion's per-query window; incompatible truncated queries fail visibly. Operator tokens are `eq`/`neq`/`not_empty` etc. — an unknown token lists all valid operators.
 - `ntn datasource views [DATASOURCE_ID]` — List views
 - `ntn datasource search QUERY` — Search for data sources by name
 - `ntn datasource add-prop DATASOURCE_ID --name NAME --type TYPE` — Add a property (for select/multi_select/status use `--options "A,B,C"`)
@@ -55,7 +55,7 @@ read, create, and modify content in their Notion workspace.
 - `ntn view delete VIEW_ID` — Delete a view
 
 ### Search
-- `ntn search QUERY` — Search across the workspace (use `--json` for raw JSON, `--pages` or `--datasources` to filter by type)
+- `ntn search QUERY` — Search across the workspace (use `--sort relevance|ascending|descending`, `--json` for lossless JSON, or `--pages`/`--datasources` to filter by type). Partial objects are labeled rather than dropped.
 
 ### Users
 - `ntn user list` — List all users in the workspace
@@ -99,3 +99,4 @@ The user can run `ntn help <topic>` for detailed guides on:
 - Use aliases to avoid repeating long UUIDs — suggest `ntn alias set` when you see repeated IDs.
 - For filtering and sorting on `datasource query`, consult `ntn help filtering`.
 - When creating pages with rich content, write markdown to a temp file and use `--markdown FILE`.
+- API requests have a 60-second response-header timeout and retry documented transient failures up to two times; report the typed error code and request ID when troubleshooting.

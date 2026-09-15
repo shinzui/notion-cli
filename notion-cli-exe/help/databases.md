@@ -116,8 +116,9 @@ QUERYING A DATA SOURCE
 
   ntn datasource query DATA_SOURCE_ID_OR_ALIAS
 
-  Lists all pages in a data source. Each result shows the page title,
-  status (if present), and URL:
+  Lists every result in a data source. Page rows show title, status (if
+  present), and URL; wiki-style queries can also return nested data
+  sources. Partial objects are labeled instead of discarded:
 
     ntn datasource query my-source
 
@@ -126,9 +127,16 @@ QUERYING A DATA SOURCE
 
     ntn datasource query my-database-alias
 
-  Use --json to get the full page objects as JSON:
+  Use --json to preserve all available result data as JSON:
 
     ntn datasource query my-source --json
+
+  Without --limit or an explicit sort, ntn automatically continues past
+  Notion's per-query result window. An unlimited query with an explicit
+  sort or top-level OR cannot use that safe windowing strategy. If Notion
+  reports such a query as incomplete, ntn exits with an error and suggests
+  --limit, a narrower filter, or removing the incompatible condition; it
+  never presents truncated output as complete.
 
   Filter by status property:
 

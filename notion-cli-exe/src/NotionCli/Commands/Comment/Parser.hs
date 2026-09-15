@@ -29,4 +29,5 @@ commentAddParser =
     <*> optional (Text.pack <$> strOption (long "discussion" <> metavar "DISCUSSION_ID" <> help "Reply to an existing discussion thread"))
     <*> optional (Text.pack <$> strArgument (metavar "TEXT" <> help "Comment text"))
     <*> switch (long "stdin" <> help "Read comment text from standard input")
+    <*> switch (long "markdown" <> help "Interpret the comment body as Notion inline Markdown")
     <*> switch (long "json" <> help "Output raw JSON instead of formatted text")

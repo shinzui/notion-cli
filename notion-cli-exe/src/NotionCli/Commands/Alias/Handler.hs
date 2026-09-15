@@ -15,9 +15,9 @@ import Data.Text.IO qualified as Text
 import Data.Vector qualified as Vector
 import Notion.V1 (Methods (..))
 import Notion.V1.Common (UUID (..))
-import Notion.V1.DataSources (DataSourceObject (..), PageOrDataSource (..), PartialDataSourceObject (..))
+import Notion.V1.DataSources (DataSourceObject (..))
 import Notion.V1.Databases (DatabaseObject (..))
-import Notion.V1.Pages (PageObject (..), PartialPageObject (..))
+import Notion.V1.Pages (PageObject (..))
 import Notion.V1.Pagination (paginateAll)
 import Notion.V1.Search (SearchResult, _SearchRequest)
 import Notion.V1.Search qualified as Search
@@ -27,6 +27,7 @@ import NotionCli.Alias.Types (Alias (..), ResourceType (..), resourceTypeFromTex
 import NotionCli.Alias.Types qualified as Alias
 import NotionCli.Client (withNotionClient)
 import NotionCli.Commands.Alias.Types
+import NotionCli.Commands.Search.Print (searchResultInfo)
 import NotionCli.Config.ProjectConfig (findProjectConfig)
 import NotionCli.Config.Types (ConfigSource (..), DataDirSource (..), ResolvedConfig (..), TokenSource (..), WorkspaceSource (..))
 import NotionCli.Config.UserConfig (findConfigFile)
@@ -220,18 +221,6 @@ handleSetFromSearch fzfConfig config mKey query mPick description = do
         <> " ("
         <> title
         <> ")"
-
-searchResultInfo :: SearchResult -> Maybe (Text, ResourceType, UUID)
-searchResultInfo = \case
-  PageResult PageObject {id = pid, properties = props} ->
-    Just (extractPageTitleFromProps props, PageResource, pid)
-  PartialPageResult PartialPageObject {id = pid} ->
-    Just ("(partial page)", PageResource, pid)
-  DataSourceResult DataSourceObject {id = dsId, title = dsTitle} ->
-    Just (extractTitle dsTitle, DataSourceResource, dsId)
-  PartialDataSourceResult PartialDataSourceObject {id = dsId} ->
-    Just ("(partial data source)", DataSourceResource, dsId)
-  UnknownResult _ -> Nothing
 
 formatSearchCandidate :: ((Text, ResourceType, UUID), SearchResult) -> Candidate ((Text, ResourceType, UUID), SearchResult)
 formatSearchCandidate selection@((rTitle, rType, UUID rId), _) =

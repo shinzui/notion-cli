@@ -5,7 +5,8 @@ A command-line interface for interacting with Notion workspaces.
 ## Features
 
 - **Page management** -- get, create, and update pages (including from Markdown)
-- **Comments** -- list and create comments on pages
+- **Search and data sources** -- relevance search plus completeness-aware data-source queries
+- **Comments** -- list comments and create plain-text or inline-Markdown comments
 - **Aliases** -- assign short names to Notion resource IDs so you never have to copy UUIDs
 - **Multi-workspace support** -- configure multiple workspaces and switch with `-w`
 - **Command aliases** -- define custom command shortcuts in your config
@@ -128,8 +129,34 @@ ntn alias import aliases.json
 ntn comment list weekly
 
 # Add a comment
-ntn comment create weekly --body "Looks good!"
+ntn comment add weekly "Looks good!"
+
+# Use Notion's inline Markdown support
+ntn comment add weekly --markdown "**Approved** with a [reference](https://example.com)"
 ```
+
+### Search and data-source queries
+
+```sh
+# Search by relevance or last-edited time
+ntn search "quarterly plan" --sort relevance
+
+# Query every row, safely continuing past Notion's per-query result window
+ntn datasource query tasks
+
+# Ask for a bounded prefix with explicit sorting
+ntn datasource query tasks --limit 20 --sort 'Due:asc'
+```
+
+Search and query output labels partial and future/unknown object shapes instead of dropping
+them; JSON output preserves their available data. Unlimited data-source queries use the
+client's all-row collector where possible. If an explicit sort or top-level OR prevents safe
+windowing and Notion reports truncation, `ntn` exits with an incomplete-query error instead of
+presenting a partial result as complete.
+
+All API calls use a 60-second response-header timeout and retry rate limits and documented
+transient service failures up to two times. API errors include Notion's typed error code and
+request ID when available.
 
 ### AI assistant
 

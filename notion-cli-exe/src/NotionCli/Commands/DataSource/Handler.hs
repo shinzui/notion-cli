@@ -13,6 +13,7 @@ import Data.Text.IO qualified as TextIO
 import Data.Vector qualified as Vector
 import Notion.V1 (Methods (..))
 import Notion.V1.Common (Parent (..), UUID (..))
+import Notion.V1.DataSourceRows (collectAllDataSourceRows)
 import Notion.V1.DataSources (DataSourceObject (..))
 import Notion.V1.DataSources qualified as DataSources
 import Notion.V1.Databases (DataSource (..), DatabaseObject (..))
@@ -28,7 +29,8 @@ import Notion.V1.Views (ViewObject (..))
 import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Commands.DataSource.Filter (buildFilters)
 import NotionCli.Commands.DataSource.Print (printDataSource, printDataSourceJson, printQueryResults, printQueryResultsJson, printSchemaUpdateResult, printSearchResults, printSearchResultsJson, printViews, printViewsJson)
-import NotionCli.Commands.DataSource.SchemaParse (buildPropertySchema, parseSelectColorE, parseSelectOption, removeOptionByName, renameSchema, schemaOptions, setSchemaOptions, updateOptionByName)
+import NotionCli.Commands.DataSource.Query (QueryCompletenessError (..), allRowsFilterFor, paginateAllComplete)
+import NotionCli.Commands.DataSource.SchemaParse (buildPropertySchema, parseSelectColorE, parseSelectOption, removeOptionByName, schemaOptions, updateOptionByName)
 import NotionCli.Commands.DataSource.Types (DSAddOptionOpts (..), DSAddPropOpts (..), DSGetOpts (..), DSQueryOpts (..), DSRemoveOptionOpts (..), DSRemovePropOpts (..), DSRenamePropOpts (..), DSSearchOpts (..), DSUpdateOptionOpts (..), DSViewsOpts (..), DataSourceCommand (..), FilterLogic (..), SortDir (..), SortSpec (..))
 import NotionCli.Commands.Page.Types (OutputFormat (..))
 import NotionCli.Config.Types (ResolvedConfig (..))
@@ -76,34 +78,38 @@ handleDataSourceCommand fzfConfig config methods = \case
     let mSorts = case sortSpecs of
           [] -> Nothing
           specs -> Just (map convertSort specs)
+        baseQuery =
+          DataSources.QueryDataSource
+            { filter = mFilter,
+              sorts = mSorts,
+              startCursor = Nothing,
+              pageSize = Just 100,
+              inTrash = Nothing,
+              filterProperties = Nothing,
+              resultType = Nothing
+            }
+        runQuery = queryDataSource methods resolvedUuid
     pages <- case mLimit of
-      Nothing ->
-        paginateAll $ \cursor ->
-          queryDataSource
-            methods
-            resolvedUuid
-            DataSources.QueryDataSource
-              { filter = mFilter,
-                sorts = mSorts,
-                startCursor = cursor,
-                pageSize = Just 100,
-                inTrash = Nothing,
-                filterProperties = Nothing,
-                resultType = Nothing
-              }
+      Nothing -> case (mSorts, allRowsFilterFor mFilter) of
+        (Nothing, Just allRowsFilter) ->
+          collectAllDataSourceRows runQuery baseQuery allRowsFilter
+        _ -> do
+          result <-
+            paginateAllComplete $ \cursor ->
+              runQuery baseQuery {DataSources.startCursor = cursor}
+          case result of
+            Right complete -> pure complete
+            Left IncompleteQueryResults -> do
+              TextIO.hPutStrLn stderr $
+                "Error: Notion reports that this unlimited query is incomplete. "
+                  <> "Use --limit, narrow the filter, or remove the explicit sort/top-level OR condition."
+              exitFailure
       Just n ->
         paginateUpTo n $ \cursor remaining ->
-          queryDataSource
-            methods
-            resolvedUuid
-            DataSources.QueryDataSource
-              { filter = mFilter,
-                sorts = mSorts,
-                startCursor = cursor,
-                pageSize = Just (min 100 remaining),
-                inTrash = Nothing,
-                filterProperties = Nothing,
-                resultType = Nothing
+          runQuery
+            baseQuery
+              { DataSources.startCursor = cursor,
+                DataSources.pageSize = Just (min 100 remaining)
               }
     case outputFormat of
       Json -> printQueryResultsJson pages

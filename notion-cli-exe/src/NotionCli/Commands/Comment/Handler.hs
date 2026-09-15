@@ -5,18 +5,16 @@ where
 
 import Data.Text (Text)
 import Data.Text.IO qualified as Text.IO
-import Data.Vector qualified as Vector
 import Notion.V1 (Methods (..))
-import Notion.V1.Comments qualified as Comments
 import Notion.V1.Common (Parent (..), UUID (..))
 import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Commands.Comment.Print (printComments, printCommentsJson, printCreatedComment, printCreatedCommentJson)
+import NotionCli.Commands.Comment.Request (buildCommentRequest)
 import NotionCli.Commands.Comment.Types (CommentAddOpts (..), CommentCommand (..), CommentListOpts (..))
 import NotionCli.Config.Types (ResolvedConfig (..))
 import NotionCli.Fzf (FzfConfig)
 import NotionCli.Fzf.AliasSelector (resolveWithFzf)
 import NotionCli.Pagination (fetchAll)
-import NotionCli.RichText (mkPlainRichText)
 import System.Exit (exitFailure)
 import System.IO (hPutStrLn, stderr)
 
@@ -32,7 +30,7 @@ handleCommentCommand resolveUser fzfConfig config methods = \case
     if jsonOutput
       then printCommentsJson comments
       else printComments resolveUser comments
-  CommentAdd CommentAddOpts {pageId = mPageId, blockId = mBlockId, discussionId = mDiscussionId, commentText = mText, useStdin, jsonOutput} -> do
+  CommentAdd CommentAddOpts {pageId = mPageId, blockId = mBlockId, discussionId = mDiscussionId, commentText = mText, useStdin, markdownInput, jsonOutput} -> do
     let ResolvedConfig {dataDir = dir} = config
     resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just PageResource) mPageId
     body <-
@@ -46,10 +44,7 @@ handleCommentCommand resolveUser fzfConfig config methods = \case
     let parent = case mBlockId of
           Just bid -> BlockParent {blockId = UUID bid}
           Nothing -> PageParent {pageId = UUID resolvedId}
-        content = Comments.CommentRichText (Vector.singleton (mkPlainRichText body))
-        payload = case mDiscussionId of
-          Just discussionId -> Comments.mkReplyComment (UUID discussionId) content
-          Nothing -> Comments.mkCreateComment parent content
+        payload = buildCommentRequest parent mDiscussionId markdownInput body
     comment <- createComment methods payload
     if jsonOutput
       then printCreatedCommentJson comment

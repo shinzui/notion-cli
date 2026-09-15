@@ -36,7 +36,8 @@ automatic retry of rate limits and transient service failures, a bounded request
 request-completeness metadata, safer comment and block-update request types, and complete
 code-language handling.
 
-After this plan is implemented, `ntn` builds and tests against the exact 0.8 release commit.
+After this plan is implemented, `ntn` builds and tests against the exact Hackage releases
+`notion-client-0.8.0.0` and `notion-client-effectful-0.2.0.0`.
 Workspace search can sort by relevance and cannot crash on partial or future result shapes;
 data-source queries display pages and nested data sources and do not silently claim that a
 server-truncated result set is complete; comment creation supports Notion's inline Markdown
@@ -57,32 +58,51 @@ This section must always reflect the actual current state of the work.
 - [x] **M1 — Resolve and compile against 0.8.** Resolve the Hackage release and update Cabal bounds, migrate
       every construction or match broken by the new public types, and make the Tasty suite a
       real flake check. Acceptance: `nix build .#notion-cli-exe -L` and `nix flake check -L`
-      finish successfully against release commit `73432e2935efb6e0853b250502cddfde91a88761`.
+      finish successfully against the hashed Hackage releases.
   - [x] (2026-09-15 17:01Z) Reverified Hackage releases and upstream tags, then reproduced the
         expected first 0.8 compile failure at `MeetingNotesBlock.children` with the read-only
         override build.
-  - [x] (2026-09-15 18:05Z) Removed the Notion Git/local source inputs, resolved
+  - [x] (2026-09-15 17:20Z) Removed the Notion Git/local source inputs, resolved
         `notion-client-0.8.0.0` and `notion-client-effectful-0.2.0.0` with hashed
         `callHackageDirect` derivations, migrated the compile-breaking public types, and added
         the flake test check. `nix build .#notion-cli-exe -L` and `nix flake check -L` pass; the
         latter runs all 169 existing Tasty tests.
-- [ ] **M2 — Consume typed search results and relevance sort.** Remove the raw-JSON parsing
+- [x] **M2 — Consume typed search results and relevance sort.** Remove the raw-JSON parsing
       workaround from all three search call sites, handle full, partial, and unknown results,
       and add `--sort relevance`. Acceptance: unit fixtures cover every result constructor and
       `ntn search --help` documents the three sort choices.
-- [ ] **M3 — Use typed data-source updates and completeness-aware queries.** Migrate schema
+  - [x] (2026-09-15 17:40Z) All search entry points consume `PageOrDataSource` directly;
+        relevance/ascending/descending are typed CLI choices. Fixtures cover all five result
+        constructors and prove that partial results remain alias-selectable while unknown
+        results preserve JSON and are excluded explicitly.
+- [x] **M3 — Use typed data-source updates and completeness-aware queries.** Migrate schema
       mutations to `PropertyUpdate`, render the page-or-data-source query union, and use or
       explicitly react to `request_status`. Acceptance: simulated pagination proves that an
       incomplete response is either continued safely or reported, never silently truncated.
-- [ ] **M4 — Adopt the configured runtime, Markdown comments, and new code languages.** Give
+  - [x] (2026-09-15 17:40Z) Schema mutations use `PropertyUpdate`; query output covers the full
+        union. Compatible unlimited queries use `collectAllDataSourceRows`; explicit-sort,
+        top-level-OR, and future-filter fallbacks reject `request_status: incomplete`. Fake
+        pages cover normal pagination, window advancement/deduplication, fallback refusal, and
+        `CannotMakeProgress`; encoder fixtures cover add/rename/remove/options.
+- [x] **M4 — Adopt the configured runtime, Markdown comments, and new code languages.** Give
       every CLI request the 0.8 runtime's 60-second timeout and retry policy, improve error
       messages with typed codes/request IDs, add Markdown comment bodies, and centralize all
       code-language parsing/rendering. Acceptance: pure tests cover configuration, error text,
       comment mode, and all new languages.
-- [ ] **M5 — Document and exercise the upgraded CLI.** Update help and agent-facing command
+  - [x] (2026-09-15 17:40Z) `withNotionClient` uses `makeMethodsWithEnv defaultClientConfig`;
+        typed error text includes request IDs; comment add supports `--markdown`; one shared
+        language module covers all named constructors and preserves unknown labels. Pure tests
+        cover each behavior and all named languages.
+- [x] **M5 — Document and exercise the upgraded CLI.** Update help and agent-facing command
       guidance, run all automated checks, and perform credentialed smoke tests when a Notion
       test workspace is available. Acceptance: existing commands remain compatible and the new
       behaviors are visible from help and live command output.
+  - [x] (2026-09-15 17:45Z) Updated README, database guidance, and the embedded assistant prompt;
+        verified search, comment, and data-source help output without credentials.
+  - [x] (2026-09-15 17:50Z) Final `nix fmt`, `nix build .#notion-cli-exe -L`,
+        `nix flake check -L`, and `git diff --check` pass. The flake check runs all 202 tests.
+        Live Notion smokes are deferred because `NOTION_TOKEN` and disposable resource IDs are
+        unavailable. Added ADR 0001 for the durable Hackage dependency-source rule.
 
 
 ## Surprises & Discoveries
@@ -160,6 +180,15 @@ Record every decision made while working on the plan.
   configurations.
   Date: 2026-09-15
 
+- Decision: Use `collectAllDataSourceRows` only for unlimited queries without caller sorts and
+  with an absent, property, timestamp, or top-level `And` filter. Preserve ordinary pagination
+  for explicit limits and incompatible filters/sorts, but fail an unlimited fallback response
+  when its request status is incomplete.
+  Rationale: The library helper must own its created-time sort and cannot safely inject its
+  window bound into a top-level `Or`. Explicit limits promise a prefix, while an unlimited
+  command promises completeness and must not silently weaken that promise.
+  Date: 2026-09-15
+
 
 ## Outcomes & Retrospective
 
@@ -174,6 +203,20 @@ this section into docs/adr/. Keep task-local execution details here.
   and made response printers total for the new open-ended variants. Feature-specific tests and
   the remaining runtime/query behavior are still pending.
 
+- Milestones 2–4 outcome: 33 focused tests were added, increasing the suite from 169 to 202.
+  Search and query unions are lossless, unsafe unlimited truncation is visible, mutation payloads
+  use narrow request types, runtime defaults are active, Markdown comments are opt-in, and code
+  language conversion has one exhaustive owner. Final documentation validation and live-smoke
+  disposition remain.
+
+- Completion outcome: all five milestones are complete. The normal executable build and all
+  flake checks pass, the three changed help surfaces advertise the new behavior, active source
+  contains neither `parseSearchResults` nor legacy `Blocks.BlockUpdate`, and `cabal.project`
+  contains no local Notion client package path. Credentialed live smokes are explicitly deferred;
+  all acceptance behavior is covered by deterministic unit/fake tests. The Hackage source rule
+  is distilled in `docs/adr/0001-resolve-released-notion-client-packages-from-hackage.md`; the
+  remaining decisions are dependency-version-specific and stay in this plan.
+
 
 ## Context and Orientation
 
@@ -184,16 +227,19 @@ printers, and the Tasty unit-test suite. All paths in this plan are relative to 
 
 The dependency is registered as `mori://shinzui/notion-client`. Its two public packages are
 `mori://shinzui/notion-client/packages/notion-client` and
-`mori://shinzui/notion-client/packages/notion-client-effectful`. The source is fetched by
-`notion-client-src` in `flake.nix`, converted to Nix packages in
-`nix/haskell-overlay.nix`, and passed into that overlay from `flake.module.nix`.
+`mori://shinzui/notion-client/packages/notion-client-effectful`. Before this migration the source
+was fetched by `notion-client-src` in `flake.nix`, converted to Nix packages in
+`nix/haskell-overlay.nix`, and passed into that overlay from `flake.module.nix`. The implemented
+configuration removes that input and resolves the two released archives with hashed
+`callHackageDirect` definitions. `cabal.project` contains no local Notion package paths.
 `notion-cli-core/notion-cli-core.cabal` and both the library and test components of
 `notion-cli-exe/notion-cli-exe.cabal` constrain the core package. The executable library also
 constrains `notion-client-effectful`.
 
-The current pin, commit `7b52159`, describes itself as `v0.7.0.1-2-g7b52159`. The remote
+The pre-migration pin, commit `7b52159`, described itself as `v0.7.0.1-2-g7b52159`. The remote
 `v0.8.0.0` tag dereferences to commit
-`73432e2935efb6e0853b250502cddfde91a88761`. A read-only build using
+`73432e2935efb6e0853b250502cddfde91a88761`. Before the Hackage-source decision, a read-only
+override build using
 
 ```bash
 nix build .#notion-cli-exe \
@@ -273,11 +319,12 @@ project-relative paths:
 
 ### Milestone 1 — Pin the release and restore a green build
 
-First make the release an explicit, reproducible dependency. Change `notion-client-src.url` in
-`flake.nix` to the full release commit and regenerate only that input in `flake.lock`. Update all
-three `notion-client` Cabal bounds to `>=0.8 && <0.9` and the executable library's
-`notion-client-effectful` bound to `>=0.2 && <0.3`. Do not use `doJailbreak` as a substitute for
-correct first-party bounds.
+First make the releases explicit, reproducible dependencies. Remove the `notion-client-src`
+flake input and any optional local Notion packages from `cabal.project`. Define
+`notion-client-0.8.0.0` and `notion-client-effectful-0.2.0.0` with `callHackageDirect` and hashes
+from `nix-prefetch-url --unpack`. Update all three `notion-client` Cabal bounds to
+`>=0.8 && <0.9` and the executable library's `notion-client-effectful` bound to
+`>=0.2 && <0.3`.
 
 Perform the mechanical type migration before adding user-visible behavior. In
 `notion-cli-core/src/NotionCli/Markdown/Chunk.hs`, count a `MeetingNotesBlock` as a leaf. In
@@ -400,29 +447,30 @@ establishes a durable `notion-cli` rule beyond the dependency's existing decisio
 
 Run every command from the repository root, the directory containing `flake.nix`.
 
-Before editing, reproduce the known incompatibility without changing the lock file:
+Before selecting versions or bounds, locate the dependency through Mori and verify the released
+packages and tag against Hackage and upstream:
 
 ```bash
-nix build .#notion-cli-exe \
-  --override-input notion-client-src github:shinzui/notion-client/v0.8.0.0 \
-  --no-link -L
+mori registry show shinzui/notion-client --full
+curl -fsSL https://hackage.haskell.org/package/notion-client/preferred.json
+curl -fsSL https://hackage.haskell.org/package/notion-client-effectful/preferred.json
+git ls-remote --tags https://github.com/shinzui/notion-client.git v0.8.0.0 'v0.8.0.0^{}'
 ```
 
-The first failing line should identify `MeetingNotesBlock.children`, as shown in Context and
-Orientation. If it does not, record the newer first failure in Surprises & Discoveries and adapt
-Milestone 1 without weakening its acceptance.
-
-After changing `flake.nix`, update only the dependency lock and verify the resolved revision:
+Prefetch the unpacked release archives for `callHackageDirect`, remove the obsolete flake input,
+and regenerate the lock file:
 
 ```bash
-nix flake update notion-client-src
-nix flake metadata --json | jq -r '.locks.nodes["notion-client-src"].locked.rev'
+nix-prefetch-url --unpack https://hackage.haskell.org/package/notion-client-0.8.0.0/notion-client-0.8.0.0.tar.gz
+nix-prefetch-url --unpack https://hackage.haskell.org/package/notion-client-effectful-0.2.0.0/notion-client-effectful-0.2.0.0.tar.gz
+nix flake lock
 ```
 
-Expected revision:
+Expected unpacked hashes:
 
 ```text
-73432e2935efb6e0853b250502cddfde91a88761
+notion-client:           09nn353ribgcgvxw8r5h9hwb26va8hgcj0zf0djj4jvywdw2bb9n
+notion-client-effectful: 0cv9irx8v1lzpn2ssmnnmkzvlbq49ihswm08fqkns7jb5nw8as43
 ```
 
 At each milestone, format, compile, and run the test check:
@@ -507,15 +555,14 @@ and any unavailable live checks are explicitly recorded as deferred.
 
 ## Idempotence and Recovery
 
-`nix flake update notion-client-src`, `nix fmt`, `nix build`, and `nix flake check` are safe to
-repeat. Because `flake.nix` contains an immutable full commit, updating the input twice should
-produce no second lockfile diff. The pre-upgrade `--override-input` build does not write the lock
-file; Nix explicitly reports that it is not writing the modified lock.
+`nix-prefetch-url --unpack`, `nix flake lock`, `nix fmt`, `nix build`, and `nix flake check` are
+safe to repeat. Because `callHackageDirect` contains exact versions and fixed-output hashes,
+repeating the lock or build steps should produce no dependency-source drift.
 
-Make compatibility edits before feature edits so each milestone can be bisected. If the lock
-update resolves any revision other than the expected release commit, stop, restore only the
-uncommitted `flake.lock` hunk, verify `git ls-remote --tags` again, and do not widen bounds or add
-a jailbreak. Never reset the whole worktree: unrelated changes belong to their author.
+Make compatibility edits before feature edits so each milestone can be bisected. If Hackage or
+the upstream tag does not report the expected versions/commit, stop and verify both authorities
+again before changing bounds or hashes. Never reset the whole worktree: unrelated changes belong
+to their author.
 
 The fake pagination tests must cap their call count so a broken cursor/window implementation
 fails quickly rather than looping. The all-row helper deduplicates stable IDs; unknown results
@@ -602,6 +649,13 @@ fence token may use `PlainText`. `renderCodeLanguage (OtherLanguage token)` retu
 every named constructor round-trips through its canonical lowercase spelling.
 
 The only runtime external service is the Notion REST API selected by the configured base URL.
-Automated tests must not require a live token. Hackage publishes both release versions, but it is
-not the Nix source pin because the packages are absent from the selected nixpkgs package set; the
-verified Git commit and chosen major bounds agree with the authoritative Hackage metadata.
+Automated tests must not require a live token. Hackage is the package source even though these
+versions are absent from the selected nixpkgs package set: `callHackageDirect` supplies exact
+versions and unpacked archive hashes, while the Cabal major bounds agree with the authoritative
+Hackage metadata and verified upstream tag.
+
+
+Revision note (2026-09-15): Replaced the original Git-input implementation instructions with
+Hackage `callHackageDirect` resolution after the user required that Notion packages come from
+Hackage and never from local `cabal.project` paths. Updated progress and acceptance evidence for
+the completed compile, typed result/update, runtime, and documentation work.

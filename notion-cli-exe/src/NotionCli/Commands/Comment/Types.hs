@@ -25,6 +25,7 @@ data CommentAddOpts = CommentAddOpts
     discussionId :: !(Maybe Text),
     commentText :: !(Maybe Text),
     useStdin :: !Bool,
+    markdownInput :: !Bool,
     jsonOutput :: !Bool
   }
   deriving stock (Show, Generic)

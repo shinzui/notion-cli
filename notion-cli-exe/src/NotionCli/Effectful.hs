@@ -22,8 +22,9 @@ import Effectful (Eff, IOE, runEff)
 import Effectful.Error.Static (Error, runErrorNoCallStack)
 import Notion.V1 (Methods)
 import Notion.V1.Effectful (Notion, runNotion)
-import Notion.V1.Error (NotionError (..), apiErrorCodeText)
+import Notion.V1.Error (NotionError)
 import Notion.V1.ListOf (ListOf (..))
+import NotionCli.Error (formatNotionError)
 import System.Exit (exitFailure)
 import System.IO (stderr)
 
@@ -63,12 +64,3 @@ dieWithNotionError :: NotionError -> IO a
 dieWithNotionError err = do
   Text.IO.hPutStrLn stderr (formatNotionError err)
   exitFailure
-
-formatNotionError :: NotionError -> Text.Text
-formatNotionError NotionError {code, message, requestId} =
-  "ntn: "
-    <> apiErrorCodeText code
-    <> ": "
-    <> message
-    <> maybe "" (" (request id: " <>) requestId
-    <> maybe "" (const ")") requestId

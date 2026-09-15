@@ -3,6 +3,7 @@ module NotionCli.Commands.Search.Print
     printSearchResultsJson,
     searchResultLine,
     searchResultToJson,
+    searchResultInfo,
   )
 where
 
@@ -21,6 +22,7 @@ import Notion.V1.Pages (PageObject (..), PartialPageObject (..))
 import Notion.V1.PropertyValue (PropertyValue (..))
 import Notion.V1.RichText (RichText (..))
 import Notion.V1.Search (SearchResult)
+import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Pretty (bold, dim)
 
 printSearchResults :: Vector SearchResult -> IO ()
@@ -60,6 +62,18 @@ searchResultToJson = \case
   PartialDataSourceResult PartialDataSourceObject {id = UUID dsId, properties} ->
     Aeson.object ["type" .= ("data_source" :: Text), "id" .= dsId, "properties" .= properties, "partial" .= True]
   UnknownResult raw -> raw
+
+searchResultInfo :: SearchResult -> Maybe (Text, ResourceType, UUID)
+searchResultInfo = \case
+  PageResult PageObject {id = pageId, properties} ->
+    Just (extractPageTitle properties, PageResource, pageId)
+  PartialPageResult PartialPageObject {id = pageId} ->
+    Just ("(partial page)", PageResource, pageId)
+  DataSourceResult DataSourceObject {id = dataSourceId, title} ->
+    Just (extractRichTextTitle title, DataSourceResource, dataSourceId)
+  PartialDataSourceResult PartialDataSourceObject {id = dataSourceId} ->
+    Just ("(partial data source)", DataSourceResource, dataSourceId)
+  UnknownResult _ -> Nothing
 
 extractPageTitle :: Map.Map Text PropertyValue -> Text
 extractPageTitle props =
