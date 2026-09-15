@@ -96,6 +96,7 @@ library
     NotionCli.Commands.Page.Edit
     NotionCli.Commands.Page.Handler
     NotionCli.Commands.Page.Links
+    NotionCli.Commands.Page.MarkdownReport
     NotionCli.Commands.Page.Parser
     NotionCli.Commands.Page.Print
     NotionCli.Commands.Page.PropertyParse
@@ -191,6 +192,8 @@ test-suite notion-cli-test
     NotionCli.Commands.Group.RenderTest
     NotionCli.Commands.Page.Edit
     NotionCli.Commands.Page.EditTest
+    NotionCli.Commands.Page.MarkdownReport
+    NotionCli.Commands.Page.MarkdownReportTest
     NotionCli.Commands.Page.PropertyParse
     NotionCli.Commands.Page.PropertyParseTest
     NotionCli.Commands.Page.Types
