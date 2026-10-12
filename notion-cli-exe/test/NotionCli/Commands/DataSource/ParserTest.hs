@@ -1,8 +1,9 @@
 module NotionCli.Commands.DataSource.ParserTest (tests) where
 
 import Data.List (isInfixOf)
-import NotionCli.Commands.DataSource.Parser (parseFilterExprString)
-import NotionCli.Commands.DataSource.Types (FilterExpr (..), FilterOp (..))
+import NotionCli.Commands.DataSource.Parser (dataSourceCommandParser, parseFilterExprString)
+import NotionCli.Commands.DataSource.Types (DSAddPropOpts (..), DataSourceCommand (..), FilterExpr (..), FilterOp (..))
+import Options.Applicative (ParserResult (..), defaultPrefs, execParserPure, info)
 import Test.Tasty
 import Test.Tasty.HUnit
 
@@ -11,7 +12,19 @@ tests =
   testGroup
     "NotionCli.Commands.DataSource.Parser"
     [ unknownOperatorTests,
-      validOperatorTests
+      validOperatorTests,
+      testCase "add-prop accepts a quoted reverse name" $
+        case execParserPure defaultPrefs (info dataSourceCommandParser mempty) ["add-prop", "left", "--name", "Area", "--type", "relation", "--related-ds", "right", "--dual", "Related Commitments"] of
+          Success (DSAddProp opts) -> dualName opts @?= Just "Related Commitments"
+          result -> assertFailure ("expected add-prop to parse: " <> show result),
+      testCase "add-prop defaults to no reverse name" $
+        case execParserPure defaultPrefs (info dataSourceCommandParser mempty) ["add-prop", "left", "--name", "Area", "--type", "relation", "--related-ds", "right"] of
+          Success (DSAddProp opts) -> dualName opts @?= Nothing
+          result -> assertFailure ("expected add-prop to parse: " <> show result),
+      testCase "--dual requires a value" $
+        case execParserPure defaultPrefs (info dataSourceCommandParser mempty) ["add-prop", "left", "--name", "Area", "--type", "relation", "--related-ds", "right", "--dual"] of
+          Failure _ -> pure ()
+          result -> assertFailure ("expected a missing-value error: " <> show result)
     ]
 
 unknownOperatorTests :: TestTree

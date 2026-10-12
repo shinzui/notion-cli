@@ -74,7 +74,8 @@ data DSAddPropOpts = DSAddPropOpts
     options :: !(Maybe Text),
     numberFormat :: !(Maybe Text),
     formula :: !(Maybe Text),
-    relatedDs :: !(Maybe Text)
+    relatedDs :: !(Maybe Text),
+    dualName :: !(Maybe Text)
   }
   deriving stock (Show, Generic)
 

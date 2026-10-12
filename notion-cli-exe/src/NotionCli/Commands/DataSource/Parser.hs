@@ -188,6 +188,7 @@ dsAddPropParser =
     <*> optional (Text.pack <$> strOption (long "number-format" <> metavar "FORMAT" <> help "Number format (e.g. number, percent, dollar, euro)"))
     <*> optional (Text.pack <$> strOption (long "formula" <> metavar "EXPRESSION" <> help "Formula expression"))
     <*> optional (Text.pack <$> strOption (long "related-ds" <> metavar "DS_ID" <> help "Related data source ID for relation type"))
+    <*> optional (Text.pack <$> strOption (long "dual" <> metavar "REVERSE_NAME" <> help "Create a two-way relation with this reverse property name (default: one-way; requires --type relation and --related-ds)"))
 
 dsAddOptionParser :: Parser DSAddOptionOpts
 dsAddOptionParser =

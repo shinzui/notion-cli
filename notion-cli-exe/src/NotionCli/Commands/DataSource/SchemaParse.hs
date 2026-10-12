@@ -1,5 +1,6 @@
 module NotionCli.Commands.DataSource.SchemaParse
   ( buildPropertySchema,
+    applyRelationDual,
     renameSchema,
     parseSelectOption,
     parseSelectColor,
@@ -67,6 +68,15 @@ buildPropertySchema typeName mOptions mNumberFmt mFormula mRelatedDs =
     "status" ->
       Right StatusSchema {schemaId = "", schemaName = "", schemaDescription = Nothing, statusOptions = parseSelectOptions mOptions, statusGroups = Vector.empty}
     other -> Left $ "Unknown property type: " <> other <> ". Valid types: title, rich_text, number, select, multi_select, date, people, files, checkbox, url, email, phone_number, formula, relation, status"
+
+-- | Request a named reverse relation; Notion allocates its property ID.
+applyRelationDual :: Maybe Text -> PropertySchema -> Either Text PropertySchema
+applyRelationDual Nothing schema = Right schema
+applyRelationDual (Just name) schema
+  | Text.null (Text.strip name) = Left "--dual requires a nonblank reverse property name"
+  | otherwise = case schema of
+      RelationSchema {} -> Right schema {relationType = DualProperty Nothing (Just name)}
+      _ -> Left "--dual is only valid for --type relation"
 
 parseNumberFormat :: Text -> Either Text NumberFormat
 parseNumberFormat = \case

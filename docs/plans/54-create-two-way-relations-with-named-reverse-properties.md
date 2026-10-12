@@ -16,6 +16,11 @@ provenance:
       at: 2026-10-12T21:05:29Z
       mode: "other"
       note: "Filled initial plan after source audit; linked individual Mina intentions and acceptance criteria."
+    - model: "gpt-6.1-sol"
+      harness: "codex-cli"
+      at: 2026-10-12T22:54:35Z
+      mode: "implement"
+      note: "Implement named dual relation creation, regression tests, and live acceptance."
 ---
 
 # Create two-way relations with named reverse properties
@@ -33,14 +38,14 @@ This ExecPlan is a living document. Keep Progress, Surprises & Discoveries, Deci
 ## Progress
 
 
-- [ ] M1: Add validated --dual option and pure request construction tests.
+- [x] (2026-10-12 23:00 UTC) M1: Added --dual parsing and pure schema validation; all 279 tests pass, including exact dual and unchanged single request bodies.
 - [ ] M2: Wire the dual relation into schema updates and exercise both sides live.
 - [ ] M3: Document defaults, record acceptance, and close IR-3.
 
 ## Surprises & Discoveries
 
 
-(None recorded during implementation yet.)
+The pre-fix parser regression failed with an unrecognized `--dual` option: 1 of 269 tests failed. After adding the option and pure modifier, `nix develop -c cabal test notion-cli-test --test-show-details=direct` exits zero with all 279 tests passing. Existing Cabal warnings about unlisted `NotionCli.Pretty` and `NotionCli.RichText` test modules predate this change.
 
 ## Decision Log
 
@@ -135,3 +140,5 @@ Adding a property can create another schema entry on repeat, so inspect both scr
 Add `applyRelationDual :: Maybe Text -> PropertySchema -> Either Text PropertySchema` in DataSource/SchemaParse.hs. DSAddPropOpts gains optional dualName. Continue using `SetPropertySchema` and `updateDataSource`; published notion-client 0.8 already provides DualProperty, so no upstream change is required.
 
 Revision note (2026-10-12): Created after auditing current command handlers, request encoders, tests, local ADRs, and the source reports. This document plans implementation; it does not claim the requests are delivered.
+
+Revision note (2026-10-12): Implemented and validated M1. Handler integration, command-level rejection evidence, live fixtures, documentation, and report closure remain pending.
