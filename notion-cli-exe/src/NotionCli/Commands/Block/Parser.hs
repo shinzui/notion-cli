@@ -37,6 +37,7 @@ blockAddParser =
     <*> (Text.pack <$> strOption (long "type" <> metavar "TYPE" <> value "paragraph" <> help "Block type (default: paragraph)"))
     <*> optional (Text.pack <$> strArgument (metavar "TEXT" <> help "Block content text"))
     <*> switch (long "stdin" <> help "Read content text from standard input")
+    <*> switch (long "markdown" <> help "Parse content as inline Markdown (text blocks only)")
     <*> optional (Text.pack <$> strOption (long "after" <> metavar "BLOCK_ID" <> help "Insert after this block"))
     <*> switch (long "start" <> help "Insert at the beginning of the parent")
     <*> switch (long "checked" <> help "Mark to-do as checked")
@@ -53,6 +54,7 @@ blockUpdateParser =
     <$> (Text.pack <$> strArgument (metavar "BLOCK_ID" <> help "The block ID to update"))
     <*> optional (Text.pack <$> strArgument (metavar "TEXT" <> help "New content text"))
     <*> switch (long "stdin" <> help "Read content text from standard input")
+    <*> switch (long "markdown" <> help "Parse content as inline Markdown (text blocks only)")
     <*> optional
       ( flag' True (long "checked" <> help "Mark to-do as checked")
           <|> flag' False (long "no-checked" <> help "Mark to-do as unchecked")

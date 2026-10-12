@@ -49,6 +49,7 @@ library
     NotionCli.Commands.Block.Handler
     NotionCli.Commands.Block.Parser
     NotionCli.Commands.Block.Print
+    NotionCli.Commands.Block.Request
     NotionCli.Commands.Block.Types
     NotionCli.Commands.Browse
     NotionCli.Commands.Browse.Handler
@@ -174,6 +175,10 @@ test-suite notion-cli-test
     NotionCli.Commands.Agent.Config
     NotionCli.Commands.Agent.ConfigTest
     NotionCli.Commands.Agent.Types
+    NotionCli.Commands.Block.MarkdownTest
+    NotionCli.Commands.Block.Parser
+    NotionCli.Commands.Block.Request
+    NotionCli.Commands.Block.Types
     NotionCli.Commands.Browse.Url
     NotionCli.Commands.Browse.UrlTest
     NotionCli.Commands.Comment.Print

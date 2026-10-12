@@ -29,6 +29,14 @@ tests =
       testCase "discussion reply omits parent" $
         assertKeys ["discussion_id", "markdown"] ["parent", "rich_text"] $
           Aeson.toJSON (buildCommentRequest targetParent (Just "discussion") True "reply"),
+      testCase "plain reply preserves literal syntax and omits parent" $ do
+        let body = "**bold** `code` [link](https://example.com)"
+            request = Aeson.toJSON (buildCommentRequest targetParent (Just "discussion") False body)
+        assertKeys ["discussion_id", "rich_text"] ["parent", "markdown"] request
+        jsonField "rich_text" request @?= Just (Aeson.toJSON [mkPlainRichText body]),
+      testCase "Markdown request preserves tags verbatim" $ do
+        let body = "<mention-page url=\"e62befc8-9da3-492f-8d4b-7c2ee2684cfb\"/>"
+        jsonField "markdown" (Aeson.toJSON (buildCommentRequest targetParent Nothing True body)) @?= Just (Aeson.String body),
       testCase "full response has stable human and JSON output" $ do
         createdCommentLine fullResponse @?= "Created comment full-comment: hello"
         jsonField "id" (createdCommentJson fullResponse) @?= Just (Aeson.String "full-comment"),

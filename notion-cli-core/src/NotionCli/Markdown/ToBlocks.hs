@@ -2,6 +2,7 @@
 -- values suitable for the @children@ field of a @CreatePage@ request.
 module NotionCli.Markdown.ToBlocks
   ( markdownToBlocks,
+    markdownToRichText,
   )
 where
 
@@ -16,6 +17,7 @@ import CMarkGFM
     extTable,
     optFootnotes,
   )
+import Data.Char (isSpace)
 import Data.Maybe (maybeToList)
 import Data.Text (Text)
 import Data.Text qualified as Text
@@ -35,16 +37,19 @@ import Notion.V1.BlockContent
     toDoBlock,
     withChildren,
   )
-import Notion.V1.Common (ExternalFile (..), Icon (..))
+import Notion.V1.Common (ExternalFile (..), Icon (..), UUID (..))
 import Notion.V1.RichText
   ( Annotations (..),
     Link (..),
+    MentionContent (..),
     RichText (..),
     RichTextContent (..),
     TextContent (..),
     defaultAnnotations,
   )
+import Notion.V1.Users (UserValue (..))
 import NotionCli.CodeLanguage (parseCodeLanguage)
+import NotionCli.Url (extractIdFromUrl, looksLikeNotionUrl, normalizeUUID)
 
 -- | Parse a markdown document and translate it to Notion block content.
 --
@@ -53,16 +58,37 @@ import NotionCli.CodeLanguage (parseCodeLanguage)
 -- without changing the signature.
 markdownToBlocks :: Text -> Either Text (Vector BlockContent)
 markdownToBlocks src =
-  let Node _ _ topLevel = commonmarkToNode opts exts (stripFrontMatter src)
+  let Node _ _ topLevel = parseMarkdown (stripFrontMatter src)
    in Right (Vector.fromList (concatMap blockNode topLevel))
-  where
-    opts = [optFootnotes]
-    -- Note: @extTaskList@ is intentionally omitted. The 0.2.6 Haskell
-    -- binding silently strips the @[ ]@/@[x]@ marker when the extension
-    -- is enabled but does not expose the task-list state on the AST, so
-    -- we detect tasks ourselves in 'taskListState' by pattern-matching on
-    -- the leading TEXT child of a list item.
-    exts = [extStrikethrough, extTable, extAutolink]
+
+-- | Translate one paragraph of inline Markdown; reject block structures.
+markdownToRichText :: Text -> Either Text (Vector RichText)
+markdownToRichText src = case parseMarkdown src of
+  Node _ DOCUMENT [] -> Right Vector.empty
+  Node _ DOCUMENT [Node _ PARAGRAPH children] -> Right (inlineNodes children)
+  Node _ DOCUMENT [Node _ (HTML_BLOCK raw) []]
+    | Just children <- mentionParagraph raw -> Right (inlineNodes children)
+  _ -> Left "Expected inline Markdown only (one paragraph; no headings, lists, tables or code fences)."
+
+parseMarkdown :: Text -> Node
+parseMarkdown = commonmarkToNode [optFootnotes] [extStrikethrough, extTable, extAutolink]
+
+-- Task-list extension is omitted: the binding strips markers without exposing
+-- checkbox state. 'taskListState' detects the markers instead.
+
+-- cmark treats a custom tag alone at the start of a line as HTML_BLOCK.
+-- A valid initial mention allows reparsing that paragraph in inline context.
+mentionParagraph :: Text -> Maybe [Node]
+mentionParagraph raw = do
+  let trimmed = Text.stripStart raw
+      (tag, suffix) = Text.breakOn ">" trimmed
+  _ <- parseMention (tag <> ">")
+  if Text.null suffix
+    then Nothing
+    else case parseMarkdown ("x " <> trimmed) of
+      Node _ DOCUMENT [Node _ PARAGRAPH (Node pos (TEXT prefix) cs : rest)] ->
+        Just (if Text.null (Text.drop 2 prefix) then rest else Node pos (TEXT (Text.drop 2 prefix)) cs : rest)
+      _ -> Nothing
 
 -- | Strip a leading YAML front-matter block of the shape
 --
@@ -118,7 +144,9 @@ blockNode (Node _ nt children) = case nt of
   ITEM -> blockItemFallback children
   THEMATIC_BREAK -> [dividerBlock]
   TABLE aligns -> [tableBlock aligns children]
-  HTML_BLOCK raw -> maybeToList (htmlBlock raw)
+  HTML_BLOCK raw -> case mentionParagraph raw of
+    Just inlines -> paragraphFromChildren inlines
+    Nothing -> maybeToList (htmlBlock raw)
   FOOTNOTE_DEFINITION -> [footnoteDefinition children]
   CUSTOM_BLOCK _ _ -> paragraphFromChildren children
   DOCUMENT -> concatMap blockNode children
@@ -569,9 +597,11 @@ inlineNode ann mLink (Node _ nt children) = case nt of
     let altText = plainTextFromNodes children
         body = if Text.null altText then url else altText
      in [mkRun ann (Just (Link {url = url})) body]
-  SOFTBREAK -> [mkRun ann mLink "\n"]
+  SOFTBREAK -> [mkRun ann mLink " "]
   LINEBREAK -> [mkRun ann mLink "\n"]
-  HTML_INLINE t -> [mkRun ann mLink t]
+  HTML_INLINE t -> case parseMention t of
+    Just mention -> [RichText {plainText = t, href = Nothing, annotations = ann, type_ = "mention", content = MentionContentWrapper mention}]
+    Nothing -> [mkRun ann mLink t]
   CUSTOM_INLINE _ _ -> concatMap (inlineNode ann mLink) children
   FOOTNOTE_REFERENCE -> [mkRun ann mLink (plainTextFromNodes children)]
   _ -> concatMap (inlineNode ann mLink) children
@@ -601,3 +631,33 @@ mkRun ann mLink t =
       type_ = "text",
       content = TextContentWrapper TextContent {content = t, link = mLink}
     }
+
+-- | Recognize only the two self-closing mention tags with one quoted url.
+-- Invalid or unrelated HTML remains literal through the caller's fallback.
+parseMention :: Text -> Maybe MentionContent
+parseMention raw = do
+  body <- Text.stripPrefix "<" raw >>= Text.stripSuffix "/>"
+  let (name, attrs) = Text.break isSpace body
+  attrs' <- case Text.uncons attrs of
+    Just (c, rest) | isSpace c -> Just (Text.stripStart rest)
+    _ -> Nothing
+  afterName <- Text.stripPrefix "url" attrs'
+  afterEquals <- Text.stripPrefix "=" (Text.stripStart afterName)
+  (quote, quoted) <- Text.uncons (Text.stripStart afterEquals)
+  if quote /= '\'' && quote /= '"'
+    then Nothing
+    else do
+      let (value, ending) = Text.break (== quote) quoted
+      afterQuote <- Text.stripPrefix (Text.singleton quote) ending
+      if not (Text.all isSpace afterQuote)
+        then Nothing
+        else case name of
+          "mention-user" -> do
+            identifier <- Text.stripPrefix "user://" value
+            normalized <- either (const Nothing) Just (normalizeUUID identifier)
+            pure (UserMention (PartialUser (UUID normalized)))
+          "mention-page" -> do
+            identifier <- if looksLikeNotionUrl value then extractIdFromUrl value else Just value
+            normalized <- either (const Nothing) Just (normalizeUUID identifier)
+            pure (PageMention (UUID normalized))
+          _ -> Nothing

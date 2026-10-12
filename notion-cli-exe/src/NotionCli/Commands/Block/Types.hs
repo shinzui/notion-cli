@@ -37,6 +37,7 @@ data BlockAddOpts = BlockAddOpts
     blockType :: !Text,
     contentText :: !(Maybe Text),
     useStdin :: !Bool,
+    markdownInput :: !Bool,
     afterBlockId :: !(Maybe Text),
     insertAtStart :: !Bool,
     checked :: !Bool,
@@ -53,6 +54,7 @@ data BlockUpdateOpts = BlockUpdateOpts
   { blockId :: !Text,
     contentText :: !(Maybe Text),
     useStdin :: !Bool,
+    markdownInput :: !Bool,
     setChecked :: !(Maybe Bool),
     jsonOutput :: !Bool
   }

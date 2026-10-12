@@ -5,7 +5,9 @@
 -- @docs/plans/40-page-create-markdown-limitations.md@.
 module NotionCli.Markdown.ToBlocksTest (tests) where
 
+import Data.Aeson qualified as Aeson
 import Data.Text (Text)
+import Data.Text qualified as Text
 import Data.Text.IO qualified as TextIO
 import Data.Vector qualified as Vector
 import Notion.V1.BlockContent
@@ -13,10 +15,11 @@ import Notion.V1.BlockContent
     CodeLanguage (..),
     FileSource (..),
   )
-import Notion.V1.Common (ExternalFile (..), Icon (..))
+import Notion.V1.Common (ExternalFile (..), Icon (..), UUID (..))
 import Notion.V1.RichText
   ( Annotations (..),
     Link (..),
+    MentionContent (..),
     RichText (..),
     RichTextContent (..),
     TextContent (..),
@@ -31,6 +34,7 @@ tests =
     "NotionCli.Markdown.ToBlocks"
     [ blockConstructs,
       inlineConstructs,
+      mentionsAndBreaks,
       taskLists,
       admonitions,
       codeLanguages,
@@ -356,7 +360,7 @@ pruning =
             let rts = richTexts b
             length rts @?= 1
             case rts of
-              [rt] -> plainText rt @?= "line one\nline two\nline three"
+              [rt] -> plainText rt @?= "line one line two line three"
               _ -> assertFailure "expected one run"
           other -> assertFailure ("expected one paragraph, got " <> show other)
     ]
@@ -402,3 +406,77 @@ tables =
               _ -> assertFailure "expected two table rows"
           other -> assertFailure ("expected table, got " <> show other)
     ]
+
+mentionsAndBreaks :: TestTree
+mentionsAndBreaks =
+  testGroup
+    "mentions and breaks"
+    [ testCase "user mention JSON and adjacent text" $ do
+        let tag = "<mention-user url=\"user://" <> compact <> "\"/>"
+        case concatMap richTexts (parse ("owner " <> tag <> " end")) of
+          [a, rt, b] -> do
+            plainText a @?= "owner "
+            type_ rt @?= "mention"
+            href rt @?= Nothing
+            plainText b @?= " end"
+            case rt of
+              RichText {content = MentionContentWrapper mention} ->
+                Aeson.toJSON mention
+                  @?= Aeson.object
+                    [ "type" Aeson..= ("user" :: Text),
+                      "user"
+                        Aeson..= Aeson.object ["object" Aeson..= ("user" :: Text), "id" Aeson..= uuid]
+                    ]
+              other -> assertFailure (show other)
+          other -> assertFailure (show other),
+      testCase "page mention alone, IDs and URLs" $
+        mapM_
+          ( \value ->
+              case concatMap richTexts (parse ("<mention-page url='" <> value <> "' />")) of
+                [RichText {content = MentionContentWrapper (PageMention pid)}] -> pid @?= UUID uuid
+                other -> assertFailure (show other)
+          )
+          [uuid, compact, "https://www.notion.so/Title-" <> compact <> "?x=y", "https://demo.notion.site/" <> compact],
+      testCase "annotations and adjacent mentions survive merging" $ do
+        let tag = "<mention-page url=\"" <> uuid <> "\"/>"
+            runs = concatMap richTexts (parse ("***" <> tag <> tag <> "***"))
+        length runs @?= 2
+        mapM_ (\rt -> do bold (annotations rt) @?= True; italic (annotations rt) @?= True; type_ rt @?= "mention") runs,
+      testCase "malformed and unrelated tags remain literal" $
+        mapM_
+          ( \tag ->
+              map blockPlainText (parse ("before " <> tag <> " after")) @?= ["before " <> tag <> " after"]
+          )
+          [ "<mention-user url='https://example.com'/>",
+            "<mention-user url='user://bad'/>",
+            "<mention-page url='bad'/>",
+            "<mention-page url='" <> uuid <> "' extra='x'/>",
+            "<mention-page url='" <> uuid <> "' url='" <> uuid <> "'/>",
+            "<mention-page>",
+            "<mention-user/>",
+            "<span>literal</span>",
+            "<mention-page url='" <> uuid <> "'>"
+          ],
+      testCase "escaped and code tags are text" $ do
+        let tag = "<mention-page url=\"" <> uuid <> "\"/>"
+        map blockPlainText (parse ("\\" <> tag)) @?= [tag]
+        map blockPlainText (parse ("`" <> tag <> "`")) @?= [tag]
+        map blockPlainText (parse ("```\n" <> tag <> "\n```")) @?= [tag]
+        mapM_
+          (\src -> assertBool "no mentions" (all ((== "text") . type_) (concatMap richTexts (parse src))))
+          ["\\" <> tag, "`" <> tag <> "`", "```\n" <> tag <> "\n```"],
+      testCase "soft and both hard breaks" $ do
+        map blockPlainText (parse "one\ntwo") @?= ["one two"]
+        map blockPlainText (parse "one\\\ntwo") @?= ["one\ntwo"]
+        map blockPlainText (parse "one  \ntwo") @?= ["one\ntwo"]
+        map blockPlainText (parse "- one\n  two\n\n> three\n> four") @?= ["one two", "three four"],
+      testCase "many wrapped lines merge to one bounded run" $ do
+        let src = Text.intercalate "\n" (replicate 150 "word")
+            runs = concatMap richTexts (parse src)
+        length runs @?= 1
+        map plainText runs @?= [Text.intercalate " " (replicate 150 "word")]
+        assertBool "within content limit" (all ((<= 2000) . Text.length . plainText) runs)
+    ]
+  where
+    uuid = "e62befc8-9da3-492f-8d4b-7c2ee2684cfb"
+    compact = "e62befc89da3492f8d4b7c2ee2684cfb"

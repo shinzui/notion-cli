@@ -16,6 +16,11 @@ provenance:
       at: 2026-10-12T21:05:29Z
       mode: "other"
       note: "Filled initial plan after source audit; linked individual Mina intentions and acceptance criteria."
+    - model: "gpt-6.1-sol"
+      harness: "codex-cli"
+      at: 2026-10-12T23:23:18Z
+      mode: "implement"
+      note: "Implement mention parsing, shared block Markdown, and live acceptance."
 ---
 
 # Complete Markdown mentions inline block text and soft-break handling
@@ -33,18 +38,23 @@ A Markdown file used by page create will support real Notion user/page mentions 
 ## Progress
 
 
-- [ ] M1: Recognize well-formed Notion mention tags and correct soft-break handling.
-- [ ] M2: Expose a shared inline parser and opt block add/update into it.
+- [x] (2026-10-12 23:28 UTC) M1: Added strict mention recognition and soft-break normalization; regressions failed in six cases against the original implementation.
+- [x] (2026-10-12 23:28 UTC) M1 validation: parser regressions and existing chunking/fixture tests pass.
+- [x] (2026-10-12 23:28 UTC) M2: Shared inline parser, opt-in block add/update, pure payload tests and unsupported-mode checks implemented; build and all 297 tests pass.
 - [ ] M3: Verify existing comment Markdown support and resolve any remaining acceptance gaps.
 - [ ] M4: Document the behavior changes, run live acceptance, and close IR-7, IR-8, and IR-9 separately.
 
 ## Surprises & Discoveries
 
 
-(None recorded during implementation yet.)
+The live Notion API normalizes https://example.com to https://example.com/; acceptance compares normalized URLs. Existing comment CLI JSON exposes flattened text without rich_text, so live acceptance reads authoritative comment rich text from GET /v1/comments using the same configured integration. No comment encoder change is needed.
+
+cmark emits HTML_BLOCK for a standalone custom mention tag. Reparse a block only when its initial tag is a valid supported mention; unrelated HTML retains the existing literal fallback. The initial regression suite failed 6 of 50 tests against HEAD, including typed user/page mentions and space-separated wrapping.
 
 ## Decision Log
 
+
+On 2026-10-12, extract pure block request builders into `notion-cli-exe/src/NotionCli/Commands/Block/Request.hs` so payload acceptance is tested independently of IO handlers. Reject unsupported Markdown add types before any file upload.
 
 On 2026-10-12, combine IR-7/IR-8/IR-9 because they share the inline rich-text translator. IR-8 is partly delivered: Comment/Parser.hs already accepts --markdown and Comment/Request.hs sends CommentMarkdown to Notion. Preserve that server-side path instead of replacing it with a new local comment encoder. Add missing block support and verify comments live; only change the comment path if a requested construct demonstrably fails. Change default SOFTBREAK to a single space and keep LINEBREAK as newline; no preserve-line-breaks option is required by the request. Well-formed supported mention tags become mentions; malformed tags and unrelated HTML retain literal text. Inline block parsing accepts one paragraph only and refuses multiline block structures, lists, headings, or fences rather than silently discarding them.
 
@@ -155,3 +165,7 @@ Parser fixtures are read-only and repeatable. Live page/block/comment creates ar
 Export `markdownToRichText :: Text -> Either Text (Vector RichText)` alongside markdownToBlocks from ToBlocks.hs. Use typed MentionContent from the current released Notion client, validating exact UserValue construction against its source. Thread an opt-in rich-text parser through block content builders. Keep `buildCommentRequest :: Parent -> Maybe Text -> Bool -> Text -> CreateComment` and its CommentMarkdown branch unless live acceptance proves a gap. No dependency bound or pin change is planned.
 
 Revision note (2026-10-12): Created after auditing current command handlers, request encoders, tests, local ADRs, and the source reports. This document plans implementation; it does not claim the requests are delivered.
+
+Revision note (2026-10-12): Implemented mention and break parsing, added regressions, and began the shared inline block integration. Final parser/block validation and live acceptance remain pending.
+
+Revision note (2026-10-12): Completed parser/block validation and documented the shared contract in ADR 0007. Added plain reply/verbatim comment tests; live comment assertions and final Nix checks remain.

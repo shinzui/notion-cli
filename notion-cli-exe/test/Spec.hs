@@ -3,6 +3,7 @@ module Main (main) where
 import NotionCli.CodeLanguageTest qualified
 import NotionCli.Commands.Agent.CompletionTest qualified
 import NotionCli.Commands.Agent.ConfigTest qualified
+import NotionCli.Commands.Block.MarkdownTest qualified
 import NotionCli.Commands.Browse.UrlTest qualified
 import NotionCli.Commands.CommentTest qualified
 import NotionCli.Commands.DataSource.FilterTest qualified
@@ -44,6 +45,7 @@ tests =
       NotionCli.Commands.DataSource.QueryTest.tests,
       NotionCli.Commands.DataSource.SchemaParseTest.tests,
       NotionCli.Commands.Search.PrintTest.tests,
+      NotionCli.Commands.Block.MarkdownTest.tests,
       NotionCli.Commands.CommentTest.tests,
       NotionCli.CodeLanguageTest.tests,
       NotionCli.RuntimeTest.tests,
