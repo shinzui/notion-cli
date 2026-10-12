@@ -43,6 +43,7 @@ read, create, and modify content in their Notion workspace.
 - `ntn datasource views [DATASOURCE_ID]` — List views
 - `ntn datasource search QUERY` — Search for data sources by name
 - `ntn datasource add-prop DATASOURCE_ID --name NAME --type TYPE` — Add a property (for select/multi_select/status use `--options "A,B,C"`)
+- Relations use `--type relation --related-ds TARGET_DATA_SOURCE_ID` and are one-way by default. Add `--dual "REVERSE_NAME"` to create a two-way relation with a named reverse property on the target. The reverse name must be nonblank and the integration must access both sources; use a data source ID for `--related-ds`.
 - `ntn datasource add-option DATASOURCE_ID --prop NAME --option VALUE[:color]` — Add option(s) to an existing select/multi_select/status property without data loss (repeatable; deduped; rejects commas in a name). Prefer this over remove-prop+add-prop.
 - `ntn datasource update-option DATASOURCE_ID --prop NAME --option OLD [--to NEW] [--color COLOR]` — Attempt an existing-option rename/recolor and verify the response. The current Notion API rejects color changes and ignores name changes, so use the Notion UI; ntn exits non-zero rather than reporting false success.
 - `ntn datasource remove-option DATASOURCE_ID --prop NAME --option VALUE --force` — Remove option(s) from a select/multi_select/status property (repeatable). DESTRUCTIVE: clears the value on any page using a removed option; requires `--force`.

@@ -280,10 +280,22 @@ SCHEMA MANAGEMENT
       --name "Full Name" --type formula --formula 'prop("First") + " " + prop("Last")'
 
   For relation types, use --related-ds to specify the target data
-  source ID:
+  source ID. Relations are one-way by default:
 
     ntn datasource add-prop my-source \
       --name "Tasks" --type relation --related-ds 1a2b3c4d-...
+
+  Add --dual REVERSE_NAME to create a two-way relation. Notion creates
+  the named reverse property on the target data source automatically:
+
+    ntn datasource add-prop my-source \
+      --name "Area" --type relation --related-ds 1a2b3c4d-... \
+      --dual "Commitments"
+
+  --dual requires --type relation, --related-ds, and a nonblank
+  reverse property name. Quote names containing spaces. The integration
+  must have access to both data sources. This option creates new
+  relations; converting existing relations is not supported.
 
   Supported types: title, rich_text, number, select, multi_select,
   date, people, files, checkbox, url, email, phone_number, formula,

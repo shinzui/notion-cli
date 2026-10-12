@@ -1,7 +1,7 @@
 # Bundle Update Log
 
 ## 2026-10-12
-
+* **Update**: IR-3 completed by ExecPlan 54: named two-way relation creation, unchanged one-way defaults, 279 unit tests, seven HTTP fixture scenarios, and live schema/row synchronization acceptance; all disposable resources trashed.
 * **Update**: Linked unfinished IR-3 through IR-9 to ExecPlans 53 through 57 with individual Mina intentions. IR-1 and IR-2 remain completed; IR-8 records its already-shipped comment Markdown support and remaining block work.
 * **Addition**: IR-3 requests two-way relations from `ntn datasource add-prop`.
 * **Addition**: IR-4 requests grouped AND/OR filter conditions in `ntn datasource query`.
@@ -12,7 +12,6 @@
 * **Addition**: IR-9 requests that soft line breaks in markdown become spaces.
 
 ## 2026-09-15
-
 * **Addition**: IR-1 requests `ntn page edit`, exposing Notion's page markdown update endpoint
 for targeted search-and-replace and insert edits that fail instead of overwriting changes made
 in Notion.

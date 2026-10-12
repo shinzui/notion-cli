@@ -31,21 +31,23 @@ This ExecPlan is a living document. Keep Progress, Surprises & Discoveries, Deci
 ## Purpose / Big Picture
 
 
-`ntn datasource add-prop --type relation --dual REVERSE` will create a two-way relation and name the reverse property. Omitting --dual keeps today's one-way behavior.
+`ntn datasource add-prop --type relation --dual REVERSE` creates a two-way relation and name the reverse property. Omitting --dual keeps today's one-way behavior.
 
 [IR-3](../improvement-requests/create-two-way-relations-with-datasource-add-prop.md) has intention `intention_01m4ryjdfkeemtj7jqnacbm5hz`. The first intention is the primary frontmatter intention. In a combined plan, retain the other intentions here and include an `Intention:` trailer for every report a commit advances, together with an `ExecPlan: docs/plans/54-create-two-way-relations-with-named-reverse-properties.md` trailer. Complete each report only when its own acceptance passes.
 
 ## Progress
 
 
-- [x] (2026-10-12 23:00 UTC) M1: Added --dual parsing and pure schema validation; all 279 tests pass, including exact dual and unchanged single request bodies.
-- [x] (2026-10-12 23:02 UTC) M2: Wired validated schemas into the existing update path; all seven HTTP fixture scenarios and live creation/synchronization/default/error checks passed.
-- [ ] M3: Document defaults, record acceptance, and close IR-3.
+- [x] (2026-10-12 22:56 UTC) M1: Added --dual parsing and pure schema validation; all 279 tests pass, including exact dual and unchanged single request bodies.
+- [x] (2026-10-12 22:58 UTC) M2: Wired validated schemas into the existing update path; all seven HTTP fixture scenarios and live creation/synchronization/default/error checks passed.
+- [x] (2026-10-12 23:00 UTC) M3: Documented defaults and --dual syntax, verified both packaged help commands, completed IR-3 with acceptance evidence and its bundle log, and trashed all scratch resources. Both Nix targets, formatting, whitespace, and report checks passed.
 
 ## Surprises & Discoveries
 
 
 The pre-fix parser regression failed with an unrecognized `--dual` option: 1 of 269 tests failed. After adding the option and pure modifier, `nix develop -c cabal test notion-cli-test --test-show-details=direct` exits zero with all 279 tests passing. The command-level fixture initially exposed an incomplete response fixture (missing `created_time`); adding the required data source fields made all seven scenarios pass. Live Notion rejects an inaccessible relation target with `validation_error` rather than the fixture's `object_not_found`; both exit 1 with no success output. An attempted `Commitments=` clear hit the existing empty-alias error, so synchronization removal was verified with the supported `Commitments-=ROW_ID` command. This unrelated assignment limitation remains outside scope.
+
+After editing embedded documentation, incremental Cabal builds reported `Up to date` and retained the old `help databases` text, including after a force-recompile option and source timestamp touches. The clean Nix package builds embedded the new content; both packaged help commands were verified through `nix run .#notion-cli-exe -- ...`, exit 0. The build-system tracking limitation is outside this relation change.
 
 Existing Cabal warnings about unlisted `NotionCli.Pretty` and `NotionCli.RichText` test modules predate this change.
 
@@ -59,7 +61,9 @@ On 2026-10-12, scope IR-3 to creation of new relations. Converting existing rela
 ## Outcomes & Retrospective
 
 
-(To be filled during implementation. Before completion, summarize acceptance evidence for each report and promote durable decisions into `docs/adr/`.)
+IR-3 is completed. AC-1 passed with the API add response, both retrieved dual schemas and named synced properties, and live row links synchronized in both directions. AC-2 passed with exact single/dual request-body tests, an unchanged target schema after a live one-way probe, and packaged `datasource add-prop --help` explaining the default. The full unit suite passed all 279 tests; all seven credential-free command scenarios passed; Cabal and both required Nix targets built successfully.
+
+The schema builder remains compatible with database creation. Invalid --dual input fails before any HTTP call, and inaccessible targets fail without success output. Help and the assistant prompt document the ID-only target contract and one-way default. The durable rule is distilled in ADR 0006. Both disposable databases and rows were trashed with `block delete`, all four cleanup commands exiting zero. No implementation or acceptance work remains for this plan; existing-property conversion remains outside its scope.
 
 ## Context and Orientation
 
@@ -159,3 +163,7 @@ All 7 relation CLI scenarios passed (no credentials).
 The repeatable command-level test is `python3 scripts/test-dual-relation-cli.py BUILT_EXECUTABLE_PATH`; find the path using `nix develop -c cabal list-bin ntn`. It checks four local invalid-input cases with zero HTTP calls, both exact request shapes with one GET/one PATCH, and the API rejection path without success output. No additional Haskell test module was needed, since both pure test modules were already registered.
 
 Revision note (2026-10-12): Completed M2 with a single schema update, pre-resolution validation, HTTP regression evidence, and live two-way/default/error acceptance. Documented the durable rule in ADR 0006. M3 and final packaging/cleanup remain pending.
+
+Final validation (2026-10-12): `nix develop -c cabal build all`, `nix build .#notion-cli-exe -L`, and `nix build .#checks.aarch64-darwin.notion-cli-test -L` exited zero. `nix fmt` and `git diff --check` passed. Both profile/log-enforced report checks from `docs/plans/report-triage-2026-10-12.md` passed: 3 bug concepts and 9 improvement-request concepts. `nix run .#notion-cli-exe -- datasource add-prop --help` and `nix run .#notion-cli-exe -- help databases` both exited zero and included --dual and the one-way default.
+
+Revision note (2026-10-12): Completed M3, IR-3 closure, packaged help verification, final checks, and scratch cleanup. Corrected milestone timestamps to their observed UTC completion times. Reviewed the living sections for durable context and retained the single-update rule in ADR 0006; task-local fixture/build observations remain here.
