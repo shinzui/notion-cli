@@ -6,6 +6,7 @@ module NotionCli.Commands.DataSource.QueryTest
 where
 
 import Control.Exception (try)
+import Data.Aeson (toJSON)
 import Data.IORef (IORef, atomicModifyIORef', newIORef, readIORef)
 import Data.Map.Strict qualified as Map
 import Data.Text qualified as Text
@@ -13,13 +14,13 @@ import Data.Vector qualified as Vector
 import Notion.V1.Common (ObjectType (..), Parent (..), UUID (..))
 import Notion.V1.DataSourceRows (DataSourceRowsError (..), collectAllDataSourceRows)
 import Notion.V1.DataSources qualified as DataSources
-import Notion.V1.Filter (Filter (..), PropertyCondition (..), TextCondition (..))
+import Notion.V1.Filter (DateCondition (..), Filter (..), PropertyCondition (..), TextCondition (..), TimestampType (..))
 import Notion.V1.ListOf (IncompleteReason (..), ListOf (..), RequestStatus (..), RequestStatusType (..))
 import Notion.V1.Pages qualified as Pages
 import Notion.V1.Users (UserReference (..))
 import NotionCli.Commands.DataSource.Query (QueryCompletenessError (..), allRowsFilterFor, paginateAllComplete)
 import Test.Tasty (TestTree, testGroup)
-import Test.Tasty.HUnit (assertFailure, testCase, (@?=))
+import Test.Tasty.HUnit (assertBool, assertFailure, testCase, (@?=))
 
 tests :: TestTree
 tests =
@@ -42,6 +43,40 @@ tests =
         case allRowsFilterFor (Just (Or [textFilter])) of
           Nothing -> pure ()
           Just _ -> assertFailure "expected incompatible filter",
+      testCase "And-of-Or stays eligible for flattened time bounds" $
+        assertBool "expected compatible nested filter" (case allRowsFilterFor (Just (And [textFilter, Or [textFilter]])) of Just _ -> True; Nothing -> False),
+      testCase "And-of-Or keeps its exact groups when a later window adds a bound" $ do
+        requests <- newIORef []
+        calls <- newIORef (0 :: Int)
+        let original = And [textFilter, Or [textFilter, textFilter]]
+        case allRowsFilterFor (Just original) of
+          Nothing -> assertFailure "expected compatible filter"
+          Just converted -> do
+            rows <-
+              collectAllDataSourceRows
+                ( \request -> do
+                    atomicModifyIORef' requests (\seen -> (seen <> [DataSources.filter request], ()))
+                    allRowsPages calls request
+                )
+                DataSources._QueryDataSource
+                converted
+            Vector.length rows @?= 2
+            seen <- readIORef requests
+            case seen of
+              [Just initial, Just (And [first, second, TimestampFilter FilterCreatedTime (DateOnOrAfter _)])] -> do
+                initial @?= original
+                first @?= textFilter
+                second @?= Or [textFilter, textFilter]
+              _ -> assertFailure ("unexpected request filters: " <> show seen),
+      testCase "incomplete later cursor refuses accumulated partial rows" $ do
+        result <- paginateAllComplete $ \cursor -> pure $ case cursor of
+          Nothing -> page [1 :: Int] (Just "next") True complete
+          _ -> page [2] Nothing False incomplete
+        result @?= Left IncompleteQueryResults,
+      testCase "third compound level cannot use the all-row helper" $
+        allRowsFilterFor (Just (And [Or [And [textFilter]]])) @?= Nothing,
+      testCase "nested unknown filters cannot use the all-row helper" $
+        allRowsFilterFor (Just (And [Or [UnknownFilter (toJSON textFilter)]])) @?= Nothing,
       testCase "all-row helper advances an incomplete window and deduplicates" $ do
         calls <- newIORef (0 :: Int)
         rows <- collectAllDataSourceRows (allRowsPages calls) DataSources._QueryDataSource Nothing

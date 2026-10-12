@@ -24,9 +24,20 @@ allRowsFilterFor = \case
   Nothing -> Just Nothing
   Just (PropertyFilter property condition) -> Just (Just (AllRowsPropertyFilter property condition))
   Just (TimestampFilter timestamp condition) -> Just (Just (AllRowsTimestampFilter timestamp condition))
-  Just (And filters) -> Just (Just (AllRowsAnd filters))
+  Just (And filters)
+    | validCompound 1 (And filters) -> Just (Just (AllRowsAnd filters))
+    | otherwise -> Nothing
   Just (Or _) -> Nothing
   Just (UnknownFilter _) -> Nothing
+
+-- The helper appends its bound to the outer And rather than wrapping it.
+-- Both the original filter and each later window therefore retain two levels.
+validCompound :: Int -> Filter -> Bool
+validCompound depth = \case
+  And fs -> depth <= 2 && not (null fs) && all (validCompound (depth + 1)) fs
+  Or fs -> depth <= 2 && not (null fs) && all (validCompound (depth + 1)) fs
+  UnknownFilter _ -> False
+  _ -> True
 
 -- | Collect cursor pages while refusing to label a server-truncated
 -- unlimited query as complete.

@@ -49,7 +49,8 @@ data DSQueryOpts = DSQueryOpts
     filterSelect :: !(Map Text Text),
     sorts :: ![SortSpec],
     whereExprs :: ![FilterExpr],
-    filterLogic :: !FilterLogic,
+    filterLogic :: !(Maybe FilterLogic),
+    filterJsonPath :: !(Maybe FilePath),
     limit :: !(Maybe Natural)
   }
   deriving stock (Show, Generic)

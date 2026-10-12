@@ -12,7 +12,6 @@ import NotionCli.Commands.DataSource.Types (DSAddOptionOpts (..), DSAddPropOpts 
 import NotionCli.Commands.Page.Types (OutputFormat (..))
 import Numeric.Natural (Natural)
 import Options.Applicative
-import Options.Applicative qualified as Opt
 
 dataSourceCommandParser :: Parser DataSourceCommand
 dataSourceCommandParser =
@@ -44,7 +43,8 @@ dsQueryParser =
     <*> filterSelectParser
     <*> many (option parseSortSpec (long "sort" <> metavar "PROPERTY:asc|desc" <> help "Sort by property (repeatable, first is primary)"))
     <*> many (option parseFilterExpr (long "where" <> metavar "PROPERTY:OP[:VALUE]" <> help "Filter by property (repeatable, schema-aware)"))
-    <*> filterLogicParser
+    <*> optional filterLogicParser
+    <*> optional (strOption (long "filter-json" <> metavar "FILE" <> help "Standalone Notion filter JSON file (- for stdin); exclusive with other filter flags"))
     <*> optional (option parseLimit (long "limit" <> metavar "N" <> help "Maximum number of results to return (default: unlimited)"))
 
 parseLimit :: ReadM Natural
@@ -138,7 +138,7 @@ unknownOperatorError op =
 
 filterLogicParser :: Parser FilterLogic
 filterLogicParser =
-  option readLogic (long "filter-logic" <> metavar "and|or" <> Opt.value LogicAnd <> help "How to combine filters (default: and)")
+  option readLogic (long "filter-logic" <> metavar "and|or" <> help "How to combine filters (default: and)")
   where
     readLogic :: ReadM FilterLogic
     readLogic = eitherReader $ \case

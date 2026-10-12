@@ -3,7 +3,9 @@ module NotionCli.Commands.DataSource.Handler
   )
 where
 
+import Control.Applicative ((<|>))
 import Control.Exception (SomeException, fromException, throwIO, try)
+import Control.Monad ((>=>))
 import Data.Foldable (for_)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromMaybe)
@@ -28,6 +30,7 @@ import Notion.V1.Search (SearchRequest (..), dataSourceFilter, _SearchRequest)
 import Notion.V1.Views (ViewObject (..))
 import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Commands.DataSource.Filter (buildFilters)
+import NotionCli.Commands.DataSource.FilterJson (loadFilterJson, validateFilterJsonOptions)
 import NotionCli.Commands.DataSource.Print (printDataSource, printDataSourceJson, printQueryResults, printQueryResultsJson, printSchemaUpdateResult, printSearchResults, printSearchResultsJson, printViews, printViewsJson)
 import NotionCli.Commands.DataSource.Query (QueryCompletenessError (..), allRowsFilterFor, paginateAllComplete)
 import NotionCli.Commands.DataSource.SchemaParse (applyRelationDual, buildPropertySchema, optionUpdateApplied, parseSelectColorE, parseSelectOption, removeOptionByName, schemaOptions, updateOptionByName)
@@ -40,6 +43,11 @@ import Numeric.Natural (Natural)
 import System.Exit (exitFailure)
 import System.IO (stderr)
 
+inputError :: Text -> IO a
+inputError err = do
+  TextIO.hPutStrLn stderr ("Error: " <> err)
+  exitFailure
+
 handleDataSourceCommand :: FzfConfig -> ResolvedConfig -> Methods -> DataSourceCommand -> IO ()
 handleDataSourceCommand fzfConfig config methods = \case
   DSGet DSGetOpts {dataSourceId = mDataSourceId, outputFormat} -> do
@@ -47,7 +55,9 @@ handleDataSourceCommand fzfConfig config methods = \case
     case outputFormat of
       Json -> printDataSourceJson ds
       _ -> printDataSource ds
-  DSQuery DSQueryOpts {dataSourceId = mDataSourceId, outputFormat, filterStatus, filterSelect, sorts = sortSpecs, whereExprs, filterLogic, limit = mLimit} -> do
+  DSQuery opts@DSQueryOpts {dataSourceId = mDataSourceId, outputFormat, filterStatus, filterSelect, sorts = sortSpecs, whereExprs, filterLogic, filterJsonPath, limit = mLimit} -> do
+    either inputError pure (validateFilterJsonOptions opts)
+    rawFilter <- traverse (loadFilterJson >=> either inputError pure) filterJsonPath
     -- Resolve to the concrete data source (a single-source database alias
     -- resolves to its sole data source). Reuse the fetched schema for --where.
     DataSourceObject {id = resolvedUuid, properties = schema} <- resolveDataSourceObject fzfConfig config methods mDataSourceId
@@ -68,12 +78,13 @@ handleDataSourceCommand fzfConfig config methods = \case
           Right fs -> pure fs
     -- Merge all filters
     let allFilters = legacyFilters <> schemaFilters
-        mFilter = case allFilters of
+        legacyFilter = case allFilters of
           [] -> Nothing
           [f] -> Just f
-          fs -> case filterLogic of
+          fs -> case fromMaybe LogicAnd filterLogic of
             LogicAnd -> Just (And fs)
             LogicOr -> Just (Or fs)
+        mFilter = rawFilter <|> legacyFilter
     -- Sorts
     let mSorts = case sortSpecs of
           [] -> Nothing

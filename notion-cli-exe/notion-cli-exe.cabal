@@ -72,6 +72,7 @@ library
     NotionCli.Commands.Config.Types
     NotionCli.Commands.DataSource
     NotionCli.Commands.DataSource.Filter
+    NotionCli.Commands.DataSource.FilterJson
     NotionCli.Commands.DataSource.Handler
     NotionCli.Commands.DataSource.Parser
     NotionCli.Commands.DataSource.Print
@@ -185,6 +186,8 @@ test-suite notion-cli-test
     NotionCli.Commands.Comment.Request
     NotionCli.Commands.CommentTest
     NotionCli.Commands.DataSource.Filter
+    NotionCli.Commands.DataSource.FilterJson
+    NotionCli.Commands.DataSource.FilterJsonTest
     NotionCli.Commands.DataSource.FilterTest
     NotionCli.Commands.DataSource.Parser
     NotionCli.Commands.DataSource.ParserTest

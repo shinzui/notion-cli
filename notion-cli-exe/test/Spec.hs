@@ -6,6 +6,7 @@ import NotionCli.Commands.Agent.ConfigTest qualified
 import NotionCli.Commands.Block.MarkdownTest qualified
 import NotionCli.Commands.Browse.UrlTest qualified
 import NotionCli.Commands.CommentTest qualified
+import NotionCli.Commands.DataSource.FilterJsonTest qualified
 import NotionCli.Commands.DataSource.FilterTest qualified
 import NotionCli.Commands.DataSource.ParserTest qualified
 import NotionCli.Commands.DataSource.PropertyUpdateTest qualified
@@ -39,6 +40,7 @@ tests =
     "ntn"
     [ NotionCli.ErrorTest.tests,
       NotionCli.UrlTest.tests,
+      NotionCli.Commands.DataSource.FilterJsonTest.tests,
       NotionCli.Commands.DataSource.FilterTest.tests,
       NotionCli.Commands.DataSource.ParserTest.tests,
       NotionCli.Commands.DataSource.PropertyUpdateTest.tests,

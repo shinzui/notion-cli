@@ -1,6 +1,7 @@
 module NotionCli.Commands.DataSource.ParserTest (tests) where
 
 import Data.List (isInfixOf)
+import NotionCli.Commands.DataSource.FilterJson (validateFilterJsonOptions)
 import NotionCli.Commands.DataSource.Parser (dataSourceCommandParser, parseFilterExprString)
 import NotionCli.Commands.DataSource.Types (DSAddPropOpts (..), DataSourceCommand (..), FilterExpr (..), FilterOp (..))
 import Options.Applicative (ParserResult (..), defaultPrefs, execParserPure, info)
@@ -11,7 +12,21 @@ tests :: TestTree
 tests =
   testGroup
     "NotionCli.Commands.DataSource.Parser"
-    [ unknownOperatorTests,
+    [ testCase "query accepts a filter JSON file" $
+        case execParserPure defaultPrefs (info dataSourceCommandParser mempty) ["query", "source", "--filter-json", "filter.json", "--json", "--limit", "2", "--sort", "Name:asc"] of
+          Success (DSQuery _) -> pure ()
+          result -> assertFailure ("expected JSON filter query to parse: " <> show result),
+      testGroup
+        "JSON filter flag conflicts"
+        [ testCase (show flags) $
+            case execParserPure defaultPrefs (info dataSourceCommandParser mempty) (["query", "source", "--filter-json", "-"] <> flags) of
+              Success (DSQuery opts) -> case validateFilterJsonOptions opts of
+                Left _ -> pure ()
+                Right () -> assertFailure "expected incompatible flags"
+              result -> assertFailure (show result)
+        | flags <- [["--where", "A:eq:true"], ["--filter", "P=X"], ["--filter-status", "Proposed"], ["--filter-logic", "and"], ["--filter-logic", "or"]]
+        ],
+      unknownOperatorTests,
       validOperatorTests,
       testCase "add-prop accepts a quoted reverse name" $
         case execParserPure defaultPrefs (info dataSourceCommandParser mempty) ["add-prop", "left", "--name", "Area", "--type", "relation", "--related-ds", "right", "--dual", "Related Commitments"] of

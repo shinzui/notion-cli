@@ -16,6 +16,11 @@ provenance:
       at: 2026-10-12T21:05:29Z
       mode: "other"
       note: "Filled initial plan after source audit; linked individual Mina intentions and acceptance criteria."
+    - model: "gpt-6.1-sol"
+      harness: "codex-cli"
+      at: 2026-10-12T23:40:26Z
+      mode: "implement"
+      note: "Implement validated filter JSON input and depth-aware completeness integration"
 ---
 
 # Support grouped data-source filters through JSON input
@@ -33,19 +38,25 @@ One datasource query will be able to express a condition AND an OR group, or oth
 ## Progress
 
 
-- [ ] M1: Parse and validate a standalone Notion filter JSON file.
-- [ ] M2: Integrate the filter with pagination and completeness checks without changing old flags.
+- [x] (2026-10-12 23:45 UTC) M1: Added strict UTF-8 file/stdin decoding, path-specific validation, explicit filter-logic tracking, and mutually exclusive filter preflight.
+- [x] (2026-10-12 23:45 UTC) M2: Integrated filters before source resolution; guarded compound depth and inspected actual time-window requests. Local CLI truth-table, pagination, limit, sort, database resolution, legacy OR, and zero-network failure checks pass.
 - [ ] M3: Document and validate nested-filter results, then close IR-4.
 
 ## Surprises & Discoveries
 
 
-(None recorded during implementation yet.)
+The upstream decoder accepts unknown filters/conditions and can discard extra keys. Validation now rejects unknown conditions recursively, then compares the decoded filter's JSON encoding with the original value; any difference reports the first changed JSON path. This retains every modeled leaf type without a second condition grammar.
+
+The pre-implementation parser regression failed with one of 298 tests failing because `--filter-json` was unrecognized. The depth/unknown regressions then failed with two of 362 tests failing: `allRowsFilterFor` accepted a third compound level and an unknown child. After implementation all 362 tests passed; additional actual-window and later-cursor regression tests are included in final validation.
+
+Hackage preferred metadata and upstream release tags still agree on notion-client 0.8.0.0 and notion-client-effectful 0.2.0.0. No dependency changes are needed.
 
 ## Decision Log
 
 
 On 2026-10-12, choose the request's --filter-json escape hatch rather than a comma-delimited --any grammar, because real property values can contain commas. The file contains the filter object itself, not a query body or a top-level `filter` wrapper. Support `-` for stdin. Make raw filters mutually exclusive with --where, --filter, --filter-status, and an explicitly supplied --filter-logic. Keep sort, limit, JSON/human output, and database alias resolution available. Validate malformed and unsupported shapes locally; do not silently turn invalid input into an unfiltered query.
+
+On 2026-10-12, use typed decode plus structural re-encoding equality to reject fields the client would discard, and recursively reject rollup unknown conditions. Validate raw input and option conflicts before data-source resolution. [ADR 0008](../adr/0008-validate-grouped-json-filters-before-query-dispatch.md) records this durable contract and the flattened time-window requirement.
 
 ## Outcomes & Retrospective
 
@@ -150,3 +161,5 @@ Queries are read-only and repeatable. Fixture row creation is not; record IDs an
 Add `decodeFilterJson :: ByteString -> Either Text Filter` and a loader supporting a FilePath or `-` in DataSource/FilterJson.hs. Add filterJsonPath and explicit filter-logic tracking in DSQueryOpts. Use the current released Notion.V1.Filter constructors and QueryDataSource; no new dependency is needed. Verify `allRowsFilterFor` eligibility against the actual flattened And construction, retaining valid And-of-Or groups and rejecting only unsupported/deeper constructions.
 
 Revision note (2026-10-12): Created after auditing current command handlers, request encoders, tests, local ADRs, and the source reports. This document plans implementation; it does not claim the requests are delivered.
+
+Revision note (2026-10-12): Implemented M1/M2 with failing-then-passing regression evidence and a credential-free command fixture. Live acceptance, help updates, final Nix checks, and IR-4 closure remain.
