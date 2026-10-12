@@ -2,6 +2,7 @@
 
 ## 2026-10-12
 
+* **Update**: Linked unfinished IR-3 through IR-9 to ExecPlans 53 through 57 with individual Mina intentions. IR-1 and IR-2 remain completed; IR-8 records its already-shipped comment Markdown support and remaining block work.
 * **Addition**: IR-3 requests two-way relations from `ntn datasource add-prop`.
 * **Addition**: IR-4 requests grouped AND/OR filter conditions in `ntn datasource query`.
 * **Addition**: IR-5 requests `--json` output from `ntn page create`.

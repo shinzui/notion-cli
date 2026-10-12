@@ -22,6 +22,8 @@ acceptanceCriteria:
   - id: AC-2
     statement: Text that is not a well-formed mention tag is written as it is today.
     verification: Fixture tests in the markdown parser test suite.
+targetPlan: docs/plans/57-complete-markdown-mentions-inline-block-text-and-soft-break-handling.md
+timestamp: "2026-10-12T21:05:28Z"
 ---
 
 # Support mentions in markdown sent to page create
@@ -43,3 +45,7 @@ page.
 In `notion-cli-core/src/NotionCli/Markdown/ToBlocks.hs`, recognize the `<mention-user>` and
 `<mention-page>` tags (the `HTML_INLINE` nodes cmark produces) and emit mention rich text.
 Using Notion's own tag syntax keeps the same file valid for `page create` and `page edit`.
+
+## Implementation planning
+
+Linked to [Complete Markdown mentions inline block text and soft-break handling](../plans/57-complete-markdown-mentions-inline-block-text-and-soft-break-handling.md) on 2026-10-12. Intention: `intention_01m4ryjs06ez9r9rk050edhvh9`. This report remains open until its acceptance is verified.

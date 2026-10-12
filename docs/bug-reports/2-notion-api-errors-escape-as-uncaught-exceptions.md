@@ -28,6 +28,8 @@ reproduction:
 generated:
   by: anthropic-claude-code/claude-opus-5-5
   at: "2026-10-12T20:35:00Z"
+targetPlan: docs/plans/52-resolve-people-property-emails-and-contain-notion-api-errors.md
+timestamp: "2026-10-12T21:05:28Z"
 ---
 
 # Notion API errors from page set escape as uncaught exceptions with response headers
@@ -60,3 +62,7 @@ default.
 
 `degraded`: the command fails correctly and the exit status is right, but the error is hard to
 read and leaks response headers into logs.
+
+## Implementation planning
+
+Linked to [Resolve people-property emails and contain Notion API errors](../plans/52-resolve-people-property-emails-and-contain-notion-api-errors.md) on 2026-10-12. Intention: `intention_01m4ryj9jxeqd9y8wt8dvt49nw`. This report remains open until its acceptance is verified.

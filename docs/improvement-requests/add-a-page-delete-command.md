@@ -22,6 +22,8 @@ acceptanceCriteria:
       The command asks for confirmation unless `--yes` is passed, and refuses when stdin is not a
       terminal and `--yes` is missing.
     verification: Run it with and without `--yes`, from a terminal and with stdin redirected.
+targetPlan: docs/plans/56-add-page-deletion-with-terminal-confirmation.md
+timestamp: "2026-10-12T21:05:28Z"
 ---
 
 # Add a page delete command
@@ -36,3 +38,7 @@ carry a note explaining that. Cleaning up after a failed batch create is the com
 
 Add `ntn page delete`, sending `in_trash: true` through the page update endpoint (or the block
 delete endpoint), with a confirmation prompt and `--yes`.
+
+## Implementation planning
+
+Linked to [Add page deletion with terminal confirmation](../plans/56-add-page-deletion-with-terminal-confirmation.md) on 2026-10-12. Intention: `intention_01m4ryjk38e3tbt0hkgcqnrgp0`. This report remains open until its acceptance is verified.

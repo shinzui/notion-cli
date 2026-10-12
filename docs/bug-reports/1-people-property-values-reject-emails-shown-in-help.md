@@ -29,6 +29,8 @@ reproduction:
 generated:
   by: anthropic-claude-code/claude-opus-5-5
   at: "2026-10-12T20:35:00Z"
+targetPlan: docs/plans/52-resolve-people-property-emails-and-contain-notion-api-errors.md
+timestamp: "2026-10-12T21:05:28Z"
 ---
 
 # People property values reject the emails that the pages help shows
@@ -83,3 +85,7 @@ If resolution is not wanted, change the help example to UUIDs instead.
 
 `degraded`: people properties can still be set with UUIDs, but the documented form fails, and
 the failure arrives as an uncaught exception (see BUG-2).
+
+## Implementation planning
+
+Linked to [Resolve people-property emails and contain Notion API errors](../plans/52-resolve-people-property-emails-and-contain-notion-api-errors.md) on 2026-10-12. Intention: `intention_01m4ryhzs5e87bxfxt1kynj1da`. This report remains open until its acceptance is verified.

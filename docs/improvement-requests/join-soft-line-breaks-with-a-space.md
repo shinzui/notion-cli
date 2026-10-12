@@ -27,6 +27,8 @@ acceptanceCriteria:
       If the current behavior is kept as an option, a flag such as `--preserve-line-breaks`
       restores it.
     verification: Fixture test with the flag.
+targetPlan: docs/plans/57-complete-markdown-mentions-inline-block-text-and-soft-break-handling.md
+timestamp: "2026-10-12T21:05:28Z"
 ---
 
 # Join soft line breaks with a space
@@ -46,3 +48,7 @@ draft". That makes the local drafts hard to review in a diff. The same module's
 
 Map `SOFTBREAK` to a space in `inlineNode` and keep `LINEBREAK` as a newline. This changes
 documented behavior, so record the reversal next to plan 40's decision.
+
+## Implementation planning
+
+Linked to [Complete Markdown mentions inline block text and soft-break handling](../plans/57-complete-markdown-mentions-inline-block-text-and-soft-break-handling.md) on 2026-10-12. Intention: `intention_01m4ryjx55erh9kh9ynhs6p07f`. This report remains open until its acceptance is verified.

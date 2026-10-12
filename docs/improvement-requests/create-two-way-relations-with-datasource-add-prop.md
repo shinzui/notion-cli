@@ -23,6 +23,8 @@ acceptanceCriteria:
     statement: >-
       Without `--dual`, the command keeps creating a one-way relation, and its help says so.
     verification: Unit test of the request body for both cases, plus `ntn datasource add-prop --help`.
+targetPlan: docs/plans/54-create-two-way-relations-with-named-reverse-properties.md
+timestamp: "2026-10-12T21:05:28Z"
 ---
 
 # Create two-way relations with datasource add-prop
@@ -44,3 +46,7 @@ relation in that system is two-way except one, so this comes up whenever a datab
 Add a `--dual REVERSE_NAME` option to `datasource add-prop` for relation properties. It sends
 `{"relation": {"data_source_id": …, "type": "dual_property", "dual_property": {"synced_property_name": REVERSE_NAME}}}`.
 Converting an existing one-way relation to two-way would be useful too, but it's optional.
+
+## Implementation planning
+
+Linked to [Create two-way relations with named reverse properties](../plans/54-create-two-way-relations-with-named-reverse-properties.md) on 2026-10-12. Intention: `intention_01m4ryjdfkeemtj7jqnacbm5hz`. This report remains open until its acceptance is verified.

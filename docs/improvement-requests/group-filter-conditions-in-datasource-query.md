@@ -22,6 +22,8 @@ acceptanceCriteria:
   - id: AC-2
     statement: Existing `--where`, `--filter-status` and `--filter-logic` usage keeps its current meaning.
     verification: Existing filter tests pass unchanged.
+targetPlan: docs/plans/55-support-grouped-data-source-filters-through-json-input.md
+timestamp: "2026-10-12T21:05:28Z"
 ---
 
 # Group filter conditions in datasource query
@@ -47,3 +49,7 @@ Add a way to group conditions. Two options:
 - A `--filter-json FILE` escape hatch that sends a Notion filter object as written.
 
 Either one covers the case above. The second also covers anything the flags can't.
+
+## Implementation planning
+
+Linked to [Support grouped data-source filters through JSON input](../plans/55-support-grouped-data-source-filters-through-json-input.md) on 2026-10-12. Intention: `intention_01m4ryjfane3av70gtxv3pzmnq`. This report remains open until its acceptance is verified.

@@ -27,6 +27,8 @@ acceptanceCriteria:
   - id: AC-2
     statement: Without `--markdown`, the text is written as one plain run, as today.
     verification: Existing block and comment tests pass unchanged.
+targetPlan: docs/plans/57-complete-markdown-mentions-inline-block-text-and-soft-break-handling.md
+timestamp: "2026-10-12T21:05:28Z"
 ---
 
 # Accept inline markdown in block and comment text
@@ -43,3 +45,9 @@ write.
 
 Add an opt-in `--markdown` flag that runs the inline part of the existing client-side parser
 (`inlineNode` in `notion-cli-core/src/NotionCli/Markdown/ToBlocks.hs`) over the text.
+
+## Implementation planning
+
+Linked to [Complete Markdown mentions inline block text and soft-break handling](../plans/57-complete-markdown-mentions-inline-block-text-and-soft-break-handling.md) on 2026-10-12. Intention: `intention_01m4ryjtzre74bgqnf7m98thdj`. This report remains open until its acceptance is verified.
+
+The comment portion already ships as `comment add --markdown` using Notion's server-side parser. The remaining implementation is block add/update Markdown input; the plan also verifies comment formatting rather than replacing the existing path.
