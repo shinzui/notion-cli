@@ -101,6 +101,28 @@ ntn page create --parent PARENT_ID --title "Meeting notes"
 ntn page create --parent PARENT_ID --title "Notes" --markdown notes.md
 ```
 
+### Markdown content
+
+Page-create Markdown supports `<mention-user url="user://USER_UUID"/>` and
+`<mention-page url="PAGE_URL_OR_UUID"/>` as real mentions. UUIDs may be compact or
+hyphenated. Tags must be self-closing with exactly one quoted `url` attribute;
+malformed tags remain literal. Wrapped paragraph lines join with spaces; a trailing
+backslash or two spaces makes an explicit newline. Code remains literal.
+
+Use `--markdown` for inline block or comment text:
+
+```bash
+ntn block add PAGE_ID --markdown '**bold** *italic* `code` [link](https://example.com)'
+ntn block update BLOCK_ID --markdown '**Updated** with `code`'
+ntn comment add PAGE_ID --markdown '**Approved** with `code`'
+```
+
+Block Markdown accepts one paragraph, including mention tags and line breaks, on
+paragraph, heading, list-item, todo, toggle, quote and callout blocks. It rejects
+headings, lists, tables and fences in the input, and rejects code, equation and media
+block modes. Captions remain plain. Without the flag, text stays literal. Block
+update replaces all text; use `page edit` for exact-match edits on shared pages.
+
 ### Aliases
 
 Aliases let you use short names instead of UUIDs. They are scoped per workspace.

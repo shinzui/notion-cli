@@ -9,7 +9,11 @@ generated:
   by: anthropic-claude-code/claude-opus-5-5
   at: "2026-10-12T20:40:00Z"
 requestId: IR-7
-status: proposed
+status: completed
+completedAt: "2026-10-12T23:30:05Z"
+resolution: >-
+  Delivered in docs/plans/57-complete-markdown-mentions-inline-block-text-and-soft-break-handling.md.
+  AC-1 passed live: page-create produced typed user and page mentions with the supplied IDs. AC-2 passed strict parser fixtures for malformed tags, unrelated HTML, escaping and code literals.
 origin: mori://shinzui/tan-os
 acceptanceCriteria:
   - id: AC-1
@@ -23,7 +27,7 @@ acceptanceCriteria:
     statement: Text that is not a well-formed mention tag is written as it is today.
     verification: Fixture tests in the markdown parser test suite.
 targetPlan: docs/plans/57-complete-markdown-mentions-inline-block-text-and-soft-break-handling.md
-timestamp: "2026-10-12T21:05:28Z"
+timestamp: "2026-10-12T23:30:05Z"
 ---
 
 # Support mentions in markdown sent to page create
@@ -48,4 +52,21 @@ Using Notion's own tag syntax keeps the same file valid for `page create` and `p
 
 ## Implementation planning
 
-Linked to [Complete Markdown mentions inline block text and soft-break handling](../plans/57-complete-markdown-mentions-inline-block-text-and-soft-break-handling.md) on 2026-10-12. Intention: `intention_01m4ryjs06ez9r9rk050edhvh9`. This report remains open until its acceptance is verified.
+Linked to [Complete Markdown mentions inline block text and soft-break handling](../plans/57-complete-markdown-mentions-inline-block-text-and-soft-break-handling.md) on 2026-10-12. Intention: `intention_01m4ryjs06ez9r9rk050edhvh9`. Implementation and acceptance are complete; evidence follows.
+
+## Acceptance evidence
+
+On 2026-10-12, the newly built executable used workspace `shinzui` and
+disposable page `3f799d8a-8dd8-81ef-98f0-dc4efd436c47`, under `test-page`.
+AC-1 passed live: page-create produced typed user and page mentions with the supplied IDs. AC-2 passed strict parser fixtures for malformed tags, unrelated HTML, escaping and code literals.
+All live commands and assertions exited zero; the disposable page was then
+trashed with `block delete` (exit 0), including its probe blocks and comments.
+The Haskell suite passed all 297 tests.
+
+The user mention was `e62befc8-9da3-492f-8d4b-7c2ee2684cfb`; the page mention
+was `33d99d8a-8dd8-80c7-bc39-ef38d1739054`. Comment rich text was verified
+through the API's GET /v1/comments because existing CLI comment JSON exposes
+flattened text. The formatted comment was
+`3f799d8a-8dd8-81d6-b00d-001d598e9ecc`, plain comment
+`3f799d8a-8dd8-81e3-988f-001dbc08a153`, and formatted reply
+`3f799d8a-8dd8-81f3-a486-001d3b08c150`.

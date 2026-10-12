@@ -23,8 +23,8 @@ read, create, and modify content in their Notion workspace.
 ### Blocks
 - `ntn block get BLOCK_ID` — Get a block
 - `ntn block children PARENT_ID` — List child blocks
-- `ntn block add PARENT_ID --type TYPE` — Add a block to a parent (use `--stdin` to read content from stdin, `--after BLOCK_ID` or `--start` to position)
-- `ntn block update BLOCK_ID` — Update a block (replaces the block's whole text with one unformatted run; prefer `ntn page edit` for pages people also edit)
+- `ntn block add PARENT_ID --type TYPE` — Add a block to a parent (use `--markdown` for one paragraph of inline formatting and mention tags on text blocks, `--stdin` to read content from stdin, `--after BLOCK_ID` or `--start` to position)
+- `ntn block update BLOCK_ID` — Update a block (replaces the block's whole text; use `--markdown` for inline formatting and mention tags; prefer `ntn page edit` for pages people also edit)
 - `ntn block delete BLOCK_ID` — Delete a block
 - `ntn block move BLOCK_ID --to PARENT_ID` — Move a block to a different parent
 
@@ -112,3 +112,13 @@ clears the property. `+=` and `-=` remain relation-only.
 Uncaught Notion API rejections print one stderr line with code, message,
 and optional request ID and exit 1, without response headers or a backtrace.
 `page edit` retains usage exit 2 and mismatch/validation exit 3.
+
+Page-create Markdown and block text with --markdown recognize exactly
+`<mention-user url="user://USER_UUID"/>` and `<mention-page url="PAGE_URL_OR_UUID"/>`.
+Use compact or hyphenated UUIDs and one quoted url attribute; malformed tags remain
+literal. Plain paragraph newlines become spaces; a trailing backslash or two spaces
+preserves a newline. Code remains literal. Block --markdown accepts one paragraph
+on paragraph/headings/list items/todo/toggle/quote/callout, rejects block structures
+and nontext types (including code/equation/media), and leaves captions plain.
+Comments retain Notion's inline Markdown parser. Plain block/comment mode preserves
+Markdown punctuation literally.

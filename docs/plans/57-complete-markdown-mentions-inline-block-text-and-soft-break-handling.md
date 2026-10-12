@@ -41,8 +41,9 @@ A Markdown file used by page create will support real Notion user/page mentions 
 - [x] (2026-10-12 23:28 UTC) M1: Added strict mention recognition and soft-break normalization; regressions failed in six cases against the original implementation.
 - [x] (2026-10-12 23:28 UTC) M1 validation: parser regressions and existing chunking/fixture tests pass.
 - [x] (2026-10-12 23:28 UTC) M2: Shared inline parser, opt-in block add/update, pure payload tests and unsupported-mode checks implemented; build and all 297 tests pass.
-- [ ] M3: Verify existing comment Markdown support and resolve any remaining acceptance gaps.
-- [ ] M4: Document the behavior changes, run live acceptance, and close IR-7, IR-8, and IR-9 separately.
+- [x] (2026-10-12 23:30 UTC) M3: Existing server comment parser passed live formatting/mention/reply checks; plain/verbatim payload regressions pass. No comment encoder changes needed.
+- [x] (2026-10-12 23:30 UTC) M4 implementation: Updated help/README/assistant and plan 40, recorded ADR 0007, passed live acceptance and scratch cleanup, and closed each request with its own evidence.
+- [x] (2026-10-12 23:32 UTC) M4 final validation: Both Nix targets, packaged help, Cabal build, 297 tests, report/profile/log checks, formatting and whitespace checks passed.
 
 ## Surprises & Discoveries
 
@@ -61,7 +62,7 @@ On 2026-10-12, combine IR-7/IR-8/IR-9 because they share the inline rich-text tr
 ## Outcomes & Retrospective
 
 
-(To be filled during implementation. Before completion, summarize acceptance evidence for each report and promote durable decisions into `docs/adr/`.)
+IR-7 passed real page-create user/page mentions with matching IDs and literal-fallback fixtures. IR-8 passed local typed payload tests and live block add/update, comments and replies containing bold, italic, code, links and both mentions; plain mode remained literal. IR-9 passed wrapped paragraphs and both hard-break forms locally and live. The suite passed 297 tests. Durable shared-parser and server-comment boundaries are recorded in [ADR 0007](../adr/0007-share-inline-markdown-for-page-and-block-text.md). Both Nix targets and packaged help passed; report/profile/log, format and whitespace checks passed. No acceptance work remains.
 
 ## Context and Orientation
 
@@ -70,9 +71,9 @@ This is a Haskell command-line application. `notion-cli-core/` contains shared p
 
 [ADR 0001](../adr/0001-resolve-released-notion-client-packages-from-hackage.md) requires published Notion client packages from Hackage, compatible Cabal bounds, and exact Nix versions/hashes. On 2026-10-12, Hackage preferred-version metadata and upstream Git tags both showed `notion-client-0.8.0.0` and `notion-client-effectful-0.2.0.0`. These match `nix/haskell-overlay.nix`. Find dependency source with `mori registry search notion-client`, `mori registry show shinzui/notion-client --full`, and `mori registry docs shinzui/notion-client`; read the returned source location. Never inspect `/nix/store`. Dependency references below identify canonical projects; a project-relative source path following a project URI is a source location whose artifact-level URI is pending.
 
-`notion-cli-core/src/NotionCli/Markdown/ToBlocks.hs` exports markdownToBlocks. Its internal inlineNode maps HTML_INLINE to literal text and both SOFTBREAK/LINEBREAK to newline; plainTextNode already maps SOFTBREAK to space. inlineNodes merges compatible text runs. Do not merge a mention with a text run or another mention. Page-create chunking in Markdown/Chunk.hs and its tests cap request sizes.
+`notion-cli-core/src/NotionCli/Markdown/ToBlocks.hs` exports markdownToBlocks. Its internal inlineNode recognizes validated mention HTML_INLINE nodes and retains literal fallback for other tags. SOFTBREAK maps to space and LINEBREAK to newline; plainTextNode uses the same break behavior. inlineNodes merges compatible text runs. Do not merge a mention with a text run or another mention. Page-create chunking in Markdown/Chunk.hs and its tests cap request sizes.
 
-`notion-cli-exe/src/NotionCli/Commands/Block/Types.hs`, Parser.hs, and Handler.hs hold block add/update. Handler.hs's buildBlockContent, updateBlockContent, and requireNewRichText use mkRichText for plain strings. Comments already have markdownInput, buildCommentRequest, and request-key tests in `notion-cli-exe/test/NotionCli/Commands/CommentTest.hs`. `docs/plans/40-page-create-markdown-limitations.md` explicitly excludes mentions and chose newline soft breaks; document the superseding decision there during implementation without changing its historical completed evidence.
+`notion-cli-exe/src/NotionCli/Commands/Block/Types.hs`, Parser.hs, and Handler.hs hold block add/update. `notion-cli-exe/src/NotionCli/Commands/Block/Request.hs` now owns the pure buildBlockContent/updateBlockContent/requireNewRichText builders, selected by markdownInput. Handler.hs checks unsupported Markdown types before uploads. Comments already have markdownInput, buildCommentRequest, and request-key tests in `notion-cli-exe/test/NotionCli/Commands/CommentTest.hs`. `docs/plans/40-page-create-markdown-limitations.md` originally excluded mentions and chose newline soft breaks; a dated revision now records this plan superseding those decisions without changing its historical completed evidence.
 
 [ADR 0002](../adr/0002-page-content-edits-use-exact-match-markdown-updates.md) favors page edit for targeted changes that detect stale content. Formatting preservation in block update does not add stale-content detection: it still replaces whole block text. `mori://shinzui/cmark-gfm-hs`, source `CMarkGFM.hsc`, supplies commonmarkToNode, HTML_INLINE and SOFTBREAK. `mori://shinzui/notion-client`, source `src/Notion/V1/RichText.hs`, supplies MentionContentWrapper, UserMention and PageMention. Find both dependency projects with Mori before using their APIs; no new parser library is needed.
 
@@ -162,10 +163,26 @@ Parser fixtures are read-only and repeatable. Live page/block/comment creates ar
 ## Interfaces and Dependencies
 
 
-Export `markdownToRichText :: Text -> Either Text (Vector RichText)` alongside markdownToBlocks from ToBlocks.hs. Use typed MentionContent from the current released Notion client, validating exact UserValue construction against its source. Thread an opt-in rich-text parser through block content builders. Keep `buildCommentRequest :: Parent -> Maybe Text -> Bool -> Text -> CreateComment` and its CommentMarkdown branch unless live acceptance proves a gap. No dependency bound or pin change is planned.
+Export `markdownToRichText :: Text -> Either Text (Vector RichText)` alongside markdownToBlocks from ToBlocks.hs. Use typed MentionContent from the current released Notion client, validating exact UserValue construction against its source. `notion-cli-exe/src/NotionCli/Commands/Block/Request.hs` exports pure buildBlockContent and updateBlockContent builders with a leading Bool selecting Markdown or literal text. The handler passes markdownInput and validates unsupported add types before uploads. Keep `buildCommentRequest :: Parent -> Maybe Text -> Bool -> Text -> CreateComment` and its CommentMarkdown branch unless live acceptance proves a gap. No dependency bound or pin change is planned.
 
 Revision note (2026-10-12): Created after auditing current command handlers, request encoders, tests, local ADRs, and the source reports. This document plans implementation; it does not claim the requests are delivered.
 
 Revision note (2026-10-12): Implemented mention and break parsing, added regressions, and began the shared inline block integration. Final parser/block validation and live acceptance remain pending.
 
 Revision note (2026-10-12): Completed parser/block validation and documented the shared contract in ADR 0007. Added plain reply/verbatim comment tests; live comment assertions and final Nix checks remain.
+
+Live acceptance (2026-10-12): workspace `shinzui`, scratch page `3f799d8a-8dd8-81ef-98f0-dc4efd436c47` under `test-page`. Page creation returned user `e62befc8-9da3-492f-8d4b-7c2ee2684cfb` and page `33d99d8a-8dd8-80c7-bc39-ef38d1739054` mention payloads. Wrapped text was `wrapped one wrapped two`; trailing-backslash and two-space examples retained newline. Block add/update and comment/reply rich text had bold, italic, code, links and both mention types. Plain block add/update and comment text matched the input literally. Comment acceptance used authenticated GET /v1/comments, because existing CLI --json exposes flattened text. The comment/reply IDs are recorded in the source requests. Every command and assertion exited zero. Scratch page deletion exited zero; all probe resources were confined to that page. All acceptance is complete; do not recreate the fixture.
+
+Revision note (2026-10-12): Passed independent live acceptance for all three requests, kept the server comment path, documented the syntax and durable contract, closed reports, and trashed the fixture. Final packaging validation is running.
+
+Final validation (2026-10-12 23:32 UTC): `nix develop -c cabal build all`, `nix develop -c cabal test notion-cli-test --test-show-details=direct`, `nix build .#notion-cli-exe -L`, and `nix build .#checks.aarch64-darwin.notion-cli-test -L` exited zero. Cabal and Nix each reported all 297 tests passing. The new parser regression suite failed 6 of 50 tests against the original implementation before passing with the new parser. `nix fmt`, `git diff --check`, and both profile/log-enforced report checks from `docs/plans/report-triage-2026-10-12.md` passed (3 bug concepts, 9 improvement concepts). Packaged `block add --help`, `block update --help`, and `help pages` exited zero and showed --markdown, mention syntax and line-break behavior. Database help has no multiline page-create examples requiring changes.
+
+```text
+All 297 tests passed (Cabal: 0.12s; Nix: 0.47s)
+All live assertions passed
+cleanup exit 0
+OK: 3 concepts (okf_version 0.2)
+OK: 9 concepts (okf_version 0.2)
+```
+
+Revision note (2026-10-12): Completed all four milestones and final packaging validation. Reviewed Decision Log, Surprises & Discoveries and Outcomes & Retrospective; ADR 0007 holds the durable shared-inline contract and preserves ADR 0002's recommendation for concurrent edits. IR-7, IR-8 and IR-9 each passed their acceptance and are completed. No dependency bounds or pins changed.

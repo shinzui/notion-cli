@@ -81,6 +81,15 @@ CREATING A PAGE FROM MARKDOWN
   IMPORTANT / CAUTION), dividers, block-level images, and the usual
   inline annotations (bold, italic, strikethrough, inline code, links).
 
+  Mention tags become real mentions:
+    <mention-user url="user://USER_UUID"/>
+    <mention-page url="PAGE_URL_OR_UUID"/>
+  UUIDs may be compact or hyphenated. Tags require exactly one quoted
+  url attribute and a self-closing />; invalid tags remain literal.
+  Plain newlines within paragraphs become spaces. For an explicit
+  newline, end the source line with a backslash or two spaces.
+  Code contents remain literal.
+
   The --markdown flag is optional. When omitted, a title-only page
   is created with no body content. The --title flag always sets the
   page title explicitly (it is not extracted from the markdown file).
@@ -312,3 +321,22 @@ API ERRORS
   Response headers, cookies, and exception backtraces are omitted.
   "page edit" retains its specific usage and mismatch exit codes,
   2 and 3, described above.
+
+INLINE BLOCK AND COMMENT TEXT
+
+  Block text is plain by default. Opt into inline Markdown:
+
+    ntn block add PAGE_ID --markdown '**bold** and *italic* with `code`'
+    ntn block update BLOCK_ID --markdown '[link](https://example.com)'
+    ntn comment add PAGE_ID --markdown '**bold** and *italic* with `code`'
+
+  Block --markdown accepts one paragraph with links, annotations and
+  the mention tags above. Wrapped lines and explicit hard breaks are
+  allowed; headings, lists, tables and code fences are rejected.
+  Supported blocks: paragraph, heading1/2/3, bulleted_list_item,
+  numbered_list_item, to_do, toggle, quote and callout. Code, equations,
+  media and other nontext blocks reject --markdown. Captions stay plain.
+  Comments use Notion's inline Markdown parser, including mention tags.
+  Without --markdown, Markdown punctuation stays literal.
+  Block update replaces the whole text; prefer page edit's exact-match
+  operations when other people may have changed the page.

@@ -8,7 +8,11 @@ generated:
   by: anthropic-claude-code/claude-opus-5-5
   at: "2026-10-12T20:40:00Z"
 requestId: IR-8
-status: proposed
+status: completed
+completedAt: "2026-10-12T23:30:05Z"
+resolution: >-
+  Delivered in docs/plans/57-complete-markdown-mentions-inline-block-text-and-soft-break-handling.md.
+  AC-1 passed live for block add, block update, comment add and discussion replies: bold, italic, code, links and both mention tags became rich text. AC-2 passed exact plain payload tests and live literal block/comment checks. The existing server-side comment encoder was preserved.
 origin: mori://shinzui/tan-os
 dependencies:
   - ref: mori://shinzui/notion-cli/okf/improvement-requests/concepts/IR-7
@@ -28,7 +32,7 @@ acceptanceCriteria:
     statement: Without `--markdown`, the text is written as one plain run, as today.
     verification: Existing block and comment tests pass unchanged.
 targetPlan: docs/plans/57-complete-markdown-mentions-inline-block-text-and-soft-break-handling.md
-timestamp: "2026-10-12T21:05:28Z"
+timestamp: "2026-10-12T23:30:05Z"
 ---
 
 # Accept inline markdown in block and comment text
@@ -48,6 +52,23 @@ Add an opt-in `--markdown` flag that runs the inline part of the existing client
 
 ## Implementation planning
 
-Linked to [Complete Markdown mentions inline block text and soft-break handling](../plans/57-complete-markdown-mentions-inline-block-text-and-soft-break-handling.md) on 2026-10-12. Intention: `intention_01m4ryjtzre74bgqnf7m98thdj`. This report remains open until its acceptance is verified.
+Linked to [Complete Markdown mentions inline block text and soft-break handling](../plans/57-complete-markdown-mentions-inline-block-text-and-soft-break-handling.md) on 2026-10-12. Intention: `intention_01m4ryjtzre74bgqnf7m98thdj`. Implementation and acceptance are complete; evidence follows.
 
-The comment portion already ships as `comment add --markdown` using Notion's server-side parser. The remaining implementation is block add/update Markdown input; the plan also verifies comment formatting rather than replacing the existing path.
+The comment portion already ships as `comment add --markdown` using Notion's server-side parser. Block add/update Markdown input is now delivered; the plan verified comment formatting independently and retained the existing path.
+
+## Acceptance evidence
+
+On 2026-10-12, the newly built executable used workspace `shinzui` and
+disposable page `3f799d8a-8dd8-81ef-98f0-dc4efd436c47`, under `test-page`.
+AC-1 passed live for block add, block update, comment add and discussion replies: bold, italic, code, links and both mention tags became rich text. AC-2 passed exact plain payload tests and live literal block/comment checks. The existing server-side comment encoder was preserved.
+All live commands and assertions exited zero; the disposable page was then
+trashed with `block delete` (exit 0), including its probe blocks and comments.
+The Haskell suite passed all 297 tests.
+
+The user mention was `e62befc8-9da3-492f-8d4b-7c2ee2684cfb`; the page mention
+was `33d99d8a-8dd8-80c7-bc39-ef38d1739054`. Comment rich text was verified
+through the API's GET /v1/comments because existing CLI comment JSON exposes
+flattened text. The formatted comment was
+`3f799d8a-8dd8-81d6-b00d-001d598e9ecc`, plain comment
+`3f799d8a-8dd8-81e3-988f-001dbc08a153`, and formatted reply
+`3f799d8a-8dd8-81f3-a486-001d3b08c150`.

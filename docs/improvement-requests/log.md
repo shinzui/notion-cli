@@ -1,6 +1,9 @@
 # Bundle Update Log
 
 ## 2026-10-12
+* **Update**: Completed by ExecPlan 57: soft breaks join with spaces; both explicit hard breaks preserve newlines in parser and live fixtures.
+* **Update**: Completed by ExecPlan 57: block Markdown opt-in and existing comment Markdown passed live annotations, links, code, mentions, replies and plain-mode checks.
+* **Update**: Completed by ExecPlan 57: strict user/page mentions passed parser fixtures and live page creation; scratch resources trashed.
 * **Update**: IR-3 completed by ExecPlan 54: named two-way relation creation, unchanged one-way defaults, 279 unit tests, seven HTTP fixture scenarios, and live schema/row synchronization acceptance; all disposable resources trashed.
 * **Update**: Linked unfinished IR-3 through IR-9 to ExecPlans 53 through 57 with individual Mina intentions. IR-1 and IR-2 remain completed; IR-8 records its already-shipped comment Markdown support and remaining block work.
 * **Addition**: IR-3 requests two-way relations from `ntn datasource add-prop`.

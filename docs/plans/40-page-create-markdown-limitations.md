@@ -12,6 +12,11 @@ provenance:
       at: 2026-09-15T18:36:03Z
       mode: "update"
       note: "Closed obsolete baseline and live publishing tasks after verifying the shipped parser coverage."
+    - model: "gpt-6.1-sol"
+      harness: "codex-cli"
+      at: 2026-10-12T23:27:14Z
+      mode: "implement"
+      note: "Document plan 57 superseding soft breaks and mention exclusion."
 ---
 
 
@@ -640,3 +645,10 @@ New modules:
   render task as out of scope because it requires a pre-implementation checkout and does not test
   maintained code. `nix flake check -L` passed all 202 tests, including the translator inventory,
   62-block fixture, and chunking boundaries. The plan is complete.
+
+Revision note (2026-10-12): [Plan 57](57-complete-markdown-mentions-inline-block-text-and-soft-break-handling.md)
+supersedes the original newline soft-break decision and mention exclusion. The
+shared translator joins SOFTBREAK with a space, preserves LINEBREAK as newline,
+and recognizes self-closing user/page mention tags with strict UUID validation.
+Bare @name is still literal. Historical completion evidence and inventory above
+remain the record of the original implementation.
