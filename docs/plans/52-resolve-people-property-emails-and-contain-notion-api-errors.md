@@ -16,6 +16,11 @@ provenance:
       at: 2026-10-12T21:05:28Z
       mode: "other"
       note: "Filled initial plan after source audit; linked individual Mina intentions and acceptance criteria."
+    - model: "gpt-6.1-sol"
+      harness: "codex-cli"
+      at: 2026-10-12T22:36:43Z
+      mode: "implement"
+      note: "Implement process boundary and command-local people resolution with regression and live validation."
 ---
 
 # Resolve people-property emails and contain Notion API errors
@@ -33,24 +38,36 @@ People properties on `page set` and `page create` will accept the workspace memb
 ## Progress
 
 
-- [ ] M1: Add and test a process-wide NotionError boundary.
-- [ ] M2: Resolve people emails for create and set; reject invalid inputs before writes.
-- [ ] M3: Validate live behavior, document input/error contracts, and close BUG-1 and BUG-2 separately.
+- [x] (2026-10-12 22:44 UTC) Added process regression probes and reproduced both bugs with the pre-fix executable.
+- [x] (2026-10-12 22:46 UTC) M1: Added the process-wide NotionError boundary; all four process probes passed, with the full 268-test suite passing.
+- [x] (2026-10-12 22:44 UTC) Implemented strict input classification, complete users loading, memoization, and create/set preflight; added pure and HTTP regression fixtures.
+- [x] (2026-10-12 22:46 UTC) M2: All pure classification, matching, lazy-fetch, and pagination regressions passed in the 268-test suite.
+- [x] (2026-10-12 22:49 UTC) M2: All 25 executable HTTP scenarios passed, including create/set request UUIDs, two-page listing, one load across properties, clearing, zero mutations/uploads for invalid input, relation append, and edit exit codes.
+- [x] (2026-10-12 22:44 UTC) Updated help and agent input/error contracts and distilled durable decisions into ADRs 0004 and 0005.
+- [x] (2026-10-12 22:49 UTC) Built all Cabal components and both required Nix targets; the Nix check also passed all 268 tests. Formatting and whitespace checks passed.
+- [x] (2026-10-12 22:50 UTC) M3: Live create/set, clearing, local rejection/no-change, genuine API rejection, edit exit contracts, restoration, and cleanup passed.
+- [ ] M3: Close BUG-1 and BUG-2 separately and validate report bundles.
 
 ## Surprises & Discoveries
 
 
-(None recorded during implementation yet.)
+On 2026-10-12, the installed executable reproduced BUG-1 against `scripts/test-people-cli.py`: it sent `ALICE@EXAMPLE.COM` as a people ID with no users request. A live rejected update on the disposable row `3f799d8a-8dd8-814c-9bdf-ce3ef330c209` exited 1 with seven stderr lines, an uncaught exception marker, and a set-cookie header (values deliberately not recorded). The scratch database is `0799a885-a11b-4258-a9cf-a6c2a8af1f03`, with data source `ff0d0870-7db5-48b3-9f70-3c8dfdd90768`, under the existing integration test page in workspace `shinzui`. It and its probe pages must be trashed after validation.
+
+The M1 regression initially reported `1 out of 4 tests failed`: the expected one-line error was instead the fabricated NotionError record, including all dummy response markers and `HasCallStack`. Explicit exit, unrelated IO exception, and asynchronous cancellation probes passed before the boundary was added.
+
+Two overlapping Cabal builds caused temporary-file rename failures. Both runs were interrupted and subsequent Cabal commands are sequential; this is build-directory contention, not a source failure. The live absence check must filter search results by exact title: Notion search also returns partial title matches, so an empty search-result array is not a valid assertion for a failed create.
 
 ## Decision Log
 
 
 On 2026-10-12, combine BUG-1 and BUG-2 because the reported people-property write reproduces both failures. Keep the error boundary process-wide so other API commands and future commands receive the same behavior. Preserve `page edit`'s existing special exit codes. Resolve emails from one complete, paginated users list per command, fetched lazily only when email input occurs. Do not extend the persistent display-name cache in this change: it contains no emails, and a new cache would introduce stale membership and migration concerns. Accept case-insensitive email matching, trim comma-separated entries, reject empty entries inside nonempty comma lists and non-UUID/non-email values, and reject missing or ambiguous email matches locally.
 
+On 2026-10-12, normalize CR/LF inside `formatNotionError` itself, so local callers such as page edit also receive sanitized code/message/request-ID fields. The boundary still catches only NotionError; no exit or cancellation handling is broadened. Keep the pure parser strict as well as the command preflight, and add a local HTTP regression fixture to verify the actual executable and transport without credentials.
+
 ## Outcomes & Retrospective
 
 
-(To be filled during implementation. Before completion, summarize acceptance evidence for each report and promote durable decisions into `docs/adr/`.)
+M1 is verified: the regression changed from one failing probe to all four passing, and all 268 Haskell tests passed. M2 is verified against both pure/loader tests and all 25 actual executable HTTP scenarios. `nix develop -c cabal build all`, `nix fmt`, and `nix build .#notion-cli-exe .#checks.aarch64-darwin.notion-cli-test -L --no-link` exited zero; the Nix check also reported 268 tests passing. Live acceptance also passed in workspace `shinzui`: both commands assigned the known visible person ID `e62befc8-9da3-492f-8d4b-7c2ee2684cfb`, clearing and invalid-input/no-change checks passed, genuine API errors were sanitized, and edit exits 2 and 3 were retained. All disposable resources were trashed after restoring the baseline row. Separate report closure remains pending. Durable context has been distilled into ADRs 0004 and 0005, which retain the intentional exclusion of persistent email caching and preserve page edit exit contracts.
 
 ## Context and Orientation
 
@@ -62,6 +79,8 @@ This is a Haskell command-line application. `notion-cli-core/` contains shared p
 `notion-cli-exe/src/NotionCli/Commands/Page/PropertyParse.hs` currently wraps every people entry in `UUID`; the UUID wrapper itself does not validate. `handleAssignment` and `parseAndResolve` in `notion-cli-exe/src/NotionCli/Commands/Page/Handler.hs` serve both commands. `notion-cli-exe/src/NotionCli/UserCache.hs` stores only workspace/user-ID/display-name triples. `NotionCli.Cli.mkUserNameResolver` is an ID-to-display-name resolver for printing, not an email-to-ID resolver. `NotionCli.Pagination.fetchAll` already supports paginated `listUsers`.
 
 `notion-cli-exe/src/NotionCli/Error.hs` has `formatNotionError`, which returns `ntn: CODE: MESSAGE` and an optional request ID. Most handlers call Methods directly. `page edit` catches failures locally. [ADR 0002](../adr/0002-page-content-edits-use-exact-match-markdown-updates.md) reserves edit exit 2 for usage problems and 3 for content mismatches; other commands fail with exit 1. In `mori://shinzui/notion-client`, source `src/Notion/V1/Users.hs` models optional person emails, and `src/Notion/V1/Error.hs` defines NotionError with attached response data.
+
+The durable decisions are recorded in [ADR 0004](../adr/0004-people-property-inputs-resolve-visible-workspace-users.md), which specifies command-local visible-user resolution and pre-write validation, and [ADR 0005](../adr/0005-contain-notion-errors-at-the-executable-boundary.md), which specifies the typed boundary and preservation of command-owned exit codes.
 
 ## Plan of Work
 
@@ -129,6 +148,14 @@ Unit tests are repeatable and need no credentials. Live property writes replace 
 ## Interfaces and Dependencies
 
 
-Add pure `resolvePeopleEntries :: Vector UserObject -> Text -> Either Text [UUID]` and a loader whose callback returns `IO (Vector UserObject)`, memoized for a single invocation. Add `withNotionErrorBoundary :: IO () -> IO ()` in Error.hs. Export `normalizeUUID :: Text -> Either Text Text` from Url.hs with strict digit/hyphen checks. Continue using `peopleValue` for request encoding. Use the released `mori://shinzui/notion-client/packages/notion-client` APIs; no dependency version change or SQLite schema change is needed.
+The command-level HTTP regression fixture is `scripts/test-people-cli.py`. After `cabal build all`, locate the built executable with `nix develop -c cabal list-bin ntn` and run `python3 scripts/test-people-cli.py BUILT_EXECUTABLE_PATH`. It creates only a temporary local config and an HTTP server on loopback, requires no credentials, and asserts outbound property UUIDs, pagination and request counts, zero writes/uploads on invalid input, and error exit/stream contracts. Its pre-fix run failed because an email was encoded as a user ID.
+
+Add pure `resolvePeopleEntries :: Vector UserObject -> Text -> Either Text [UUID]` and a loader whose callback returns `IO (Vector UserObject)`, memoized for a single invocation. Add `withNotionErrorBoundary :: IO () -> IO ()` in Error.hs. Export `normalizeUUID :: Text -> Either Text Text` from Url.hs with strict digit/hyphen checks. Continue using `peopleValue` for request encoding. Use the released `mori://shinzui/notion-client/packages/notion-client` APIs; no dependency version change or SQLite schema change is needed. The pure property parser now also uses the resolver with an empty directory, so direct callers cannot encode unchecked email text as a UUID. Email resolution for commands supplies the live directory. Tests use process isolation for error probes, so parallel Tasty cases never redirect shared handles.
 
 Revision note (2026-10-12): Created after auditing current command handlers, request encoders, tests, local ADRs, and the source reports. This document plans implementation; it does not claim the requests are delivered.
+
+Revision note (2026-10-12): Implementation started with process-level regression probes, a credential-free HTTP fixture, strict UUID and email classification, and a command-local users-directory loader. Captured pre-fix fixture and live failure evidence; milestones remain unchecked until their validations pass.
+
+Revision note (2026-10-12): M1 and pure M2 validation passed after the intended red boundary regression. Executable fixture, live behavior, report closure, and packaging checks remain pending.
+
+Revision note (2026-10-12): All 25 HTTP command scenarios and both Nix targets passed. The fixture uses the documented `--replace`/`--with` edit flags. Live create absence checks compare exact titles because Notion returns partial search matches; final live acceptance is still underway.

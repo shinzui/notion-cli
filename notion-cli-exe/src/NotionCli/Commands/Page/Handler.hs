@@ -31,7 +31,7 @@ import Notion.V1.Error (APIErrorCode (..), NotionError (..))
 import Notion.V1.Pages (PageObject (..), mkCreatePage, mkUpdatePage)
 import Notion.V1.Pages qualified as Pages
 import Notion.V1.Properties (PropertySchema (..))
-import Notion.V1.PropertyValue (PropertyValue (..), RelationRef (..), fileUploadFilesValue, relationValue, titleValue)
+import Notion.V1.PropertyValue (PropertyValue (..), RelationRef (..), fileUploadFilesValue, peopleValue, relationValue, titleValue)
 import Notion.V1.RichText (RichText (..), RichTextContent (..), TextContent (..), defaultAnnotations)
 import NotionCli.Alias (setAlias, withAliasDb)
 import NotionCli.Alias.Resolve (resolveIdOrAlias)
@@ -40,6 +40,7 @@ import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Commands.Page.Edit (EditInputs (..), EditUsageError (..), buildEditRequest, decodeReplaceFile, diagnoseMismatches, renderMismatch, requestUpdates, summarizeNotionMessage)
 import NotionCli.Commands.Page.Links (extractLinks, printLinks, printLinksJson)
 import NotionCli.Commands.Page.MarkdownReport (MarkdownMode (..), MarkdownReport (..), buildMarkdownReport)
+import NotionCli.Commands.Page.PeopleResolve (newMethodsPeopleResolver)
 import NotionCli.Commands.Page.Print (extractTitle, printPage, printPageJson, printPageProps, printPagePropsJson)
 import NotionCli.Commands.Page.PropertyParse (parsePropertyValue)
 import NotionCli.Commands.Page.Types (AssignOp (..), MarkdownSource (..), OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageEditOpts (..), PageGetOpts (..), PageLinksOpts (..), PagePropsOpts (..), PageSetOpts (..), ParentRef (..))
@@ -132,7 +133,8 @@ handlePageCommand resolveUser fzfConfig config methods = \case
               PageObject {properties = p} <- retrievePage methods uuid
               pure p
             else pure Map.empty
-        parsedProps <- mapM (handleAssignment createMissingOptions dir (workspaceName config) schemaMap currentProps) propAssignments
+        resolvePeople <- newMethodsPeopleResolver methods
+        parsedProps <- mapM (handleAssignment resolvePeople createMissingOptions dir (workspaceName config) schemaMap currentProps) propAssignments
         fileProps <- mapM (uploadFileAssignment methods) fileAssignments
         let allProps = parsedProps <> fileProps
             update = mkUpdatePage (Map.fromList allProps)
@@ -172,7 +174,8 @@ handlePageCommand resolveUser fzfConfig config methods = \case
               TextIO.hPutStrLn stderr "Error: --prop/--file require a database or data-source parent. This page has a page parent with no schema."
               exitFailure
             Just schemaMap -> do
-              pProps <- mapM (handleAssignment False dir (workspaceName config) schemaMap Map.empty) propAssignments
+              resolvePeople <- newMethodsPeopleResolver methods
+              pProps <- mapM (handleAssignment resolvePeople False dir (workspaceName config) schemaMap Map.empty) propAssignments
               fProps <- mapM (uploadFileAssignment methods) fileAssignments
               pure (pProps <> fProps)
         else pure []
@@ -332,8 +335,8 @@ handlePageEdit config methods opts = do
         Right bytes -> pure bytes
 
 -- | Handle a property assignment with support for =, +=, and -= operators.
-handleAssignment :: Bool -> FilePath -> Text -> Map.Map Text PropertySchema -> Map.Map Text PropertyValue -> (Text, AssignOp, Text) -> IO (Text, PropertyValue)
-handleAssignment createMissing dir workspace schemaMap currentProps (propName, op, rawValue) =
+handleAssignment :: (Text -> IO (Either Text [UUID])) -> Bool -> FilePath -> Text -> Map.Map Text PropertySchema -> Map.Map Text PropertyValue -> (Text, AssignOp, Text) -> IO (Text, PropertyValue)
+handleAssignment resolvePeople createMissing dir workspace schemaMap currentProps (propName, op, rawValue) =
   case Map.lookup propName schemaMap of
     Nothing -> do
       let available = Map.keys schemaMap
@@ -341,12 +344,12 @@ handleAssignment createMissing dir workspace schemaMap currentProps (propName, o
       exitFailure
     Just schema -> case op of
       OpReplace -> do
-        pv <- parseAndResolve createMissing dir workspace schema rawValue
+        pv <- parseAndResolve resolvePeople propName createMissing dir workspace schema rawValue
         pure (propName, pv)
       OpAppend -> do
         case schema of
           RelationSchema {} -> do
-            newPv <- parseAndResolve createMissing dir workspace schema rawValue
+            newPv <- parseAndResolve resolvePeople propName createMissing dir workspace schema rawValue
             let existingIds = extractRelationIds (Map.lookup propName currentProps)
                 newIds = extractRelationIdsFromValue newPv
                 merged = existingIds <> filter (`notElem` existingIds) newIds
@@ -357,7 +360,7 @@ handleAssignment createMissing dir workspace schemaMap currentProps (propName, o
       OpRemove -> do
         case schema of
           RelationSchema {} -> do
-            removePv <- parseAndResolve createMissing dir workspace schema rawValue
+            removePv <- parseAndResolve resolvePeople propName createMissing dir workspace schema rawValue
             let existingIds = extractRelationIds (Map.lookup propName currentProps)
                 removeIds = extractRelationIdsFromValue removePv
                 remaining = filter (`notElem` removeIds) existingIds
@@ -366,14 +369,22 @@ handleAssignment createMissing dir workspace schemaMap currentProps (propName, o
             TextIO.hPutStrLn stderr $ "Error: Operator '-=' is only supported for relation properties, not " <> propValueType schema
             exitFailure
 
--- | Parse a raw value and resolve any aliases in relation IDs.
-parseAndResolve :: Bool -> FilePath -> Text -> PropertySchema -> Text -> IO PropertyValue
-parseAndResolve createMissing dir workspace schema rawValue =
-  case parsePropertyValue createMissing schema rawValue of
-    Left err -> do
-      TextIO.hPutStrLn stderr $ "Error: " <> err
-      exitFailure
-    Right pv -> resolveRelationIds dir workspace schema pv
+-- | Resolve people entries or parse a raw value and resolve relation aliases.
+parseAndResolve :: (Text -> IO (Either Text [UUID])) -> Text -> Bool -> FilePath -> Text -> PropertySchema -> Text -> IO PropertyValue
+parseAndResolve resolvePeople propName createMissing dir workspace schema rawValue =
+  case schema of
+    PeopleSchema {} -> do
+      result <- resolvePeople rawValue
+      case result of
+        Left err -> do
+          TextIO.hPutStrLn stderr $ "Error: Property '" <> propName <> "': " <> Text.replace "\r" " " (Text.replace "\n" " " err)
+          exitFailure
+        Right ids -> pure (peopleValue ids)
+    _ -> case parsePropertyValue createMissing schema rawValue of
+      Left err -> do
+        TextIO.hPutStrLn stderr $ "Error: " <> err
+        exitFailure
+      Right pv -> resolveRelationIds dir workspace schema pv
 
 -- | Extract relation UUIDs from an existing property value.
 extractRelationIds :: Maybe PropertyValue -> [UUID]

@@ -101,3 +101,13 @@ The user can run `ntn help <topic>` for detailed guides on:
 - For filtering and sorting on `datasource query`, consult `ntn help filtering`.
 - When creating pages with rich content, write markdown to a temp file and use `--markdown FILE`.
 - API requests have a 60-second response-header timeout and retry documented transient failures up to two times; report the typed error code and request ID when troubleshooting.
+
+People properties on `page create` and `page set` accept comma-separated
+user emails, UUIDs, or mixtures. Trim spaces; emails match case-insensitively
+against visible person users. Hidden emails and bots require UUIDs from
+`ntn user list`. Missing/ambiguous emails, malformed UUIDs, and empty list
+entries fail before writes or uploads. An empty value (`--prop 'People='`)
+clears the property. `+=` and `-=` remain relation-only.
+Uncaught Notion API rejections print one stderr line with code, message,
+and optional request ID and exit 1, without response headers or a backtrace.
+`page edit` retains usage exit 2 and mismatch/validation exit 3.

@@ -37,3 +37,12 @@ CURRENT BOT IDENTITY
   Use --json for raw JSON output:
 
     ntn user me --json
+
+PEOPLE PROPERTY INPUTS
+
+  "page create" and "page set" accept a comma-separated mixture of
+  person emails and user UUIDs for people properties. Emails match
+  case-insensitively against all users visible to the integration.
+  Missing or ambiguous matches fail before writes or uploads. Bots
+  and people with no visible email require UUID input instead.
+  UUID-only assignments do not request the users directory.

@@ -27,6 +27,7 @@ import Notion.V1.PropertyValue
     urlValue,
   )
 import Notion.V1.RichText (RichText (..), RichTextContent (..), TextContent (..), defaultAnnotations)
+import NotionCli.Commands.Page.PeopleResolve (resolvePeopleEntries)
 import Text.Read (readMaybe)
 
 -- | Parse a raw text value into a PropertyValue based on the property's schema.
@@ -83,8 +84,7 @@ parsePropertyValue createMissing schema rawValue = case schema of
     let ids = map (UUID . Text.strip) (Text.splitOn "," rawValue)
      in Right $ relationValue ids
   PeopleSchema {} ->
-    let ids = map (UUID . Text.strip) (Text.splitOn "," rawValue)
-     in Right $ peopleValue ids
+    peopleValue <$> resolvePeopleEntries Vector.empty rawValue
   FilesSchema {} ->
     if Text.null rawValue
       then Right $ filesValue []

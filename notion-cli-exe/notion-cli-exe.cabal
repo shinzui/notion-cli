@@ -98,6 +98,7 @@ library
     NotionCli.Commands.Page.Links
     NotionCli.Commands.Page.MarkdownReport
     NotionCli.Commands.Page.Parser
+    NotionCli.Commands.Page.PeopleResolve
     NotionCli.Commands.Page.Print
     NotionCli.Commands.Page.PropertyParse
     NotionCli.Commands.Page.Types
@@ -196,14 +197,18 @@ test-suite notion-cli-test
     NotionCli.Commands.Page.MarkdownReportTest
     NotionCli.Commands.Page.Parser
     NotionCli.Commands.Page.ParserTest
+    NotionCli.Commands.Page.PeopleResolve
+    NotionCli.Commands.Page.PeopleResolveTest
     NotionCli.Commands.Page.PropertyParse
     NotionCli.Commands.Page.PropertyParseTest
     NotionCli.Commands.Page.Types
     NotionCli.Commands.Search.Print
     NotionCli.Commands.Search.PrintTest
     NotionCli.Error
+    NotionCli.ErrorTest
     NotionCli.Markdown.ChunkTest
     NotionCli.Markdown.ToBlocksTest
+    NotionCli.Pagination
     NotionCli.RuntimeTest
     NotionCli.UrlTest
 
@@ -219,6 +224,7 @@ test-suite notion-cli-test
     notion-cli-core,
     notion-client >=0.8 && <0.9,
     optparse-applicative >=0.18 && <0.20,
+    process >=1.6 && <1.8,
     scientific >=0.3 && <0.4,
     tasty >=1.5 && <1.6,
     tasty-hunit >=0.10 && <0.11,

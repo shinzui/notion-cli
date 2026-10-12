@@ -14,22 +14,30 @@ import NotionCli.Commands.Group.RenderTest qualified
 import NotionCli.Commands.Page.EditTest qualified
 import NotionCli.Commands.Page.MarkdownReportTest qualified
 import NotionCli.Commands.Page.ParserTest qualified
+import NotionCli.Commands.Page.PeopleResolveTest qualified
 import NotionCli.Commands.Page.PropertyParseTest qualified
 import NotionCli.Commands.Search.PrintTest qualified
+import NotionCli.ErrorTest qualified
 import NotionCli.Markdown.ChunkTest qualified
 import NotionCli.Markdown.ToBlocksTest qualified
 import NotionCli.RuntimeTest qualified
 import NotionCli.UrlTest qualified
+import System.Environment (getArgs)
 import Test.Tasty
 
 main :: IO ()
-main = defaultMain tests
+main = do
+  args <- getArgs
+  case args of
+    ["--error-probe", mode] -> NotionCli.ErrorTest.runProbe mode
+    _ -> defaultMain tests
 
 tests :: TestTree
 tests =
   testGroup
     "ntn"
-    [ NotionCli.UrlTest.tests,
+    [ NotionCli.ErrorTest.tests,
+      NotionCli.UrlTest.tests,
       NotionCli.Commands.DataSource.FilterTest.tests,
       NotionCli.Commands.DataSource.ParserTest.tests,
       NotionCli.Commands.DataSource.PropertyUpdateTest.tests,
@@ -40,6 +48,7 @@ tests =
       NotionCli.CodeLanguageTest.tests,
       NotionCli.RuntimeTest.tests,
       NotionCli.Commands.Page.PropertyParseTest.tests,
+      NotionCli.Commands.Page.PeopleResolveTest.tests,
       NotionCli.Commands.Page.EditTest.tests,
       NotionCli.Commands.Page.MarkdownReportTest.tests,
       NotionCli.Commands.Page.ParserTest.tests,

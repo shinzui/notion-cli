@@ -121,7 +121,7 @@ CREATING A PAGE WITH PROPERTIES
   "ntn help filtering" for the full value-format reference by
   property type.
 
-  The += and -= operators (append / remove for relation and people
+  The += and -= operators (append / remove for relation
   properties) are only supported by "ntn page set", not "page create":
   at create time there is no existing value to append to.
 
@@ -259,11 +259,26 @@ SETTING PAGE PROPERTIES
     phone_number       Any text value
     title / rich_text  Any text value
     multi_select       Comma-separated option names
-    relation / people  Comma-separated UUIDs
+    relation          Comma-separated UUIDs or aliases
+    people            Comma-separated user emails, UUIDs, or a mixture
 
   Read-only properties (formula, rollup, created_time, created_by,
   last_edited_time, last_edited_by, unique_id, verification) cannot
   be set and will produce an error message.
+
+  People inputs accept UUIDs with 32 hexadecimal digits or the usual
+  8-4-4-4-12 form. Emails match case-insensitively against person users
+  visible to the integration; bots and users without visible emails
+  cannot be matched by email. Use a UUID from "ntn user list" instead.
+  Spaces around comma-separated entries are ignored. Missing or
+  ambiguous emails, malformed IDs, and empty entries inside a nonempty
+  list fail locally, before any property write or file upload.
+  An empty or whitespace-only value clears the people property:
+
+    ntn page set my-task --prop 'Stakeholders='
+
+  These people rules also apply to "page create". The += and -=
+  operators are supported only for relation properties.
 
   If an invalid property name is provided, the error message lists
   all available properties. If an invalid value is provided for a
@@ -289,3 +304,11 @@ WORKSPACE SELECTION
   Override the workspace for a single command with the -w flag:
 
     ntn -w work page get weekly
+
+API ERRORS
+
+  Rejected Notion API requests print "Error: ntn: CODE: MESSAGE"
+  on one stderr line, with a request ID when available, and exit 1.
+  Response headers, cookies, and exception backtraces are omitted.
+  "page edit" retains its specific usage and mismatch exit codes,
+  2 and 3, described above.

@@ -1,11 +1,33 @@
 module NotionCli.Url
   ( looksLikeNotionUrl,
     extractIdFromUrl,
+    normalizeUUID,
   )
 where
 
 import Data.Text qualified as Text
 import NotionCli.Prelude
+
+-- | Validate a compact or 8-4-4-4-12 UUID and return lowercase hyphenated text.
+normalizeUUID :: Text -> Either Text Text
+normalizeUUID raw
+  | Text.length raw == 32 && Text.all isHexChar raw = Right (hyphenate raw)
+  | map Text.length groups == [8, 4, 4, 4, 12]
+      && all (Text.all isHexChar) groups =
+      Right (Text.toLower raw)
+  | otherwise = Left "Expected a UUID with 32 hexadecimal digits or the 8-4-4-4-12 form."
+  where
+    groups = Text.splitOn "-" raw
+    hyphenate t =
+      Text.toLower $
+        Text.intercalate
+          "-"
+          [ Text.take 8 t,
+            Text.take 4 (Text.drop 8 t),
+            Text.take 4 (Text.drop 12 t),
+            Text.take 4 (Text.drop 16 t),
+            Text.drop 20 t
+          ]
 
 -- | Does this string look like a Notion URL?
 --
