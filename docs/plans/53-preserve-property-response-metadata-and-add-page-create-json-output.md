@@ -16,6 +16,11 @@ provenance:
       at: 2026-10-12T21:05:28Z
       mode: "other"
       note: "Filled initial plan after source audit; linked individual Mina intentions and acceptance criteria."
+    - model: "gpt-6.1-sol"
+      harness: "codex-cli"
+      at: 2026-10-12T22:57:07Z
+      mode: "update"
+      note: "Linked upstream response-metadata work to notion-client improvement request IR-1."
 ---
 
 # Preserve property response metadata and add page-create JSON output
@@ -37,6 +42,8 @@ Scripts will receive property IDs, property type discriminators, and the actual 
 - [ ] M2: Consume the published release and switch all affected CLI property output to response encoders.
 - [ ] M3: Add page-create --json with clean output through chunking and alias creation.
 - [ ] M4: Run metadata, pagination, and create-output acceptance; close BUG-3 and IR-5 independently.
+
+The upstream portion of M1 is requested by `mori://shinzui/notion-client/okf/improvement-requests/concepts/IR-1`. Its acceptance includes retention of relation completeness, public response encoders, unchanged mutation encoding, compatibility checks, and a published release. Creating that request does not complete M1.
 
 ## Surprises & Discoveries
 
@@ -146,3 +153,5 @@ Unit fixtures do not call Notion. Live creates always create another page on ret
 Proposed upstream functions are `propertyValueResponseJSON :: PropertyValue -> Aeson.Value` and `pageResponseJSON :: PageObject -> Aeson.Value`. Add retained relation response metadata using an optional Bool and update constructors/smart constructors consistently. Their final released names must be recorded here if changed. New create JSON reuses pageResponseJSON. Use canonical `mori://shinzui/notion-client/packages/notion-client` and `mori://shinzui/notion-client/packages/notion-client-effectful`; select compatible published versions only after registry/tag verification.
 
 Revision note (2026-10-12): Created after auditing current command handlers, request encoders, tests, local ADRs, and the source reports. This document plans implementation; it does not claim the requests are delivered.
+
+Revision note (2026-10-12): Linked M1 to the upstream improvement request `mori://shinzui/notion-client/okf/improvement-requests/concepts/IR-1` so upstream delivery and publication can be tracked independently of the CLI implementation.
