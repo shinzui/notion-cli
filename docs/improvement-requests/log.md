@@ -1,6 +1,7 @@
 # Bundle Update Log
 
 ## 2026-10-12
+* **Update**: IR-4 completed by ExecPlan 55: grouped JSON file/stdin filters match a live eight-row truth table and direct API; legacy flags retain their meaning; 364 unit tests and command fixture pass; scratch database trashed.
 * **Update**: Completed by ExecPlan 57: soft breaks join with spaces; both explicit hard breaks preserve newlines in parser and live fixtures.
 * **Update**: Completed by ExecPlan 57: block Markdown opt-in and existing comment Markdown passed live annotations, links, code, mentions, replies and plain-mode checks.
 * **Update**: Completed by ExecPlan 57: strict user/page mentions passed parser fixtures and live page creation; scratch resources trashed.

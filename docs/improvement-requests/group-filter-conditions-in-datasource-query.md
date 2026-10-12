@@ -9,7 +9,19 @@ generated:
   by: anthropic-claude-code/claude-opus-5-5
   at: "2026-10-12T20:40:00Z"
 requestId: IR-4
-status: proposed
+status: completed
+completedAt: "2026-10-12T23:43:36Z"
+resolution: >-
+  Delivered in docs/plans/55-support-grouped-data-source-filters-through-json-input.md.
+  --filter-json FILE (or - for stdin) preserves nested AND/OR filters, validates
+  malformed/unsupported shapes locally, and retains safe completeness behavior.
+  AC-1 passed against eight live disposable rows: Proposed AND (A OR B) returned
+  exactly three expected IDs and matched the equivalent direct API request,
+  for file, stdin, and database-ID inputs. Sorting and limit 2 passed too.
+  AC-2 passed with all existing filter tests unchanged and a live legacy flat OR
+  query returning six expected rows. All 364 unit tests and the credential-free
+  CLI fixture pass. Scratch resources were trashed and verified.
+  See docs/adr/0008-validate-grouped-json-filters-before-query-dispatch.md.
 origin: mori://shinzui/tan-os
 acceptanceCriteria:
   - id: AC-1
@@ -23,7 +35,7 @@ acceptanceCriteria:
     statement: Existing `--where`, `--filter-status` and `--filter-logic` usage keeps its current meaning.
     verification: Existing filter tests pass unchanged.
 targetPlan: docs/plans/55-support-grouped-data-source-filters-through-json-input.md
-timestamp: "2026-10-12T21:05:28Z"
+timestamp: "2026-10-12T23:43:36Z"
 ---
 
 # Group filter conditions in datasource query
@@ -52,4 +64,18 @@ Either one covers the case above. The second also covers anything the flags can'
 
 ## Implementation planning
 
-Linked to [Support grouped data-source filters through JSON input](../plans/55-support-grouped-data-source-filters-through-json-input.md) on 2026-10-12. Intention: `intention_01m4ryjfane3av70gtxv3pzmnq`. This report remains open until its acceptance is verified.
+Linked to [Support grouped data-source filters through JSON input](../plans/55-support-grouped-data-source-filters-through-json-input.md) on 2026-10-12. Intention: `intention_01m4ryjfane3av70gtxv3pzmnq`. Both acceptance criteria passed during implementation; the report is completed.
+
+## Acceptance evidence
+
+On 2026-10-12, workspace `shinzui` used disposable database
+`a25def59-ce49-4374-9869-44f3da66c21d` and data source
+`8c0f2233-290b-4311-834e-39e336663cf5`. Eight rows covered every combination
+of Proposed/Other and the A/B checkboxes. The CLI and direct API returned only
+`3f799d8a-8dd8-81c4-affe-deedab3c241a`,
+`3f799d8a-8dd8-81b2-89c2-ff1c105b94bc`, and
+`3f799d8a-8dd8-81dc-a350-d80b3b724fb4` for the nested condition. File and stdin
+inputs and the database-ID resolution path returned identical sets, exit 0.
+The legacy `--filter-status Proposed --where A:eq:true --filter-logic or`
+returned six rows, preserving its flat OR meaning. The scratch database was
+trashed and its `in_trash` state verified.

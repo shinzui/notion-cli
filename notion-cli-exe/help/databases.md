@@ -149,6 +149,20 @@ QUERYING A DATA SOURCE
 
   Multiple filters are combined with AND logic.
 
+GROUPED FILTERS
+
+  --filter-json FILE accepts a standalone UTF-8 Notion filter object
+  with nested and/or groups (at most two compound levels). Use - for
+  stdin. Do not wrap the object in a "filter" field:
+
+    ntn datasource query my-source --filter-json filter.json --json
+    cat filter.json | ntn datasource query my-source --filter-json - --limit 2
+
+  It is exclusive with --where, --filter, --filter-status, and explicit
+  --filter-logic. --sort and --limit still work. Invalid or unsupported
+  shapes fail locally before any query. See "ntn help filtering" for
+  a Status AND (A OR B) example and completeness behavior.
+
 ADVANCED FILTERING
 
   Use --where for schema-aware filtering across all property types.

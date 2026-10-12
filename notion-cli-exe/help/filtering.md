@@ -194,6 +194,48 @@ COMPOUND LOGIC (AND / OR)
     ntn datasource query my-source \
       --filter-status "In Progress" --where 'Priority:eq:High'
 
+GROUPED FILTERS FROM JSON
+
+  Use --filter-json FILE for nested AND/OR groups or modeled conditions
+  beyond --where, including formulas and rollups. The UTF-8 file contains
+  the filter object itself, without a top-level "filter" wrapper or query
+  fields. For Status is Proposed AND (A is checked OR B is checked), save:
+
+    {
+      "and": [
+        {"property": "Status", "status": {"equals": "Proposed"}},
+        {"or": [
+          {"property": "A", "checkbox": {"equals": true}},
+          {"property": "B", "checkbox": {"equals": true}}
+        ]}
+      ]
+    }
+
+  Then query with a file, or read the same JSON from stdin using -:
+
+    ntn datasource query my-source --filter-json filter.json --json
+    cat filter.json | ntn datasource query my-source --filter-json - --json
+    ntn datasource query my-source --filter-json filter.json --sort 'Name:asc' --limit 2
+
+  Property names or IDs and values are JSON strings; commas, colons,
+  and spaces need no special CLI delimiter escaping. At most two compound
+  levels are allowed: an outer and/or with inner and/or groups and leaves.
+  Empty groups, malformed or unsupported conditions, and fields that
+  would be discarded are rejected locally with a JSON path such as
+  $.and[1].or[0].checkbox. Raw filters are not checked against the schema
+  locally; the server validates property names/IDs and types.
+
+  --filter-json cannot be combined with --where, --filter, --filter-status,
+  or an explicitly supplied --filter-logic (including and). Sorting,
+  --limit, human/JSON output, and database aliases remain available.
+
+  Unlimited queries without explicit sorts can safely continue through
+  result windows with an outer AND containing an OR. A top-level OR or
+  explicit sort uses cursor pagination; if Notion reports an incomplete
+  unlimited query, ntn exits nonzero instead of printing partial results.
+  Use --limit for an intentionally bounded result.
+
+
 SORTING
 
   Use --sort to control result order. The format is PROPERTY:asc

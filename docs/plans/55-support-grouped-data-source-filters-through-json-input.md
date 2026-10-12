@@ -31,23 +31,24 @@ This ExecPlan is a living document. Keep Progress, Surprises & Discoveries, Deci
 ## Purpose / Big Picture
 
 
-One datasource query will be able to express a condition AND an OR group, or other supported nested filters, using `--filter-json FILE`. Existing --where, legacy filters, and --filter-logic retain their meanings.
+One datasource query can express a condition AND an OR group, or other supported nested filters, using `--filter-json FILE`. Existing --where, legacy filters, and --filter-logic retain their meanings.
 
 [IR-4](../improvement-requests/group-filter-conditions-in-datasource-query.md) has intention `intention_01m4ryjfane3av70gtxv3pzmnq`. The first intention is the primary frontmatter intention. In a combined plan, retain the other intentions here and include an `Intention:` trailer for every report a commit advances, together with an `ExecPlan: docs/plans/55-support-grouped-data-source-filters-through-json-input.md` trailer. Complete each report only when its own acceptance passes.
 
 ## Progress
 
 
-- [x] (2026-10-12 23:45 UTC) M1: Added strict UTF-8 file/stdin decoding, path-specific validation, explicit filter-logic tracking, and mutually exclusive filter preflight.
-- [x] (2026-10-12 23:45 UTC) M2: Integrated filters before source resolution; guarded compound depth and inspected actual time-window requests. Local CLI truth-table, pagination, limit, sort, database resolution, legacy OR, and zero-network failure checks pass.
-- [ ] M3: Document and validate nested-filter results, then close IR-4.
+- [x] (2026-10-12 23:42 UTC) M1: Added strict UTF-8 file/stdin decoding, path-specific validation, explicit filter-logic tracking, and mutually exclusive filter preflight.
+- [x] (2026-10-12 23:42 UTC) M2: Integrated filters before source resolution; guarded compound depth and inspected actual time-window requests. Local CLI truth-table, pagination, limit, sort, database resolution, legacy OR, and zero-network failure checks pass.
+- [x] (2026-10-12 23:43 UTC) M3 acceptance: Live eight-row truth table matches direct API for file, stdin, and database-ID queries; sorted limit 2 and legacy OR pass. Scratch database trashed and verified. Help and assistant catalog updated; IR-4 completed with bundle log evidence.
+- [x] (2026-10-12 23:46 UTC) M3 final checks: Packaged query/filtering/databases help verified; Nix executable and test builds, formatting, whitespace, and both report checks passed. ADR distillation complete in ADR 0008.
 
 ## Surprises & Discoveries
 
 
 The upstream decoder accepts unknown filters/conditions and can discard extra keys. Validation now rejects unknown conditions recursively, then compares the decoded filter's JSON encoding with the original value; any difference reports the first changed JSON path. This retains every modeled leaf type without a second condition grammar.
 
-The pre-implementation parser regression failed with one of 298 tests failing because `--filter-json` was unrecognized. The depth/unknown regressions then failed with two of 362 tests failing: `allRowsFilterFor` accepted a third compound level and an unknown child. After implementation all 362 tests passed; additional actual-window and later-cursor regression tests are included in final validation.
+The pre-implementation parser regression failed with one of 298 tests failing because `--filter-json` was unrecognized. The depth/unknown regressions then failed with two of 362 tests failing: `allRowsFilterFor` accepted a third compound level and an unknown child. After implementation all 362 tests passed. Additional actual-window and later-cursor regressions brought the suite to 364 passing tests, also verified by the Nix test build.
 
 Hackage preferred metadata and upstream release tags still agree on notion-client 0.8.0.0 and notion-client-effectful 0.2.0.0. No dependency changes are needed.
 
@@ -61,7 +62,7 @@ On 2026-10-12, use typed decode plus structural re-encoding equality to reject f
 ## Outcomes & Retrospective
 
 
-(To be filled during implementation. Before completion, summarize acceptance evidence for each report and promote durable decisions into `docs/adr/`.)
+IR-4 AC-1 passes against eight live rows covering every Proposed/Other and A/B combination. The nested filter returns exactly the three Proposed rows with A or B true, matching a direct API request. File, stdin, and database-ID forms agree; sorted limit 2 returns two matches. AC-2 passes with existing filter tests unchanged and a live legacy flat OR returning six rows. All 364 unit tests and the local HTTP CLI fixture pass. ADR 0008 records the durable validation and time-window contract. All packaged help, Cabal/Nix build and test checks, formatting, whitespace, and report validation passed. No work remains. The reusable HTTP fixture complements the live comparison by forcing cursor pagination and incomplete responses without credentials. Existing unrelated compiler warnings remain unchanged.
 
 ## Context and Orientation
 
@@ -72,7 +73,7 @@ This is a Haskell command-line application. `notion-cli-core/` contains shared p
 
 `notion-cli-exe/src/NotionCli/Commands/DataSource/Parser.hs` constructs DSQueryOpts, whose fields live in Types.hs. Handler.hs merges legacy filters and typed `--where` filters under one And/Or. `notion-cli-exe/src/NotionCli/Commands/DataSource/Filter.hs` validates --where against the source schema. Query.hs chooses whether the upstream complete-row helper may safely add time-window conditions. QueryTest.hs covers incomplete-result refusal, cursor errors, and deduplication.
 
-`mori://shinzui/notion-client`, source `src/Notion/V1/Filter.hs`, provides And, Or, PropertyFilter, TimestampFilter, and UnknownFilter. Aeson decoding accepts unknown shapes, so decoding alone is insufficient local validation. Its source `src/Notion/V1/DataSourceRows.hs` combines filters with created-time windows. The [Notion filter reference](https://developers.notion.com/reference/filter-data-source-entries) permits compound And/Or conditions with at most two compound levels. No additional relevant local ADR exists.
+`mori://shinzui/notion-client`, source `src/Notion/V1/Filter.hs`, provides And, Or, PropertyFilter, TimestampFilter, and UnknownFilter. Aeson decoding accepts unknown shapes, so decoding alone is insufficient local validation. Its source `src/Notion/V1/DataSourceRows.hs` combines filters with created-time windows. The [Notion filter reference](https://developers.notion.com/reference/filter-data-source-entries) permits compound And/Or conditions with at most two compound levels. ADR 0008, added during implementation, records the JSON validation and safe compound-window rules.
 
 ## Plan of Work
 
@@ -163,3 +164,36 @@ Add `decodeFilterJson :: ByteString -> Either Text Filter` and a loader supporti
 Revision note (2026-10-12): Created after auditing current command handlers, request encoders, tests, local ADRs, and the source reports. This document plans implementation; it does not claim the requests are delivered.
 
 Revision note (2026-10-12): Implemented M1/M2 with failing-then-passing regression evidence and a credential-free command fixture. Live acceptance, help updates, final Nix checks, and IR-4 closure remain.
+
+Live acceptance evidence (2026-10-12): workspace `shinzui`, database `a25def59-ce49-4374-9869-44f3da66c21d`, data source `8c0f2233-290b-4311-834e-39e336663cf5`, beneath `test-page`. Eight rows covered every combination. CLI file/stdin/database-ID calls and an equivalent direct API filter returned the same IDs:
+
+```text
+3f799d8a-8dd8-81c4-affe-deedab3c241a
+3f799d8a-8dd8-81b2-89c2-ff1c105b94bc
+3f799d8a-8dd8-81dc-a350-d80b3b724fb4
+```
+
+All calls exited zero. Sorted `--limit 2` returned two matching rows. The legacy flat OR returned six matching rows. The database was trashed through the block update endpoint and its database `in_trash` state verified. No scratch resources remain active. The repeatable credential-free command regression runs as:
+
+```bash
+python3 scripts/test-grouped-filter-cli.py dist-newstyle/build/aarch64-osx/ghc-9.12.4/notion-cli-exe-0.1.0.0/x/ntn/build/ntn/ntn
+```
+
+Its eight-row truth table verifies request filters, every cursor, file/stdin, database resolution, sort/limit, legacy OR, local input rejection with no HTTP requests, and visible refusal of incomplete unlimited results.
+
+Revision note (2026-10-12): Live acceptance and scratch cleanup passed, help/catalog were updated, and IR-4 was closed with evidence. Final packaged checks remain tracked explicitly.
+
+Final validation (2026-10-12): `nix develop -c cabal build all` exited zero. `nix develop -c cabal test notion-cli-test --test-show-details=direct` passed all 364 tests. `nix build .#notion-cli-exe -L` and `nix build .#checks.aarch64-darwin.notion-cli-test -L` exited zero, with the latter running the same 364 tests. `nix fmt` reported no changed files and `git diff --check` passed. Both report checks from `docs/plans/report-triage-2026-10-12.md` passed, reporting 3 bug concepts and 9 improvement-request concepts. Packaged `nix run .#notion-cli-exe -- datasource query --help`, `help filtering`, and `help databases` all exited zero and contained the new option, file/stdin contract, and compound example.
+
+```text
+Before: 1 out of 298 tests failed (--filter-json was unrecognized).
+Depth regressions before guard: 2 out of 362 tests failed.
+Cabal final: All 364 tests passed (0.13s).
+Nix final: All 364 tests passed (0.30s).
+Grouped-filter CLI: truth table, stdin/file, database resolution, pagination,
+sort/limit, legacy OR, zero-network rejection, and incompleteness passed.
+Live: exact three-ID match against the direct API; scratch database trashed.
+Report checks: OK: 3 concepts; OK: 9 concepts.
+```
+
+Revision note (2026-10-12): Completed final validation and IR-4 acceptance, corrected milestone timestamps to observed completion times, and finished the ADR distillation pass. ADR 0008 holds the enduring validation/completeness contract; fixture IDs, regression transcripts, and execution details remain in this plan.

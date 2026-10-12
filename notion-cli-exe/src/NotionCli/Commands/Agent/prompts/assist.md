@@ -39,7 +39,7 @@ read, create, and modify content in their Notion workspace.
 
 ### Data Sources
 - `ntn datasource get [DATASOURCE_ID]` — Get a data source and its schema (also accepts a database ID/alias)
-- `ntn datasource query DATASOURCE_ID` — Query pages and nested data sources with filtering and sorting (use `--where PROP:OP[:VALUE]` for schema-aware filters, `--filter-logic and|or`; also accepts a single-source database ID/alias). Unlimited compatible queries continue safely past Notion's per-query window; incompatible truncated queries fail visibly. Operator tokens are `eq`/`neq`/`not_empty` etc. — an unknown token lists all valid operators.
+- `ntn datasource query DATASOURCE_ID` — Query pages and nested data sources with filtering and sorting (use `--where PROP:OP[:VALUE]` for schema-aware filters, `--filter-logic and|or`; use `--filter-json FILE` (or `-` for stdin) for a standalone Notion filter with nested AND/OR, including formula/rollup leaves, at most two compound levels. Raw JSON is exclusive with `--where`, `--filter`, `--filter-status`, and explicit `--filter-logic`, while sort/limit remain available; also accepts a single-source database ID/alias). Unlimited compatible queries continue safely past Notion's per-query window; incompatible truncated queries fail visibly. Operator tokens are `eq`/`neq`/`not_empty` etc. — an unknown token lists all valid operators.
 - `ntn datasource views [DATASOURCE_ID]` — List views
 - `ntn datasource search QUERY` — Search for data sources by name
 - `ntn datasource add-prop DATASOURCE_ID --name NAME --type TYPE` — Add a property (for select/multi_select/status use `--options "A,B,C"`)
