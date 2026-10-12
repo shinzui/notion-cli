@@ -39,16 +39,20 @@ This ExecPlan is a living document. Keep Progress, Surprises & Discoveries, Deci
 
 
 - [x] (2026-10-12 23:00 UTC) M1: Added --dual parsing and pure schema validation; all 279 tests pass, including exact dual and unchanged single request bodies.
-- [ ] M2: Wire the dual relation into schema updates and exercise both sides live.
+- [x] (2026-10-12 23:02 UTC) M2: Wired validated schemas into the existing update path; all seven HTTP fixture scenarios and live creation/synchronization/default/error checks passed.
 - [ ] M3: Document defaults, record acceptance, and close IR-3.
 
 ## Surprises & Discoveries
 
 
-The pre-fix parser regression failed with an unrecognized `--dual` option: 1 of 269 tests failed. After adding the option and pure modifier, `nix develop -c cabal test notion-cli-test --test-show-details=direct` exits zero with all 279 tests passing. Existing Cabal warnings about unlisted `NotionCli.Pretty` and `NotionCli.RichText` test modules predate this change.
+The pre-fix parser regression failed with an unrecognized `--dual` option: 1 of 269 tests failed. After adding the option and pure modifier, `nix develop -c cabal test notion-cli-test --test-show-details=direct` exits zero with all 279 tests passing. The command-level fixture initially exposed an incomplete response fixture (missing `created_time`); adding the required data source fields made all seven scenarios pass. Live Notion rejects an inaccessible relation target with `validation_error` rather than the fixture's `object_not_found`; both exit 1 with no success output. An attempted `Commitments=` clear hit the existing empty-alias error, so synchronization removal was verified with the supported `Commitments-=ROW_ID` command. This unrelated assignment limitation remains outside scope.
+
+Existing Cabal warnings about unlisted `NotionCli.Pretty` and `NotionCli.RichText` test modules predate this change.
 
 ## Decision Log
 
+
+On 2026-10-12, validate the complete property schema before source resolution so invalid `--dual` arguments make zero API calls. Keep target alias resolution outside scope and use the existing ID contract. Record the durable single-update, server-owned reverse creation rule in [ADR 0006](../adr/0006-create-reverse-relations-through-a-single-schema-update.md).
 
 On 2026-10-12, scope IR-3 to creation of new relations. Converting existing relations is optional in the request and is excluded. Keep `buildPropertySchema`'s current interface, used by database creation too; apply a separate pure relation modifier to the generated schema. Reject --dual for nonrelation properties, missing related data source, or blank reverse names before any mutation.
 
@@ -66,7 +70,7 @@ This is a Haskell command-line application. `notion-cli-core/` contains shared p
 
 `DSAddPropOpts` in `notion-cli-exe/src/NotionCli/Commands/DataSource/Types.hs` holds the schema command options; Parser.hs constructs it in `dsAddPropParser`. `buildPropertySchema` in DataSource/SchemaParse.hs hardcodes `relationType = SingleProperty`. DataSource/Handler.hs's DSAddProp branch sends `SetPropertySchema` through `updateDataSource`. `notion-cli-exe/src/NotionCli/Commands/DataSource/Print.hs` already prints two-way/synced metadata.
 
-`mori://shinzui/notion-client`, source `src/Notion/V1/Properties.hs`, defines `DualProperty {syncedPropertyId :: Maybe Text, syncedPropertyName :: Maybe Text}` and its encoder writes `type: dual_property` with those optional fields. A newly created reverse property has a requested name but no known ID. `docs/plans/18-improve-bidirectional-relations.md` delivered display and incremental row relation edits, not dual-schema creation; do not reopen its completed scope. No additional relevant local ADR was found beyond ADR 0001's dependency policy.
+`mori://shinzui/notion-client`, source `src/Notion/V1/Properties.hs`, defines `DualProperty {syncedPropertyId :: Maybe Text, syncedPropertyName :: Maybe Text}` and its encoder writes `type: dual_property` with those optional fields. A newly created reverse property has a requested name but no known ID. `docs/plans/18-improve-bidirectional-relations.md` delivered display and incremental row relation edits, not dual-schema creation; do not reopen its completed scope. ADR 0005 now defines the executable API-error boundary used by this handler. [ADR 0006](../adr/0006-create-reverse-relations-through-a-single-schema-update.md) records the validated, single-update relation-creation rule. Neither record changes dependency selection.
 
 ## Plan of Work
 
@@ -81,7 +85,7 @@ Extend `notion-cli-exe/test/NotionCli/Commands/DataSource/ParserTest.hs` and Sch
 ### Milestone 2: Send the schema update and verify the reverse property
 
 
-Call applyRelationDual after buildPropertySchema and before updateDataSource in Handler.hs. Use the existing schema update path and error conventions. Do not issue a second PATCH to invent the reverse side; Notion creates it from the dual_property request. Use two disposable data sources, inspect both schemas, create a row on each side, and set a relation using the existing page-set command. Verify that the reverse row reflects the same relation.
+Call applyRelationDual after buildPropertySchema and before source resolution and updateDataSource in Handler.hs. Use the existing schema update path and error conventions. Do not issue a second PATCH to invent the reverse side; Notion creates it from the dual_property request. Use two disposable data sources, inspect both schemas, create a row on each side, and set a relation using the existing page-set command. Verify that the reverse row reflects the same relation.
 
 Run common build/tests and the live commands below. Acceptance is a named synced property on the other data source and working row synchronization. The integration must have access to both sources; an inaccessible target must yield a clear API error without reporting success.
 
@@ -127,7 +131,7 @@ Human output on the left reports `two-way, synced: Commitments`. The right schem
 
 IR-3 AC-1 passes only when the API response and both retrieved schemas show dual_property with the requested reverse name, and a row relation syncs in both directions. AC-2 passes when omission produces exactly the old single_property request and help explains it. Add parser cases for --dual with spaces in a quoted name and pure rejection tests for blank name, missing target, and nonrelation type. Rejection tests prove no update call is made. Existing database-create/schema tests stay passing.
 
-At completion, add evidence to this plan and update the linked report's status and resolution only after its acceptance succeeds. Maintain its bundle log and run the report checks shown in the planning index. Keep implementation progress separate from this planning session.
+At completion, add evidence to this plan and update the linked report's status and resolution only after its acceptance succeeds. Maintain its bundle log and run the report checks shown in `docs/plans/report-triage-2026-10-12.md`. Keep implementation progress separate from this planning session.
 
 ## Idempotence and Recovery
 
@@ -142,3 +146,16 @@ Add `applyRelationDual :: Maybe Text -> PropertySchema -> Either Text PropertySc
 Revision note (2026-10-12): Created after auditing current command handlers, request encoders, tests, local ADRs, and the source reports. This document plans implementation; it does not claim the requests are delivered.
 
 Revision note (2026-10-12): Implemented and validated M1. Handler integration, command-level rejection evidence, live fixtures, documentation, and report closure remain pending.
+
+Live M2 evidence (2026-10-12): the built executable used workspace `shinzui`, with disposable databases under `test-page`. Left database `eed5d6e7-2652-424e-8f4b-941e9cee57de` owns data source `5ea42ae0-9e12-48d6-9de5-567bc1920daa`; right database `40d7a37e-df4d-488b-99cf-8b484e8bb596` owns data source `c27889fe-2e2d-4231-b165-a4ab5a95fab3`. The add response printed `Area ... (two-way, synced: Commitments)`, exit 0. Both retrieved schemas reported `dual_property`: left Area ID `i%7COF` synced to right Commitments ID `puGv`, and vice versa.
+
+Left row `3f799d8a-8dd8-812c-be79-f11a62767ba5` was linked to right row `3f799d8a-8dd8-81e2-b935-ce6ac1a9a2ba` using `page set LEFT --prop Area=RIGHT`; retrieving the right row showed the left ID. Removing the left ID through `page set RIGHT --prop Commitments-=LEFT` emptied the left relation. Adding it back through `Commitments+=LEFT` restored the right ID on the left row. All six commands exited zero. Creating `One-way probe` without --dual returned `single_property`, exit 0, and the right schema remained exactly unchanged. The inaccessible-target probe exited 1 with `validation_error: Cannot create relation ... for property Inaccessible probe`, no stdout, and an unchanged source schema.
+
+```text
+All 279 tests passed (0.11s)
+All 7 relation CLI scenarios passed (no credentials).
+```
+
+The repeatable command-level test is `python3 scripts/test-dual-relation-cli.py BUILT_EXECUTABLE_PATH`; find the path using `nix develop -c cabal list-bin ntn`. It checks four local invalid-input cases with zero HTTP calls, both exact request shapes with one GET/one PATCH, and the API rejection path without success output. No additional Haskell test module was needed, since both pure test modules were already registered.
+
+Revision note (2026-10-12): Completed M2 with a single schema update, pre-resolution validation, HTTP regression evidence, and live two-way/default/error acceptance. Documented the durable rule in ADR 0006. M3 and final packaging/cleanup remain pending.

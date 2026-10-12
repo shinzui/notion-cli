@@ -30,7 +30,7 @@ import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Commands.DataSource.Filter (buildFilters)
 import NotionCli.Commands.DataSource.Print (printDataSource, printDataSourceJson, printQueryResults, printQueryResultsJson, printSchemaUpdateResult, printSearchResults, printSearchResultsJson, printViews, printViewsJson)
 import NotionCli.Commands.DataSource.Query (QueryCompletenessError (..), allRowsFilterFor, paginateAllComplete)
-import NotionCli.Commands.DataSource.SchemaParse (buildPropertySchema, optionUpdateApplied, parseSelectColorE, parseSelectOption, removeOptionByName, schemaOptions, updateOptionByName)
+import NotionCli.Commands.DataSource.SchemaParse (applyRelationDual, buildPropertySchema, optionUpdateApplied, parseSelectColorE, parseSelectOption, removeOptionByName, schemaOptions, updateOptionByName)
 import NotionCli.Commands.DataSource.Types (DSAddOptionOpts (..), DSAddPropOpts (..), DSGetOpts (..), DSQueryOpts (..), DSRemoveOptionOpts (..), DSRemovePropOpts (..), DSRenamePropOpts (..), DSSearchOpts (..), DSUpdateOptionOpts (..), DSViewsOpts (..), DataSourceCommand (..), FilterLogic (..), SortDir (..), SortSpec (..))
 import NotionCli.Commands.Page.Types (OutputFormat (..))
 import NotionCli.Config.Types (ResolvedConfig (..))
@@ -169,13 +169,13 @@ handleDataSourceCommand fzfConfig config methods = \case
     if jsonOutput
       then printSearchResultsJson results
       else printSearchResults results
-  DSAddProp DSAddPropOpts {dataSourceId = mDataSourceId, propName, propType, options = mOptions, numberFormat = mNumFmt, formula = mFormula, relatedDs = mRelatedDs} -> do
-    DataSourceObject {id = dsUuid} <- resolveDataSourceObject fzfConfig config methods mDataSourceId
-    case buildPropertySchema propType mOptions mNumFmt mFormula mRelatedDs of
+  DSAddProp DSAddPropOpts {dataSourceId = mDataSourceId, propName, propType, options = mOptions, numberFormat = mNumFmt, formula = mFormula, relatedDs = mRelatedDs, dualName} -> do
+    case buildPropertySchema propType mOptions mNumFmt mFormula mRelatedDs >>= applyRelationDual dualName of
       Left err -> do
         TextIO.hPutStrLn stderr ("Error: " <> err)
         exitFailure
       Right schema -> do
+        DataSourceObject {id = dsUuid} <- resolveDataSourceObject fzfConfig config methods mDataSourceId
         updatedDs <-
           updateDataSource
             methods
