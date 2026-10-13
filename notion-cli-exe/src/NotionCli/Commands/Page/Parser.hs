@@ -4,7 +4,7 @@ module NotionCli.Commands.Page.Parser
 where
 
 import Data.Text qualified as Text
-import NotionCli.Commands.Page.Types (AssignOp (..), MarkdownSource (..), OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageEditOpts (..), PageGetOpts (..), PageLinksOpts (..), PagePropsOpts (..), PageSetOpts (..), ParentRef (..))
+import NotionCli.Commands.Page.Types (AssignOp (..), MarkdownSource (..), OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageDeleteOpts (..), PageEditOpts (..), PageGetOpts (..), PageLinksOpts (..), PagePropsOpts (..), PageSetOpts (..), ParentRef (..))
 import Options.Applicative
 
 pageCommandParser :: Parser PageCommand
@@ -16,7 +16,14 @@ pageCommandParser =
         <> command "props" (info (PageProps <$> pagePropsParser <**> helper) (progDesc "View all properties on a page"))
         <> command "set" (info (PageSet <$> pageSetParser <**> helper) (progDesc "Set properties on a page"))
         <> command "edit" (info (PageEdit <$> pageEditParser <**> helper) (progDesc "Edit page content with exact-match markdown replacements or insertions"))
+        <> command "delete" (info (PageDelete <$> pageDeleteParser <**> helper) (progDesc "Move a page to Notion's trash (asks for terminal confirmation unless --yes)"))
     )
+
+pageDeleteParser :: Parser PageDeleteOpts
+pageDeleteParser =
+  PageDeleteOpts
+    <$> (Text.pack <$> strArgument (metavar "PAGE_ID_OR_ALIAS" <> help "A Notion page ID, alias, or share URL"))
+    <*> switch (long "yes" <> help "Skip confirmation; required when stdin is not a terminal")
 
 pageGetParser :: Parser PageGetOpts
 pageGetParser =

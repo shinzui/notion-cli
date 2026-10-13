@@ -6,6 +6,7 @@ module NotionCli.Commands.Page.Types
     PagePropsOpts (..),
     PageSetOpts (..),
     PageEditOpts (..),
+    PageDeleteOpts (..),
     ParentRef (..),
     OutputFormat (..),
     AssignOp (..),
@@ -22,7 +23,14 @@ data PageCommand
   | PageProps !PagePropsOpts
   | PageSet !PageSetOpts
   | PageEdit !PageEditOpts
+  | PageDelete !PageDeleteOpts
   deriving stock (Show)
+
+data PageDeleteOpts = PageDeleteOpts
+  { pageId :: !Text,
+    yes :: !Bool
+  }
+  deriving stock (Show, Generic)
 
 data PageGetOpts = PageGetOpts
   { pageId :: !(Maybe Text),

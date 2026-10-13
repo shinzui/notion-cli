@@ -1,7 +1,7 @@
 PAGES
 
   The "page" command manages Notion pages. It fetches page content,
-  creates pages, sets page properties, and edits existing page content
+  creates and trashes pages, sets page properties, and edits existing page content
   in place with exact-match markdown edits.
 
 FETCHING A PAGE
@@ -232,6 +232,31 @@ EDITING PAGE CONTENT
   applies. A person changing one of those passages in the moment
   between that check and the edit can still cause that one replacement
   to be skipped; their text is never overwritten.
+
+DELETING A PAGE
+
+  ntn page delete PAGE_ID_OR_ALIAS [--yes]
+
+  Moves a page or database row to Notion's trash. This is reversible:
+  restore it from Notion's trash UI to recover its content. This command
+  does not permanently erase the page or remove its aliases.
+
+  An explicit UUID, page alias, or share URL is required. In a terminal,
+  the stderr prompt names the retrieved title and canonical ID. Answer
+  y or yes (case-insensitive) to proceed. Any other answer, blank input,
+  or EOF cancels without changing the page and exits 0.
+
+    ntn page delete mistaken-row
+    ntn page delete mistaken-row --yes < /dev/null
+
+  Without --yes, nonterminal stdin is refused with exit 1. --yes skips
+  the prompt and never reads stdin. A successful update prints:
+
+    Trashed page: TITLE (ID)
+
+  An already-trashed page prints "Page already in trash: TITLE (ID)"
+  and exits 0 without another update. Failures exit 1 and never print a
+  successful trash message. Aliases still work after restoration.
 
 VIEWING PAGE PROPERTIES
 

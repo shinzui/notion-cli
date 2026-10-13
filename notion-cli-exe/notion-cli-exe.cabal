@@ -95,6 +95,7 @@ library
     NotionCli.Commands.Help.Types
     NotionCli.Commands.Kit
     NotionCli.Commands.Page
+    NotionCli.Commands.Page.Delete
     NotionCli.Commands.Page.Edit
     NotionCli.Commands.Page.Handler
     NotionCli.Commands.Page.Links
@@ -199,6 +200,8 @@ test-suite notion-cli-test
     NotionCli.Commands.DataSource.Types
     NotionCli.Commands.Group.Render
     NotionCli.Commands.Group.RenderTest
+    NotionCli.Commands.Page.Delete
+    NotionCli.Commands.Page.DeleteTest
     NotionCli.Commands.Page.Edit
     NotionCli.Commands.Page.EditTest
     NotionCli.Commands.Page.MarkdownReport
@@ -207,6 +210,7 @@ test-suite notion-cli-test
     NotionCli.Commands.Page.ParserTest
     NotionCli.Commands.Page.PeopleResolve
     NotionCli.Commands.Page.PeopleResolveTest
+    NotionCli.Commands.Page.Print
     NotionCli.Commands.Page.PropertyParse
     NotionCli.Commands.Page.PropertyParseTest
     NotionCli.Commands.Page.Types
@@ -217,6 +221,8 @@ test-suite notion-cli-test
     NotionCli.Markdown.ChunkTest
     NotionCli.Markdown.ToBlocksTest
     NotionCli.Pagination
+    NotionCli.Pretty
+    NotionCli.RichText
     NotionCli.RuntimeTest
     NotionCli.UrlTest
 
@@ -229,6 +235,7 @@ test-suite notion-cli-test
     base >=4.18 && <5,
     bytestring >=0.11 && <0.13,
     containers >=0.6 && <0.8,
+    directory >=1.3 && <1.5,
     notion-cli-core,
     notion-client >=0.8 && <0.9,
     optparse-applicative >=0.18 && <0.20,

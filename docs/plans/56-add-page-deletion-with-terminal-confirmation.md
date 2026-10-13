@@ -16,6 +16,11 @@ provenance:
       at: 2026-10-12T21:05:29Z
       mode: "other"
       note: "Filled initial plan after source audit; linked individual Mina intentions and acceptance criteria."
+    - model: "gpt-6.1-sol"
+      harness: "codex-cli"
+      at: 2026-10-13T00:05:31Z
+      mode: "implement"
+      note: "Implement terminal confirmation, page trashing, and acceptance probes."
 ---
 
 # Add page deletion with terminal confirmation
@@ -33,19 +38,22 @@ This ExecPlan is a living document. Keep Progress, Surprises & Discoveries, Deci
 ## Progress
 
 
-- [ ] M1: Add page-delete parsing and a testable confirmation policy.
-- [ ] M2: Resolve pages and apply in_trash through updatePage.
+- [x] (2026-10-13 00:15 UTC) M1: Added required page-delete parsing, pure confirmation policy, handle-based prompts, and cancellation/refusal tests.
+- [x] (2026-10-13 00:15 UTC) M2: Resolved IDs/URLs/page aliases, retrieved once, built an in_trash-only update, and verified no-op/error/no-write behavior. Cabal build and all 379 tests passed.
+- [x] (2026-10-13 00:15 UTC) M3 terminal probes: Live nonterminal refusal, terminal no/blank/EOF cancellation, terminal YES trashing, alias no-op, and datasource query omission passed.
 - [ ] M3: Verify interactive/noninteractive behavior and trash restoration, document, and close IR-6.
 
 ## Surprises & Discoveries
 
 
-(None recorded during implementation yet.)
+The initial parser regressions failed before implementation: 2 out of 367 tests failed. After implementation, all 379 tests passed. The URL resolver returns compact UUIDs for share URLs, while retrieval returns the canonical hyphenated ID; tests compare resolver IDs without hyphens and require canonical retrieved IDs for prompt, mutation and output. The shared API error boundary from plan 52 has shipped; [ADR 0005](../adr/0005-contain-notion-errors-at-the-executable-boundary.md) governs this command's API failures.
 
 ## Decision Log
 
 
 On 2026-10-12, use the page update endpoint with in_trash true, rather than making page delete an alias of block delete. Require an explicit page argument and support page IDs, aliases, and share URLs through the existing resolver; avoid an implicit FZF selection for a destructive operation. Ask for confirmation only on a terminal, accept y/yes case-insensitively, and treat blank, no, EOF, or other answers as cancellation without a mutation. Without --yes on nonterminal stdin, print an error and exit 1. Cancellation exits zero with a cancellation message. An already-trashed page returns an explicit no-op success.
+
+On 2026-10-13, reject nonterminal use without --yes before resolution or retrieval, including already-trashed pages, so the required terminal policy is uniform and refused invocations perform no network call. Use the retrieved canonical page ID for mutation and output. Propagate NotionError to the shipped executable boundary; only EOF is treated as cancellation by the confirmation helper, and other input failures propagate before mutation.
 
 ## Outcomes & Retrospective
 

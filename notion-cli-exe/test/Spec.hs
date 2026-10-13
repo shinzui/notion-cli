@@ -13,6 +13,7 @@ import NotionCli.Commands.DataSource.PropertyUpdateTest qualified
 import NotionCli.Commands.DataSource.QueryTest qualified
 import NotionCli.Commands.DataSource.SchemaParseTest qualified
 import NotionCli.Commands.Group.RenderTest qualified
+import NotionCli.Commands.Page.DeleteTest qualified
 import NotionCli.Commands.Page.EditTest qualified
 import NotionCli.Commands.Page.MarkdownReportTest qualified
 import NotionCli.Commands.Page.ParserTest qualified
@@ -54,6 +55,7 @@ tests =
       NotionCli.Commands.Page.PropertyParseTest.tests,
       NotionCli.Commands.Page.PeopleResolveTest.tests,
       NotionCli.Commands.Page.EditTest.tests,
+      NotionCli.Commands.Page.DeleteTest.tests,
       NotionCli.Commands.Page.MarkdownReportTest.tests,
       NotionCli.Commands.Page.ParserTest.tests,
       NotionCli.Commands.Browse.UrlTest.tests,

@@ -4,7 +4,7 @@ A command-line interface for interacting with Notion workspaces.
 
 ## Features
 
-- **Page management** -- get, create, and update pages (including from Markdown)
+- **Page management** -- get, create, update, and trash pages (including from Markdown)
 - **Search and data sources** -- relevance search plus completeness-aware data-source queries
 - **Comments** -- list comments and create plain-text or inline-Markdown comments
 - **Aliases** -- assign short names to Notion resource IDs so you never have to copy UUIDs
@@ -96,6 +96,12 @@ ntn page get weekly --markdown --json | jq '.truncated'
 
 # Create a page under a parent
 ntn page create --parent PARENT_ID --title "Meeting notes"
+
+# Move a page or database row to trash with terminal confirmation
+ntn page delete mistaken-row
+
+# Skip confirmation in scripts
+ntn page delete mistaken-row --yes < /dev/null
 
 # Create a page from a Markdown file
 ntn page create --parent PARENT_ID --title "Notes" --markdown notes.md

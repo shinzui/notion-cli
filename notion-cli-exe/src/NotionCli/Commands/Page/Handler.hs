@@ -37,6 +37,7 @@ import NotionCli.Alias (setAlias, withAliasDb)
 import NotionCli.Alias.Resolve (resolveIdOrAlias)
 import NotionCli.Alias.Slug (toSlug)
 import NotionCli.Alias.Types (ResourceType (..))
+import NotionCli.Commands.Page.Delete (runPageDelete)
 import NotionCli.Commands.Page.Edit (EditInputs (..), EditUsageError (..), buildEditRequest, decodeReplaceFile, diagnoseMismatches, renderMismatch, requestUpdates, summarizeNotionMessage)
 import NotionCli.Commands.Page.Links (extractLinks, printLinks, printLinksJson)
 import NotionCli.Commands.Page.MarkdownReport (MarkdownMode (..), MarkdownReport (..), buildMarkdownReport)
@@ -57,7 +58,7 @@ import NotionCli.Pretty (bold)
 import System.Directory (doesFileExist)
 import System.Exit (ExitCode (..), exitFailure, exitWith)
 import System.FilePath (takeFileName)
-import System.IO (hFlush, stderr, stdout)
+import System.IO (hFlush, hIsTerminalDevice, stderr, stdin, stdout)
 
 handlePageCommand :: (Text -> IO Text) -> FzfConfig -> ResolvedConfig -> Methods -> PageCommand -> IO ()
 handlePageCommand resolveUser fzfConfig config methods = \case
@@ -143,6 +144,17 @@ handlePageCommand resolveUser fzfConfig config methods = \case
         for_ allProps $ \(propName, _) ->
           TextIO.putStrLn $ "  Set " <> bold propName
   PageEdit opts -> handlePageEdit config methods opts
+  PageDelete opts -> do
+    isTerminal <- hIsTerminalDevice stdin
+    runPageDelete
+      isTerminal
+      stdin
+      stdout
+      stderr
+      (resolveIdOrAlias (dataDir config) (workspaceName config) (Just PageResource))
+      (retrievePage methods)
+      (updatePage methods)
+      opts
   PageCreate PageCreateOpts {parentRef, title, markdownSource, propAssignments, fileAssignments, aliasKey, autoAlias} -> do
     let ResolvedConfig {dataDir = dir} = config
     -- Reject += and -= operators on create: there is no existing value to

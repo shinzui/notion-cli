@@ -19,6 +19,7 @@ read, create, and modify content in their Notion workspace.
 - `ntn page links [PAGE_ID]` — Extract links from a page
 - `ntn page props [PAGE_ID]` — View all properties of a page
 - `ntn page set PAGE_ID --prop NAME=VALUE` — Set one or more properties on a page (supports `+=` to add and `-=` to remove values for relation properties; use `--create-missing-options` to auto-create an unknown select/multi_select/status option)
+- `ntn page delete PAGE_ID_OR_ALIAS --yes` — Move a page or database row to Notion's trash and print its title and canonical ID. Explicit UUID, page alias, or share URL required. Without `--yes`, asks on terminal stdin and refuses nonterminal stdin (exit 1). Blank, no, other answers, or EOF cancel (exit 0); y/yes approve. Already-trashed pages are a no-op. Restore from Notion's trash UI; content and aliases are retained
 
 ### Blocks
 - `ntn block get BLOCK_ID` — Get a block
