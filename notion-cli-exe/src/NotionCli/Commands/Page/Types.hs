@@ -47,7 +47,8 @@ data PageCreateOpts = PageCreateOpts
     propAssignments :: ![(Text, AssignOp, Text)],
     fileAssignments :: ![(Text, FilePath)],
     aliasKey :: !(Maybe Text),
-    autoAlias :: !Bool
+    autoAlias :: !Bool,
+    jsonOutput :: !Bool
   }
   deriving stock (Show, Generic)
 

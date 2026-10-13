@@ -25,7 +25,7 @@ import Data.Vector (Vector)
 import Data.Vector qualified as Vector
 import Notion.V1.Common (UUID (..))
 import Notion.V1.DataSources (DataSourceObject (..), PageOrDataSource (..), PartialDataSourceObject (..))
-import Notion.V1.Pages (PageObject (..), PartialPageObject (..))
+import Notion.V1.Pages (PageObject (..), PartialPageObject (..), pageResponseJSON)
 import Notion.V1.Properties (PropertySchema (..), RelationType (..))
 import Notion.V1.PropertyValue (PropertyValue (..), SelectOptionValue (..))
 import Notion.V1.RichText (RichText (..))
@@ -152,7 +152,7 @@ printQueryResultsJson results =
 
 queryResultToJson :: PageOrDataSource -> Aeson.Value
 queryResultToJson = \case
-  PageResult page -> Aeson.toJSON page
+  PageResult page -> pageResponseJSON page
   PartialPageResult PartialPageObject {id} -> Aeson.object ["object" .= ("page" :: Text), "id" .= id, "partial" .= True]
   DataSourceResult DataSourceObject {id, title, description, url, properties} ->
     Aeson.object

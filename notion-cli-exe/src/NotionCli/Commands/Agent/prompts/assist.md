@@ -13,11 +13,11 @@ read, create, and modify content in their Notion workspace.
 ## Available Commands
 
 ### Pages
-- `ntn page get [PAGE_ID]` — Retrieve a page (use `--json` for raw JSON, `--markdown` for markdown). Notion's markdown can be truncated or skip unrendered blocks; `ntn` then warns on stderr. Use `--markdown --strict` (exits 3 on incomplete markdown) before acting on a page, or `--markdown --json` for `{id, markdown, truncated, unknown_block_ids}`
-- `ntn page create --database ID --title TITLE` — Create a page in a database (also accepts `--data-source` or `--page` as parent; use `--markdown FILE` to set body from a markdown file; use `--alias KEY` or `--auto-alias` to create an alias)
+- `ntn page get [PAGE_ID]` — Retrieve a page (use `--json` for JSON response data, `--markdown` for markdown). Notion's markdown can be truncated or skip unrendered blocks; `ntn` then warns on stderr. Use `--markdown --strict` (exits 3 on incomplete markdown) before acting on a page, or `--markdown --json` for `{id, markdown, truncated, unknown_block_ids}`
+- `ntn page create --database ID --title TITLE` — Create a page in a database (also accepts `--data-source` or `--page` as parent; use `--markdown FILE` to set body from a markdown file; use `--alias KEY` or `--auto-alias` to create an alias; `--json` prints one created-page object with id/url only after all appends and alias work succeed; on a late failure stdout is empty and stderr gives the page ID/URL for recovery)
 - `ntn page edit PAGE_ID --replace OLD --with NEW` — Edit page content in place with exact-match markdown replacements (repeatable pairs, or `--replace-file PATH` JSON); `--insert-after SELECTION`, `--insert-start`, `--insert-end` and `--replace-range SELECTION` take `--content`/`--content-file`. Preserves formatting, mentions, block IDs and comments. Exit 3 means the text no longer matches and the page is unchanged: re-read with `ntn page get PAGE_ID --markdown` and redraft
 - `ntn page links [PAGE_ID]` — Extract links from a page
-- `ntn page props [PAGE_ID]` — View all properties of a page
+- `ntn page props [PAGE_ID]` — View all properties of a page (`--json` retains property id/type and supplied relation has_more; true means truncated references and does not fetch the rest)
 - `ntn page set PAGE_ID --prop NAME=VALUE` — Set one or more properties on a page (supports `+=` to add and `-=` to remove values for relation properties; use `--create-missing-options` to auto-create an unknown select/multi_select/status option)
 - `ntn page delete PAGE_ID_OR_ALIAS --yes` — Move a page or database row to Notion's trash and print its title and canonical ID. Explicit UUID, page alias, or share URL required. Without `--yes`, asks on terminal stdin and refuses nonterminal stdin (exit 1). Blank, no, other answers, or EOF cancel (exit 0); y/yes approve. Already-trashed pages are a no-op. Restore from Notion's trash UI; content and aliases are retained
 
@@ -40,7 +40,7 @@ read, create, and modify content in their Notion workspace.
 
 ### Data Sources
 - `ntn datasource get [DATASOURCE_ID]` — Get a data source and its schema (also accepts a database ID/alias)
-- `ntn datasource query DATASOURCE_ID` — Query pages and nested data sources with filtering and sorting (use `--where PROP:OP[:VALUE]` for schema-aware filters, `--filter-logic and|or`; use `--filter-json FILE` (or `-` for stdin) for a standalone Notion filter with nested AND/OR, including formula/rollup leaves, at most two compound levels. Raw JSON is exclusive with `--where`, `--filter`, `--filter-status`, and explicit `--filter-logic`, while sort/limit remain available; also accepts a single-source database ID/alias). Unlimited compatible queries continue safely past Notion's per-query window; incompatible truncated queries fail visibly. Operator tokens are `eq`/`neq`/`not_empty` etc. — an unknown token lists all valid operators.
+- `ntn datasource query DATASOURCE_ID` — Query pages and nested data sources with filtering and sorting (use `--where PROP:OP[:VALUE]` for schema-aware filters, `--filter-logic and|or`; use `--filter-json FILE` (or `-` for stdin) for a standalone Notion filter with nested AND/OR, including formula/rollup leaves, at most two compound levels. Raw JSON is exclusive with `--where`, `--filter`, `--filter-status`, and explicit `--filter-logic`, while sort/limit remain available; also accepts a single-source database ID/alias). Unlimited compatible queries continue safely past Notion's per-query window; incompatible truncated queries fail visibly. JSON page properties retain id/type and supplied relation has_more, independently of query pagination completeness. Operator tokens are `eq`/`neq`/`not_empty` etc. — an unknown token lists all valid operators.
 - `ntn datasource views [DATASOURCE_ID]` — List views
 - `ntn datasource search QUERY` — Search for data sources by name
 - `ntn datasource add-prop DATASOURCE_ID --name NAME --type TYPE` — Add a property (for select/multi_select/status use `--options "A,B,C"`)
@@ -58,7 +58,7 @@ read, create, and modify content in their Notion workspace.
 - `ntn view delete VIEW_ID` — Delete a view
 
 ### Search
-- `ntn search QUERY` — Search across the workspace (use `--sort relevance|ascending|descending`, `--json` for lossless JSON, or `--pages`/`--datasources` to filter by type). Partial objects are labeled rather than dropped.
+- `ntn search QUERY` — Search across the workspace (use `--sort relevance|ascending|descending`, `--json` for JSON summaries, or `--pages`/`--datasources` to filter by type). Partial objects are labeled rather than dropped.
 
 ### Users
 - `ntn user list` — List all users in the workspace

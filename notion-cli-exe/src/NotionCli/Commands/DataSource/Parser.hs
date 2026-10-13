@@ -166,7 +166,7 @@ dsViewsParser :: Parser DSViewsOpts
 dsViewsParser =
   DSViewsOpts
     <$> optional (Text.pack <$> strArgument (metavar "DATA_SOURCE_ID_OR_ALIAS" <> help "A Notion data source ID, alias, or share URL (uses FZF if not provided)"))
-    <*> switch (long "json" <> help "Output raw JSON")
+    <*> switch (long "json" <> help "Output JSON response data")
     <*> switch
       ( long "include-linked"
           <> help "Include views from linked_db blocks on other pages (off by default)"
@@ -176,7 +176,7 @@ dsSearchParser :: Parser DSSearchOpts
 dsSearchParser =
   DSSearchOpts
     <$> (Text.pack <$> strArgument (metavar "QUERY" <> help "Search query text"))
-    <*> switch (long "json" <> help "Output raw JSON")
+    <*> switch (long "json" <> help "Output JSON response data")
 
 dsAddPropParser :: Parser DSAddPropOpts
 dsAddPropParser =
@@ -229,5 +229,5 @@ dsRenamePropParser =
 
 outputFormatParser :: Parser OutputFormat
 outputFormatParser =
-  flag' Json (long "json" <> help "Output raw JSON")
+  flag' Json (long "json" <> help "Output JSON response data")
     <|> pure Human

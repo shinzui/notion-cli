@@ -3,6 +3,8 @@ module NotionCli.Commands.Page.Print
     printPageJson,
     printPageProps,
     printPagePropsJson,
+    pageJson,
+    pagePropsJson,
     extractTitle,
   )
 where
@@ -21,9 +23,9 @@ import Notion.V1 (Methods (..))
 import Notion.V1.BlockContent (BlockContent (..), FileSource (..))
 import Notion.V1.Blocks (BlockObject (..))
 import Notion.V1.Common (ExternalFile (..), File (..), Icon (..), UUID (..))
-import Notion.V1.Pages (PageObject (..))
+import Notion.V1.Pages (PageObject (..), pageResponseJSON)
 import Notion.V1.Properties (PropertySchema (..), SelectOption (..))
-import Notion.V1.PropertyValue (FileValue (..), FormulaResult (..), PropertyValue (..), RelationRef (..), RollupResult (..), SelectOptionValue (..), UniqueIdResult (..), VerificationResult (..), VerificationState (..))
+import Notion.V1.PropertyValue (FileValue (..), FormulaResult (..), PropertyValue (..), RelationRef (..), RollupResult (..), SelectOptionValue (..), UniqueIdResult (..), VerificationResult (..), VerificationState (..), propertyValueResponseJSON)
 import Notion.V1.RichText (Date (..), RichText (..))
 import Notion.V1.Users (GroupObject (..), PeopleEntry (..), UserReference (..), userValueId)
 import NotionCli.CodeLanguage (renderCodeLanguage)
@@ -41,13 +43,14 @@ printPage PageObject {properties, url} blocks = do
       else Text.putStrLn rendered
 
 printPageJson :: PageObject -> Vector BlockObject -> IO ()
-printPageJson page blocks =
-  LBS.putStrLn $
-    Aeson.Pretty.encodePretty $
-      Aeson.object
-        [ ("page", Aeson.toJSON page),
-          ("blocks", Aeson.toJSON blocks)
-        ]
+printPageJson page blocks = LBS.putStrLn $ Aeson.Pretty.encodePretty $ pageJson page blocks
+
+pageJson :: PageObject -> Vector BlockObject -> Aeson.Value
+pageJson page blocks =
+  Aeson.object
+    [ ("page", pageResponseJSON page),
+      ("blocks", Aeson.toJSON blocks)
+    ]
 
 -- | Extract the page title from properties.
 extractTitle :: Map.Map Text PropertyValue -> Text
@@ -76,7 +79,7 @@ printPageProps resolveUser methods props mSchema = do
 printPropEntry :: (Text -> IO Text) -> Methods -> Maybe (Map.Map Text PropertySchema) -> (Text, PropertyValue) -> IO ()
 printPropEntry resolveUser methods mSchema (propName, pv) = do
   case pv of
-    RelationValue _ refs -> do
+    RelationValue _ refs _ -> do
       let count = Vector.length refs
       Text.putStrLn $ "  " <> bold propName <> "  " <> dim "relation" <> "  (" <> Text.pack (show count) <> ")"
       Vector.forM_ refs $ \RelationRef {id = relId} -> do
@@ -177,7 +180,7 @@ formatPropertyValue = \case
   PhoneNumberValue _ (Just p) -> p
   PhoneNumberValue _ Nothing -> dim "(empty)"
   FormulaValue _ result -> formatFormulaResult result
-  RelationValue _ refs -> Text.pack (show (Vector.length refs)) <> " relations"
+  RelationValue _ refs _ -> Text.pack (show (Vector.length refs)) <> " relations"
   RollupValue _ result -> formatRollupResult result
   CreatedTimeValue _ t -> t
   CreatedByValue _ UserReference {id = UUID uid} -> uid
@@ -245,7 +248,10 @@ formatRollupResult = \case
 -- | Output properties as JSON.
 printPagePropsJson :: Map.Map Text PropertyValue -> IO ()
 printPagePropsJson props =
-  LBS.putStrLn $ Aeson.Pretty.encodePretty $ Aeson.toJSON props
+  LBS.putStrLn $ Aeson.Pretty.encodePretty $ pagePropsJson props
+
+pagePropsJson :: Map.Map Text PropertyValue -> Aeson.Value
+pagePropsJson = Aeson.toJSON . fmap propertyValueResponseJSON
 
 renderBlock :: BlockObject -> Text
 renderBlock BlockObject {content} = case content of

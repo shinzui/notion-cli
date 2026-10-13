@@ -17,11 +17,15 @@ FETCHING A PAGE
   By default, output is human-readable with ANSI formatting for
   headings, lists, code blocks, and other block types.
 
-  Use --json to get the raw API response as pretty-printed JSON:
+  Use --json to get JSON response data as pretty-printed JSON:
 
     ntn page get weekly --json
 
-  The JSON output includes the full page object and all blocks.
+  The JSON output is a page/blocks object. Page properties retain their
+  IDs, types, and supplied relation has_more flags. Unknown top-level
+  response fields are not guaranteed to survive. has_more true means
+  the relation references are incomplete; remaining references are not
+  fetched automatically. An absent flag is not assumed false.
 
   Use --markdown to get the page content as Notion-flavored markdown:
 
@@ -50,6 +54,17 @@ CREATING A PAGE
 
   Creates a new page in the specified Notion database with the given
   title. On success, prints the page URL and ID.
+
+  Add --json for one created-page object on stdout with id, url, and
+  property response metadata:
+
+    ntn page create --data-source tasks --title "JSON probe" --auto-alias --json | jq .id
+
+  JSON is printed only after all block batches and alias work succeed.
+  It is the create response; appended child blocks are not included.
+  A later append or alias failure exits nonzero, prints the created
+  page ID and URL on stderr for recovery, and leaves stdout empty.
+  Do not repeat creation blindly after a partial failure.
 
   All parent references accept aliases (see "ntn help aliases"):
 

@@ -21,6 +21,11 @@ provenance:
       at: 2026-10-12T22:57:07Z
       mode: "update"
       note: "Linked upstream response-metadata work to notion-client improvement request IR-1."
+    - model: "gpt-6.1-sol"
+      harness: "codex-cli"
+      at: 2026-10-13T00:35:18Z
+      mode: "implement"
+      note: "Adopt released response encoders and implement clean page-create JSON with regression and live acceptance."
 ---
 
 # Preserve property response metadata and add page-create JSON output
@@ -38,27 +43,38 @@ Scripts will receive property IDs, property type discriminators, and the actual 
 ## Progress
 
 
-- [ ] M1: Implement and validate response-specific property/page encoders upstream; release the required API.
-- [ ] M2: Consume the published release and switch all affected CLI property output to response encoders.
-- [ ] M3: Add page-create --json with clean output through chunking and alias creation.
-- [ ] M4: Run metadata, pagination, and create-output acceptance; close BUG-3 and IR-5 independently.
+- [x] (2026-10-13 00:35Z) M1: Verified published notion-client 0.9.0.0 and notion-client-effectful 0.3.0.0 against Hackage preferred versions and upstream tags (both tag commits `3dc913ae838364933af74d52672856f4dbdb1ab2`). Audited released response encoders, retained relation metadata, and upstream regression fixtures.
+- [x] (2026-10-13 00:42Z) M2: Adopted published 0.9.0.0/0.3.0.0 in Cabal, Mori, and Nix; migrated relation patterns and page/query encoders. Metadata fixtures and existing query/search tests pass.
+- [x] (2026-10-13 00:42Z) M3: Added --json and delayed output until appends/aliases succeed; upload progress also honors JSON mode. HTTP acceptance covers plain/property/file creates, aliases, 0/100/101/201 blocks, and create/append/alias failures.
+- [x] (2026-10-13 00:42Z) M4 acceptance: All 394 Cabal tests, response/create HTTP fixtures, 25 existing people scenarios, grouped-filter pagination/sort/limit/incompleteness checks, and live metadata/create probes pass. Help and assistant catalog updated; ADR 0010 records the durable contracts.
+- [ ] M4 remaining: Complete final Nix executable/test checks, validate report profiles/logs, and close BUG-3 and IR-5 independently.
 
 The upstream portion of M1 is requested by `mori://shinzui/notion-client/okf/improvement-requests/concepts/IR-1`. Its acceptance includes retention of relation completeness, public response encoders, unchanged mutation encoding, compatibility checks, and a published release. Creating that request does not complete M1.
 
 ## Surprises & Discoveries
 
 
-(None recorded during implementation yet.)
+The pre-change HTTP fixture failed on lost property IDs/types/has_more, and `page create --json` failed with “Invalid option”. These are the required failing regression observations. Upstream `mori://shinzui/notion-client/docs/changelog` confirms the released APIs exactly match this plan. The canonical IR-1 URI currently fails Mori resolution because its registry bundle is stale; retain the intended URI.
+
+The first common test run exposed RuntimeTest’s hardcoded 0.8.0.0 User-Agent assertion; updating it to the verified released 0.9.0.0 restored the complete suite (394 tests). File upload also printed “Uploading” on stdout through a shared helper; the new callback keeps JSON creates clean, verified through all three HTTP upload operations. Multipart uploads use chunked transfer encoding, so the fixture now reads chunked request bodies rather than assuming Content-Length. Live testing demonstrated a real truncated 26-entry relation, independently of the controlled true/false/missing fixtures.
 
 ## Decision Log
 
 
-On 2026-10-12, combine BUG-3 and IR-5 because page create should use the same corrected response encoder as retrieved/query pages. Choose response-specific serialization, preserving existing request-body encoding. Retain existing CLI outer JSON shapes: query returns an array, page props returns a property map, and page get retains its page/blocks wrapper. Replace inaccurate 'raw JSON' wording with 'JSON response data' unless the implementation actually preserves all unknown top-level fields. Do not synthesize `has_more: false` from relation length or the schema. The flag must come from decoding the response. A published upstream release is a completion gate; its version will be selected from verified tags and Hackage at implementation time.
+On 2026-10-13, consume notion-client 0.9.0.0 and notion-client-effectful 0.3.0.0 after Hackage/tag verification. Keep search JSON as its existing ID/title/URL summary because it does not serialize property values. Add a progress callback to the shared file-upload helper so create JSON suppresses upload messages while other human callers retain their output. Re-throw asynchronous cancellation in append/alias failure handlers. Use an HTTP fixture of the actual executable for create stream acceptance rather than duplicating handler logic in unit tests. These decisions are distilled in [ADR 0010](../adr/0010-response-json-uses-explicit-encoders-and-create-waits-for-completion.md).
+
+On 2026-10-12, combine BUG-3 and IR-5 because page create should use the same corrected response encoder as retrieved/query pages. Choose response-specific serialization, preserving existing request-body encoding. Retain existing CLI outer JSON shapes: query returns an array, page props returns a property map, and page get retains its page/blocks wrapper. Replace inaccurate 'raw JSON' wording with 'JSON response data' unless the implementation actually preserves all unknown top-level fields. Do not synthesize `has_more: false` from relation length or the schema. The flag must come from decoding the response. The published-release gate is satisfied by verified notion-client 0.9.0.0 and notion-client-effectful 0.3.0.0.
 
 ## Outcomes & Retrospective
 
 
-(To be filled during implementation. Before completion, summarize acceptance evidence for each report and promote durable decisions into `docs/adr/`.)
+BUG-3 behavior passes decoder/print tests and the executable HTTP fixture for supplied true/false/missing relation flags, nullable values, read-only formula/people data, unknown properties, and nested rollups without IDs. Query retains array/full/partial/data-source/unknown shapes; page get retains its page/blocks wrapper; props remains a map. Request regression assertions retain mutation shapes.
+
+IR-5 behavior passes parser and executable stream fixtures for plain creates, assignments, file uploads, explicit/automatic alias precedence, page/database/data-source parents, 0/100/101/201 blocks in source order, raw Markdown warnings, and failed creation/first or later append/alias persistence. Success stdout is exactly one parseable page object; late failures have empty stdout, nonzero exit, and created-page recovery details. Exact human text, including ANSI property/alias formatting, is unchanged.
+
+Live acceptance in workspace `shinzui` used database `569901fb-cef0-47a6-939e-802e18d75573`, data source `a7bc36da-3b14-4e2e-978f-3172486df323`, and created probe `3f899d8a-8dd8-812a-8c54-c5977779fc1c`. Twenty-six disposable reference rows yielded 25 references and `has_more: true`, exactly matching direct GET page metadata. All five property IDs/types matched across query/get/props. The probe created 101 blocks across create/append and a working automatic alias with one stdout JSON object and empty stderr. Both required jq commands returned true. The database and its rows were trashed and the automatic alias removed. Local evidence files are `/tmp/ntn-plan53-live-evidence.json` and `/tmp/ntn-{create,props,query}-probe.json`; resource IDs and outcomes are recorded here so restart does not depend on temporary files.
+
+Cabal build succeeds with downloaded released dependencies and all 394 unit tests pass. Existing grouped-query and 25 people HTTP scenarios pass. Final Nix and report checks remain pending.
 
 ## Context and Orientation
 
@@ -69,7 +85,7 @@ This is a Haskell command-line application. `notion-cli-core/` contains shared p
 
 `notion-cli-exe/src/NotionCli/Commands/DataSource/Print.hs` uses Aeson.toJSON on full page results; `notion-cli-exe/src/NotionCli/Commands/Page/Print.hs` uses it for page get and page props. `mori://shinzui/notion-client`, source `src/Notion/V1/PropertyValue.hs`, retains property IDs but its ToJSON drops them and type to build mutation request bodies. `RelationValue` has only ID and references, so FromJSON loses has_more. The library's `src/Notion/V1/Pages.hs` also uses request-oriented property encoding for PageObject output. No CLI-only reconstruction can restore a flag that was discarded.
 
-`notion-cli-exe/src/NotionCli/Commands/Page/Types.hs` and Parser.hs lack a create JSON option. Page/Handler.hs prints creation lines immediately, appends extra Markdown block batches, then prints property and alias messages. Those paths must all honor the new mode. `notion-cli-exe/src/NotionCli/Commands/DataSource/Query.hs` and QueryTest.hs protect completeness-aware query behavior; it is independent of the relation flag and must keep working. [ADR 0001](../adr/0001-resolve-released-notion-client-packages-from-hackage.md) prohibits committing an unpublished neighboring source override. No existing local ADR defines JSON response serialization.
+`notion-cli-exe/src/NotionCli/Commands/Page/Types.hs` and Parser.hs lack a create JSON option. Page/Handler.hs prints creation lines immediately, appends extra Markdown block batches, then prints property and alias messages. Those paths must all honor the new mode. `notion-cli-exe/src/NotionCli/Commands/DataSource/Query.hs` and QueryTest.hs protect completeness-aware query behavior; it is independent of the relation flag and must keep working. [ADR 0001](../adr/0001-resolve-released-notion-client-packages-from-hackage.md) prohibits committing an unpublished neighboring source override. [ADR 0010](../adr/0010-response-json-uses-explicit-encoders-and-create-waits-for-completion.md) now defines the response-serialization and create-completion contracts. The source description above records the original behavior; implemented Page/Print.hs and DataSource/Print.hs now use the released response encoders, and PageCreateOpts/Parser.hs include --json.
 
 ## Plan of Work
 
@@ -150,8 +166,12 @@ Unit fixtures do not call Notion. Live creates always create another page on ret
 ## Interfaces and Dependencies
 
 
-Proposed upstream functions are `propertyValueResponseJSON :: PropertyValue -> Aeson.Value` and `pageResponseJSON :: PageObject -> Aeson.Value`. Add retained relation response metadata using an optional Bool and update constructors/smart constructors consistently. Their final released names must be recorded here if changed. New create JSON reuses pageResponseJSON. Use canonical `mori://shinzui/notion-client/packages/notion-client` and `mori://shinzui/notion-client/packages/notion-client-effectful`; select compatible published versions only after registry/tag verification.
+Released upstream functions in notion-client 0.9.0.0 are `propertyValueResponseJSON :: PropertyValue -> Aeson.Value` and `pageResponseJSON :: PageObject -> Aeson.Value`. Add retained relation response metadata using an optional Bool and update constructors/smart constructors consistently. Their final released names must be recorded here if changed. New create JSON reuses pageResponseJSON. Use canonical `mori://shinzui/notion-client/packages/notion-client` and `mori://shinzui/notion-client/packages/notion-client-effectful`; select compatible published versions only after registry/tag verification.
 
 Revision note (2026-10-12): Created after auditing current command handlers, request encoders, tests, local ADRs, and the source reports. This document plans implementation; it does not claim the requests are delivered.
 
 Revision note (2026-10-12): Linked M1 to the upstream improvement request `mori://shinzui/notion-client/okf/improvement-requests/concepts/IR-1` so upstream delivery and publication can be tracked independently of the CLI implementation.
+
+Revision note (2026-10-13): Began implementation using the newly published 0.9.0.0/0.3.0.0 releases; recorded pre-change regression failures and verified dependency publication.
+
+Revision note (2026-10-13): Completed M2/M3, recorded 394 passing tests and independent live/HTTP acceptance, added upload-output coverage and ADR 0010. Final Nix/report checks remain before report closure.

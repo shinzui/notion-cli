@@ -36,7 +36,7 @@ pageGetParser =
 outputFormatParser :: Parser OutputFormat
 outputFormatParser =
   select
-    <$> switch (long "json" <> help "Output raw JSON; with --markdown, output the markdown response (markdown, truncated, unknown_block_ids) as JSON")
+    <$> switch (long "json" <> help "Output JSON response data; with --markdown, output the markdown response (markdown, truncated, unknown_block_ids) as JSON")
     <*> switch (long "markdown" <> help "Output page content as Notion-flavored markdown; warns on stderr when Notion returns incomplete markdown")
   where
     select True True = MarkdownJson
@@ -54,6 +54,7 @@ pageCreateParser =
     <*> many (option parseFileAssignment (long "file" <> metavar "NAME=PATH" <> help "Upload a local file to a file property (repeatable)"))
     <*> optional (Text.pack <$> strOption (long "alias" <> metavar "KEY" <> help "Create an alias for the new page with this key"))
     <*> switch (long "auto-alias" <> help "Automatically create an alias derived from the page title")
+    <*> switch (long "json" <> help "Print the created page as one JSON object after all blocks and alias work succeed")
 
 markdownSourceParser :: Parser MarkdownSource
 markdownSourceParser =

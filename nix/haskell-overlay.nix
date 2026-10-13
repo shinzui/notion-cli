@@ -26,16 +26,16 @@ final: prev: hlsNoProfiling prev // {
   notion-client = dontHaddock (dontCheck (doJailbreak (final.callHackageDirect
     {
       pkg = "notion-client";
-      ver = "0.8.0.0";
-      sha256 = "09nn353ribgcgvxw8r5h9hwb26va8hgcj0zf0djj4jvywdw2bb9n";
+      ver = "0.9.0.0";
+      sha256 = "1dk1ckgphgj4irilyg7kzspgq7w77lxnyn965drbsiwp05p1rl36";
     }
     { })));
 
   notion-client-effectful = dontHaddock (dontCheck (doJailbreak (final.callHackageDirect
     {
       pkg = "notion-client-effectful";
-      ver = "0.2.0.0";
-      sha256 = "0cv9irx8v1lzpn2ssmnnmkzvlbq49ihswm08fqkns7jb5nw8as43";
+      ver = "0.3.0.0";
+      sha256 = "15ypavxc173kxpg3clhqim1s27x937rpyx4bwkfsjzkr3siv6ddz";
     }
     { })));
 

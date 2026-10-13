@@ -18,6 +18,7 @@ import NotionCli.Commands.Page.EditTest qualified
 import NotionCli.Commands.Page.MarkdownReportTest qualified
 import NotionCli.Commands.Page.ParserTest qualified
 import NotionCli.Commands.Page.PeopleResolveTest qualified
+import NotionCli.Commands.Page.PrintTest qualified
 import NotionCli.Commands.Page.PropertyParseTest qualified
 import NotionCli.Commands.Search.PrintTest qualified
 import NotionCli.ErrorTest qualified
@@ -58,6 +59,7 @@ tests =
       NotionCli.Commands.Page.DeleteTest.tests,
       NotionCli.Commands.Page.MarkdownReportTest.tests,
       NotionCli.Commands.Page.ParserTest.tests,
+      NotionCli.Commands.Page.PrintTest.tests,
       NotionCli.Commands.Browse.UrlTest.tests,
       NotionCli.Commands.Group.RenderTest.tests,
       NotionCli.Markdown.ToBlocksTest.tests,

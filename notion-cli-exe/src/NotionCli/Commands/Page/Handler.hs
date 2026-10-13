@@ -4,7 +4,7 @@ module NotionCli.Commands.Page.Handler
   )
 where
 
-import Control.Exception (IOException, SomeException, fromException, throwIO, try)
+import Control.Exception (IOException, SomeAsyncException, SomeException, fromException, throwIO, try)
 import Control.Lens ((&), (.~))
 import Control.Monad (unless, when)
 import Data.Aeson.Encode.Pretty qualified as Aeson.Pretty
@@ -47,7 +47,7 @@ import NotionCli.Commands.Page.PropertyParse (parsePropertyValue)
 import NotionCli.Commands.Page.Types (AssignOp (..), MarkdownSource (..), OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageEditOpts (..), PageGetOpts (..), PageLinksOpts (..), PagePropsOpts (..), PageSetOpts (..), ParentRef (..))
 import NotionCli.Config.Types (ResolvedConfig (..))
 import NotionCli.Error (formatNotionError)
-import NotionCli.FileUpload (uploadFile)
+import NotionCli.FileUpload (uploadFileWithProgress)
 import NotionCli.Fzf (FzfConfig)
 import NotionCli.Fzf.AliasSelector (resolveWithFzf)
 import NotionCli.Markdown.Chunk (ChunkError (..), chunkForCreate)
@@ -155,8 +155,9 @@ handlePageCommand resolveUser fzfConfig config methods = \case
       (retrievePage methods)
       (updatePage methods)
       opts
-  PageCreate PageCreateOpts {parentRef, title, markdownSource, propAssignments, fileAssignments, aliasKey, autoAlias} -> do
+  PageCreate PageCreateOpts {parentRef, title, markdownSource, propAssignments, fileAssignments, aliasKey, autoAlias, jsonOutput} -> do
     let ResolvedConfig {dataDir = dir} = config
+        progress = unless jsonOutput . TextIO.putStrLn
     -- Reject += and -= operators on create: there is no existing value to
     -- append to or remove from.
     when (any (\(_, op, _) -> op /= OpReplace) propAssignments) $ do
@@ -188,7 +189,7 @@ handlePageCommand resolveUser fzfConfig config methods = \case
             Just schemaMap -> do
               resolvePeople <- newMethodsPeopleResolver methods
               pProps <- mapM (handleAssignment resolvePeople False dir (workspaceName config) schemaMap Map.empty) propAssignments
-              fProps <- mapM (uploadFileAssignment methods) fileAssignments
+              fProps <- mapM (uploadFileAssignmentWithProgress progress methods) fileAssignments
               pure (pProps <> fProps)
         else pure []
     let titleRichText =
@@ -232,30 +233,38 @@ handlePageCommand resolveUser fzfConfig config methods = \case
         TextIO.hPutStrLn stderr "warning: --markdown-raw is deprecated and will be removed in a future release; prefer --markdown (client-side parser)."
         src <- TextIO.readFile path
         pure (mkCreatePage parent props & #markdown .~ Just src, [], 0)
-    PageObject {id = pageId, url} <- createPage methods request
-    TextIO.putStrLn $ "Created page: " <> url
+    page@PageObject {id = pageId, url} <- createPage methods request
+    progress $ "Created page: " <> url
     let UUID pageIdText = pageId
-    TextIO.putStrLn $ "Page ID: " <> pageIdText
+    progress $ "Page ID: " <> pageIdText
     -- Append any remaining chunks. On failure, report the batch
     -- index plus the page URL so the operator can clean up.
     unless (null restChunks) $ do
       appendRemainingChunks methods pageId url (length restChunks + 1) restChunks
-      TextIO.putStrLn $
+      progress $
         "Appended "
           <> Text.pack (show totalBlocks)
           <> " blocks across "
           <> Text.pack (show (length restChunks + 1))
           <> " batches."
     for_ parsedProps $ \(propName, _) ->
-      TextIO.putStrLn $ "  Set " <> bold propName
+      progress $ "  Set " <> bold propName
     let mAliasKey = case (aliasKey, autoAlias) of
           (Just k, _) -> Just k
           (Nothing, True) -> Just (toSlug title)
           (Nothing, False) -> Nothing
     for_ mAliasKey $ \k -> do
-      withAliasDb dir $ \conn ->
+      result <- try @SomeException $ withAliasDb dir $ \conn ->
         setAlias conn (workspaceName config) k PageResource pageIdText Nothing
-      TextIO.putStrLn $ "Alias " <> bold ("'" <> k <> "'") <> " created."
+      case result of
+        Left e -> do
+          rethrowAsync e
+          TextIO.hPutStrLn stderr $ "Error: alias creation failed after creating page " <> pageIdText <> " (" <> url <> "). Create the alias manually; do not repeat page creation."
+          exitFailure
+        Right () -> progress $ "Alias " <> bold ("'" <> k <> "'") <> " created."
+    when jsonOutput $ do
+      LBS.putStr (Aeson.Pretty.encodePretty (Pages.pageResponseJSON page))
+      TextIO.putStrLn ""
 
 -- | @ntn page edit@. Exit statuses: 0 success; 1 other failures; 2 invalid
 -- flags or unreadable input (nothing sent); 3 the page content did not
@@ -401,13 +410,13 @@ parseAndResolve resolvePeople propName createMissing dir workspace schema rawVal
 -- | Extract relation UUIDs from an existing property value.
 extractRelationIds :: Maybe PropertyValue -> [UUID]
 extractRelationIds = \case
-  Just (RelationValue _ refs) -> Vector.toList (fmap (\RelationRef {id = rid} -> rid) refs)
+  Just (RelationValue _ refs _) -> Vector.toList (fmap (\RelationRef {id = rid} -> rid) refs)
   _ -> []
 
 -- | Extract relation UUIDs from a freshly parsed property value.
 extractRelationIdsFromValue :: PropertyValue -> [UUID]
 extractRelationIdsFromValue = \case
-  RelationValue _ refs -> Vector.toList (fmap (\RelationRef {id = rid} -> rid) refs)
+  RelationValue _ refs _ -> Vector.toList (fmap (\RelationRef {id = rid} -> rid) refs)
   _ -> []
 
 -- | Human-readable property type name from schema.
@@ -444,7 +453,7 @@ propValueType = \case
 -- | Resolve aliases and Notion URLs in relation property values.
 resolveRelationIds :: FilePath -> Text -> PropertySchema -> PropertyValue -> IO PropertyValue
 resolveRelationIds dir workspace schema pv = case (schema, pv) of
-  (RelationSchema {}, RelationValue _ refs) -> do
+  (RelationSchema {}, RelationValue _ refs _) -> do
     resolvedRefs <- Vector.mapM resolveRef refs
     pure $ relationValue (Vector.toList (fmap (\RelationRef {id = rid} -> rid) resolvedRefs))
   _ -> pure pv
@@ -455,14 +464,17 @@ resolveRelationIds dir workspace schema pv = case (schema, pv) of
 
 -- | Upload a file and return a property assignment.
 uploadFileAssignment :: Methods -> (Text, FilePath) -> IO (Text, PropertyValue)
-uploadFileAssignment methods (propName, path) = do
+uploadFileAssignment = uploadFileAssignmentWithProgress TextIO.putStrLn
+
+uploadFileAssignmentWithProgress :: (Text -> IO ()) -> Methods -> (Text, FilePath) -> IO (Text, PropertyValue)
+uploadFileAssignmentWithProgress progress methods (propName, path) = do
   exists <- doesFileExist path
   unless exists $ do
     TextIO.hPutStrLn stderr $ "Error: File not found: " <> Text.pack path
     exitFailure
   let fileName = Text.pack (takeFileName path)
       contentType = inferMimeType path
-  uploadId <- uploadFile methods path fileName contentType
+  uploadId <- uploadFileWithProgress progress methods path fileName contentType
   pure (propName, fileUploadFilesValue [(fileName, uploadId)])
 
 -- | Send the tail chunks produced by 'chunkForCreate' to
@@ -489,19 +501,32 @@ appendRemainingChunks methods pageId pageUrl totalBatches = goBatch 2
             AppendBlockChildren {children = chunk, position = Nothing}
       case result of
         Left e -> do
+          rethrowAsync e
+          let UUID pageIdText = pageId
           TextIO.hPutStrLn stderr $
             "Error: appended "
               <> Text.pack (show (k - 1))
               <> " of "
               <> Text.pack (show totalBatches)
               <> " batches; page "
+              <> pageIdText
+              <> " ("
               <> pageUrl
+              <> ")"
               <> " contains partial content. "
               <> "Re-run with --markdown after deleting it, or append the remaining blocks manually. "
               <> "Cause: "
-              <> Text.pack (show e)
+              <> case fromException e of
+                Just ne -> formatNotionError ne
+                Nothing -> Text.pack (show e)
           exitFailure
         Right _ -> goBatch (k + 1) rest
+
+-- Do not turn cancellation into a normal append/alias failure.
+rethrowAsync :: SomeException -> IO ()
+rethrowAsync e = case fromException e :: Maybe SomeAsyncException of
+  Just _ -> throwIO e
+  Nothing -> pure ()
 
 -- | Resolve the property schema from a page's parent.
 fetchParentSchema :: Methods -> Parent -> IO (Maybe (Map.Map Text PropertySchema))

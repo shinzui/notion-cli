@@ -131,6 +131,12 @@ QUERYING A DATA SOURCE
 
     ntn datasource query my-source --json
 
+  Query JSON is an array of response data. Page properties retain id,
+  type, and the supplied relation has_more flag. has_more true means
+  a truncated relation; remaining references are not fetched
+  automatically. Missing has_more is not assumed false. Unknown
+  top-level response fields are outside the serialization guarantee.
+
   Without --limit or an explicit sort, ntn automatically continues past
   Notion's per-query result window. An unlimited query with an explicit
   sort or top-level OR cannot use that safe windowing strategy. If Notion

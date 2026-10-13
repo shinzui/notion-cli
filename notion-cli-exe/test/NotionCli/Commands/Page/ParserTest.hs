@@ -3,8 +3,9 @@ module NotionCli.Commands.Page.ParserTest
   )
 where
 
+import Data.Text qualified
 import NotionCli.Commands.Page.Parser (pageCommandParser)
-import NotionCli.Commands.Page.Types (OutputFormat (..), PageCommand (..), PageDeleteOpts (..), PageGetOpts (..))
+import NotionCli.Commands.Page.Types (OutputFormat (..), PageCommand (..), PageCreateOpts (..), PageDeleteOpts (..), PageGetOpts (..))
 import Options.Applicative (defaultPrefs, execParserPure, getParseResult, info)
 import Test.Tasty (TestTree, testGroup)
 import Test.Tasty.HUnit (assertFailure, testCase, (@?=))
@@ -33,7 +34,11 @@ tests =
       getCase "--markdown --json is markdown as JSON" ["--markdown", "--json"] MarkdownJson False,
       getCase "--json --markdown is markdown as JSON" ["--json", "--markdown"] MarkdownJson False,
       getCase "--markdown --strict sets strict" ["--markdown", "--strict"] Markdown True,
-      getCase "--strict --markdown --json sets strict" ["--strict", "--markdown", "--json"] MarkdownJson True
+      getCase "--strict --markdown --json sets strict" ["--strict", "--markdown", "--json"] MarkdownJson True,
+      createCase "create defaults to human output" [] False Nothing False,
+      createCase "create --json" ["--json"] True Nothing False,
+      createCase "create --json with explicit alias" ["--json", "--alias", "probe"] True (Just "probe") False,
+      createCase "create --json with automatic alias" ["--auto-alias", "--json"] True Nothing True
     ]
 
 getCase :: String -> [String] -> OutputFormat -> Bool -> TestTree
@@ -44,4 +49,13 @@ getCase name flags expectedFormat expectedStrict =
         outputFormat @?= expectedFormat
         strict @?= expectedStrict
       Just other -> assertFailure ("expected PageGet, got " <> show other)
+      Nothing -> assertFailure ("failed to parse " <> show flags)
+
+createCase :: String -> [String] -> Bool -> Maybe Data.Text.Text -> Bool -> TestTree
+createCase name flags expectedJson expectedAlias expectedAuto =
+  testCase name $
+    case getParseResult (execParserPure defaultPrefs (info pageCommandParser mempty) (["create", "--page", "p", "--title", "Probe"] <> flags)) of
+      Just (PageCreate PageCreateOpts {jsonOutput, aliasKey, autoAlias}) ->
+        (jsonOutput, aliasKey, autoAlias) @?= (expectedJson, expectedAlias, expectedAuto)
+      Just other -> assertFailure ("expected PageCreate, got " <> show other)
       Nothing -> assertFailure ("failed to parse " <> show flags)

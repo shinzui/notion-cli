@@ -44,7 +44,7 @@ in  Schema.Project::{ project =
               , kind = Some Schema.DependencyKind.ThirdParty
               , source = Some Schema.DependencySource.Hackage
               , scope = Some Schema.DependencyScope.Regular
-              , versionConstraint = Some ">=0.8 && <0.9"
+              , versionConstraint = Some ">=0.9 && <0.10"
               }
           ]
         }
@@ -104,7 +104,7 @@ in  Schema.Project::{ project =
               , kind = Some Schema.DependencyKind.ThirdParty
               , source = Some Schema.DependencySource.Hackage
               , scope = Some Schema.DependencyScope.Regular
-              , versionConstraint = Some ">=0.8 && <0.9"
+              , versionConstraint = Some ">=0.9 && <0.10"
               }
           , Schema.Dependency.WithAugmentation
               { name = "shinzui/notion-client:notion-client-effectful"
@@ -113,7 +113,7 @@ in  Schema.Project::{ project =
               , kind = Some Schema.DependencyKind.ThirdParty
               , source = Some Schema.DependencySource.Hackage
               , scope = Some Schema.DependencyScope.Regular
-              , versionConstraint = Some ">=0.2 && <0.3"
+              , versionConstraint = Some ">=0.3 && <0.4"
               }
           , Schema.Dependency.ByName "pcapriotti/optparse-applicative"
           ]
@@ -166,7 +166,7 @@ in  Schema.Project::{ project =
               , kind = Some Schema.DependencyKind.ThirdParty
               , source = Some Schema.DependencySource.Hackage
               , scope = Some Schema.DependencyScope.Regular
-              , versionConstraint = Some ">=0.8 && <0.9"
+              , versionConstraint = Some ">=0.9 && <0.10"
               }
           , Schema.Dependency.ByName "pcapriotti/optparse-applicative"
           , Schema.Dependency.WithAugmentation
