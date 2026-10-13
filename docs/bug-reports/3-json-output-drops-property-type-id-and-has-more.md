@@ -6,7 +6,17 @@ description: >-
   values with notion-client's request-body encoder, which leaves out each value's `type` and `id`
   and the `has_more` flag Notion sends with relation values.
 bugId: BUG-3
-status: reported
+status: fixed
+fixedVersion: unreleased
+resolution: >-
+  Fixed by 323c910 through ExecPlan 53. Page/query/property response output uses
+  published response encoders from mori://shinzui/notion-client/packages/notion-client
+  version 0.9.0.0, preserving property IDs/types and supplied relation has_more.
+  Fixtures cover true/false/missing flags, nullable/read-only/unknown values, nested
+  rollups, unchanged outer JSON shapes and mutation isolation. Live query/get/props
+  matched direct API metadata for five properties, including a 26-page relation
+  returned as 25 references with has_more true. Cabal and Nix each pass 394 tests.
+  Scratch resources were trashed. No additional relation fetching is implied.
 severity: degraded
 origin: mori://shinzui/tan-os
 affects: mori://shinzui/notion-cli
@@ -29,7 +39,7 @@ generated:
   by: anthropic-claude-code/claude-opus-5-5
   at: "2026-10-12T20:35:00Z"
 targetPlan: docs/plans/53-preserve-property-response-metadata-and-add-page-create-json-output.md
-timestamp: "2026-10-12T21:05:28Z"
+timestamp: "2026-10-13T00:46:42Z"
 ---
 
 # JSON output drops each property's type and id and the relation has_more flag
@@ -69,4 +79,18 @@ can't detect truncated relations.
 
 ## Implementation planning
 
-Linked to [Preserve property response metadata and add page-create JSON output](../plans/53-preserve-property-response-metadata-and-add-page-create-json-output.md) on 2026-10-12. Intention: `intention_01m4ryjbj8ezca4p6dr1kp782p`. This report remains open until its acceptance is verified.
+Linked to [Preserve property response metadata and add page-create JSON output](../plans/53-preserve-property-response-metadata-and-add-page-create-json-output.md) on 2026-10-12. Intention: `intention_01m4ryjbj8ezca4p6dr1kp782p`. Acceptance passed on 2026-10-13; this report is fixed in the working tree and unreleased.
+
+## Resolution evidence
+
+The response fixture failed against the pre-change executable because every property ID/type
+was missing and relation completeness was lost. It passes after the encoder migration.
+`page props --json` remains a property map, `page get --json` retains its page/blocks wrapper,
+and query remains an array with full/partial page and data-source support. Mutation requests
+still omit response metadata. Help describes JSON response data rather than raw bytes.
+
+Live acceptance used workspace shinzui, data source `a7bc36da-3b14-4e2e-978f-3172486df323`,
+and probe `3f899d8a-8dd8-812a-8c54-c5977779fc1c`. Its 26-entry relation returned 25 references
+and `has_more: true`, matching the direct API. Controlled fixtures independently preserve
+false and missing flags. The scratch database `569901fb-cef0-47a6-939e-802e18d75573` was trashed.
+`has_more` exposes truncation; remaining references are not fetched automatically.

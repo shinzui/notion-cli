@@ -1,6 +1,7 @@
 # Bundle Update Log
 
 ## 2026-10-13
+* **Update**: IR-5 completed in 323c910 through ExecPlan 53: clean create JSON passes property/file/alias and 0/100/101/201-block fixtures, failure recovery and exact human output; live 101-block auto-alias create passes jq; Cabal/Nix each pass 394 tests; scratch resources and alias cleaned up.
 * **Update**: IR-6 completed by ExecPlan 56: terminal and nonterminal confirmation passed, UUID/alias/URL deletion trashed disposable pages, Notion UI restoration recovered exact content and query membership, and 381 tests passed.
 
 ## 2026-10-12

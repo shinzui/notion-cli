@@ -205,6 +205,12 @@ with tempfile.TemporaryDirectory(prefix="ntn-response-probe-") as tmp:
             result = run("page", "create", "--data-source", DS, "--title", "Human", "--prop", "Number=42", "--alias", "human")
             assert result.returncode == 0 and result.stderr == ""
             assert result.stdout == f"Created page: {PAGE_BODY['url']}\nPage ID: {PAGE}\n  Set \x1b[1mNumber\x1b[0m\nAlias \x1b[1m'human'\x1b[0m created.\n", repr(result.stdout)
+            result = run("page", "create", "--page", PAGE, "--title", "Human chunks", "--markdown", str(markdown))
+            assert result.returncode == 0 and result.stderr == ""
+            assert result.stdout == f"Created page: {PAGE_BODY['url']}\nPage ID: {PAGE}\nAppended 201 blocks across 3 batches.\n", repr(result.stdout)
+            result = run("page", "create", "--data-source", DS, "--title", "Human upload", "--file", "Files=" + str(upload))
+            assert result.returncode == 0 and result.stderr == ""
+            assert result.stdout == f"Uploading upload.txt...\nCreated page: {PAGE_BODY['url']}\nPage ID: {PAGE}\n  Set \x1b[1mFiles\x1b[0m\n", repr(result.stdout)
             result = run("page", "create", "--page", PAGE, "--title", "Raw", "--markdown-raw", str(markdown), "--json")
             assert success(result)["id"] == PAGE and "deprecated" in result.stderr
 
