@@ -1,5 +1,8 @@
 # Bundle Update Log
 
+## 2026-10-13
+* **Update**: IR-6 completed by ExecPlan 56: terminal and nonterminal confirmation passed, UUID/alias/URL deletion trashed disposable pages, Notion UI restoration recovered exact content and query membership, and 381 tests passed.
+
 ## 2026-10-12
 * **Update**: IR-4 completed by ExecPlan 55: grouped JSON file/stdin filters match a live eight-row truth table and direct API; legacy flags retain their meaning; 364 unit tests and command fixture pass; scratch database trashed.
 * **Update**: Completed by ExecPlan 57: soft breaks join with spaces; both explicit hard breaks preserve newlines in parser and live fixtures.

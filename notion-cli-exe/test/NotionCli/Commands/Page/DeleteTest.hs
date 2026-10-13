@@ -104,7 +104,7 @@ tests =
                   )
                   (PageDeleteOpts target True)
             )
-            [canonicalText, "https://www.notion.so/Scratch-33299d8a8dd8814599baf6670eaf100d", "scratch"]
+            [canonicalText, "https://www.notion.so/Scratch-33299d8a8dd8814599baf6670eaf100d", "https://app.notion.com/p/test/Scratch-33299d8a8dd8814599baf6670eaf100d", "scratch"]
           withAliasDb dir $ \conn -> do
             alias <- getAlias conn "test" "scratch"
             fmap (\Alias {resourceId} -> resourceId) alias @?= Just canonicalText

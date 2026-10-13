@@ -31,17 +31,18 @@ normalizeUUID raw
 
 -- | Does this string look like a Notion URL?
 --
--- Recognises both @notion.so@ and @*.notion.site@ hosts, with or without @www.@.
+-- Recognises @notion.so@, @app.notion.com@ and @*.notion.site@ hosts.
 looksLikeNotionUrl :: Text -> Bool
 looksLikeNotionUrl t =
   any (`Text.isPrefixOf` t) notionPrefixes
     || isNotionSiteUrl t
 
--- | Known notion.so URL prefixes.
+-- | Known Notion application URL prefixes.
 notionPrefixes :: [Text]
 notionPrefixes =
   [ "https://www.notion.so/",
-    "https://notion.so/"
+    "https://notion.so/",
+    "https://app.notion.com/"
   ]
 
 -- | Detect @https://<workspace>.notion.site/@ URLs (published pages).
@@ -58,6 +59,7 @@ isNotionSiteUrl t =
 -- * @https://www.notion.so/<workspace>/<32-hex-id>@
 -- * @https://www.notion.so/<32-hex-id>@
 -- * @https://notion.so/...@ (without www)
+-- * @https://app.notion.com/p/<workspace>/<slug>-<32-hex-id>@
 -- * @https://<workspace>.notion.site/<slug>-<32-hex-id>@
 -- * Database view URLs with @?v=<view-id>@
 -- * Block links with @#<block-id>@ fragment

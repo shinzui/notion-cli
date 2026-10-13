@@ -32,6 +32,12 @@ looksLikeNotionUrlTests =
             looksLikeNotionUrl "https://www.notion.so/ws/abc123def456789012345678abcdef01?v=def456"
               @?= True
         ],
+      testCase "recognises app.notion.com page URLs returned by Notion" $
+        looksLikeNotionUrl "https://app.notion.com/p/shinzui/ExecPlan-56-scratch-row-3f899d8a8dd881a58b81d3775fc78d1d"
+          @?= True,
+      testCase "rejects app.notion.com lookalike domains" $
+        looksLikeNotionUrl "https://app.notion.com.example.org/p/3f899d8a8dd881a58b81d3775fc78d1d"
+          @?= False,
       testGroup
         "notion.site URLs (published pages)"
         [ testCase "recognises workspace.notion.site URLs" $
