@@ -22,6 +22,7 @@ import NotionCli.Commands.Page.PeopleResolveTest qualified
 import NotionCli.Commands.Page.PrintTest qualified
 import NotionCli.Commands.Page.PropertyParseTest qualified
 import NotionCli.Commands.Search.PrintTest qualified
+import NotionCli.Commands.User.PrintTest qualified
 import NotionCli.Config.CommentDisplayTest qualified
 import NotionCli.ErrorTest qualified
 import NotionCli.Markdown.ChunkTest qualified
@@ -55,6 +56,7 @@ tests =
       NotionCli.Commands.Search.PrintTest.tests,
       NotionCli.Commands.Block.MarkdownTest.tests,
       NotionCli.Commands.CommentTest.tests,
+      NotionCli.Commands.User.PrintTest.tests,
       NotionCli.Commands.Comment.ParserTest.tests,
       NotionCli.Config.CommentDisplayTest.tests,
       NotionCli.CodeLanguageTest.tests,

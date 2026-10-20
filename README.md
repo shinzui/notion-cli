@@ -28,9 +28,10 @@ nix run github:shinzui/notion-cli -- --help
 
 ## Setup
 
-### 1. Create a Notion integration
+### 1. Obtain a Notion token
 
-Go to [notion.so/my-integrations](https://www.notion.so/my-integrations) and create an internal integration. Copy the token (starts with `ntn_`).
+Use a Notion personal access token (PAT), or create an internal integration at
+[notion.so/my-integrations](https://www.notion.so/my-integrations). Both use the same `token` setting.
 
 ### 2. Configure ntn
 
@@ -58,7 +59,9 @@ workspace "work" {
 }
 ```
 
-Alternatively, set the `NOTION_TOKEN` environment variable.
+Alternatively, set `NOTION_TOKEN`. A matching workspace in the config takes precedence
+over this environment variable. When replacing a token, keep the workspace name to retain
+its aliases and cached names.
 
 ### 3. Verify
 
@@ -67,6 +70,30 @@ ntn config show
 ```
 
 This shows which config files were found, the active workspace, and where the token comes from.
+Use `ntn user me --json` to inspect the returned bot identity and its `owner` when supplied.
+For a user owner, `owner.user.id` identifies the token owner; the bot name does not identify
+the credential kind.
+
+PATs may be unable to list users. Page/comment reads still work within their permissions;
+display lookup falls back to cached names or UUIDs. For people properties, use known user
+UUIDs when directory access is unavailable: email resolution fails before writes or uploads.
+`user list` and `user cache refresh` still report the directory restriction.
+
+To choose the visible author label for new comments, optionally configure:
+
+```kdl
+workspace "personal" {
+    token "REDACTED"
+    comment-display-as "user"
+}
+```
+
+`ntn comment add PAGE "Looks good" --display-as integration` overrides that preference.
+Choices are `user` and `integration`; leaving both unset preserves Notion’s default. This
+applies to literal text, Markdown, stdin, block comments, and discussion replies. Comment
+listing uses the server’s resolved author label; JSON retains both `display_name` (when
+supplied) and the actual `created_by` ID. A display label does not override the server’s
+`created_by` or assign page authorship.
 
 ## Usage
 

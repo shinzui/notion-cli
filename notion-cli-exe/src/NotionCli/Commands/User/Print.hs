@@ -3,6 +3,8 @@ module NotionCli.Commands.User.Print
     printUsersJson,
     printUser,
     printUserJson,
+    userToJson,
+    ownerUserId,
   )
 where
 
@@ -16,7 +18,7 @@ import Data.Text.IO qualified as Text
 import Data.Vector (Vector)
 import Data.Vector qualified as Vector
 import Notion.V1.Common (UUID (..))
-import Notion.V1.Users (BotUser (..), PersonUser (..), UserObject (..), UserType (..))
+import Notion.V1.Users (BotUser (..), PersonUser (..), UserObject (..), UserOwner (..), UserType (..))
 import NotionCli.Pretty (bold, dim)
 
 printUsers :: Vector UserObject -> IO ()
@@ -52,6 +54,9 @@ printUser UserObject {id = UUID uid, name, type_, person, bot} = do
     (Bot, _, Just BotUser {workspaceName = Just ws}) ->
       Text.putStrLn $ bold "Workspace: " <> ws
     _ -> pure ()
+  case bot >>= ownerUserId of
+    Just ownerId -> Text.putStrLn $ bold "Owner user ID: " <> ownerId
+    Nothing -> pure ()
   Text.putStrLn $ bold "ID:    " <> uid
 
 printUserJson :: UserObject -> IO ()
@@ -71,6 +76,18 @@ userToJson UserObject {id = UUID uid, name, type_, person, bot} =
         ]
       extra = case (type_, person, bot) of
         (Person, Just PersonUser {email}, _) -> ["email" .= email]
-        (Bot, _, Just BotUser {workspaceName}) -> ["workspace_name" .= workspaceName]
+        (Bot, _, Just BotUser {workspaceName, owner}) ->
+          ["workspace_name" .= workspaceName] <> maybe [] (\value -> ["owner" .= ownerToJson value]) owner
         _ -> []
    in Aeson.object (base <> extra)
+
+-- | The token owner is independent of the bot object returned by users/me.
+ownerUserId :: BotUser -> Maybe Text
+ownerUserId BotUser {owner = Just UserOwner {user = UUID uid}} = Just uid
+ownerUserId _ = Nothing
+
+ownerToJson :: UserOwner -> Aeson.Value
+ownerToJson = \case
+  UserOwner {type_, user} -> Aeson.object ["type" .= type_, "user" .= Aeson.object ["id" .= user]]
+  WorkspaceOwner {type_, workspace} -> Aeson.object ["type" .= type_, "workspace" .= workspace]
+  UnknownOwner {ownerValue} -> ownerValue

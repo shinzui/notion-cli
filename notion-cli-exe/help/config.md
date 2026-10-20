@@ -29,6 +29,24 @@ USER CONFIG FORMAT
   Each workspace must have a "token" field. The "base-url" field is
   optional and defaults to https://api.notion.com/v1.
 
+  The token may be a personal access token (PAT) or integration token.
+  Keep the workspace name when replacing a token to retain its aliases.
+  There is no separate PAT setting.
+
+  An optional workspace preference chooses new comments' visible label:
+
+    workspace "personal" {
+        token "REDACTED"
+        comment-display-as "user"
+    }
+
+  Accepted values are "user" and "integration". The comment-add flag
+  --display-as overrides this preference, including for Markdown, stdin,
+  block comments and discussion replies. When both are unset, ntn omits
+  display_name and uses Notion's default. This label does not override
+  created_by or assign page authorship. Returned comment JSON preserves
+  created_by and any supplied display_name metadata.
+
   An optional "agent" block selects the default AI provider and model for
   "ntn agent assist":
 
@@ -73,7 +91,8 @@ RESOLUTION ORDER
 
   The API token is looked up from the matching workspace in the user
   config. If the workspace is not found, ntn falls back to the
-  NOTION_TOKEN environment variable.
+  NOTION_TOKEN environment variable. A configured workspace token wins
+  over NOTION_TOKEN. Environment-only fallback has no comment preference.
 
 ENVIRONMENT VARIABLES
 
@@ -86,4 +105,11 @@ VERIFYING YOUR SETUP
 
   Run "ntn config show" to see the resolved configuration,
   including which config files were found, available workspaces,
-  the active workspace, and where the token comes from.
+  the active workspace, where the token comes from, and the effective
+  comment display preference (or "Notion default (unset)").
+
+  "ntn user me --json" shows the token bot and its owner when supplied.
+  PATs may not list users; page/comment display can use cached names or
+  UUIDs. People-property emails need the directory: use known user UUIDs
+  when it is unavailable. "user list" and cache refresh still report
+  directory restrictions.

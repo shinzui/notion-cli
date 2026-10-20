@@ -30,6 +30,11 @@ Authentication, transport, and cache failures retain their existing handling.
 Mutation inputs follow [ADR 0004](0004-people-property-inputs-resolve-visible-workspace-users.md)
 and fail before writes if an email cannot be resolved.
 
+Token identity output preserves the existing bot fields and adds an explicit `owner`
+encoder: user owners carry their nested user ID, workspace owners retain their flag,
+and unknown owner variants retain the raw modeled value. Human output shows a supplied
+owner user ID without querying the directory. No owner is inferred when absent.
+
 ## Consequences
 
 PAT page/comment reads remain useful without users-directory access. Existing

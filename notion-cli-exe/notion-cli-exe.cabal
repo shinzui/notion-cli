@@ -221,6 +221,8 @@ test-suite notion-cli-test
     NotionCli.Commands.Page.Types
     NotionCli.Commands.Search.Print
     NotionCli.Commands.Search.PrintTest
+    NotionCli.Commands.User.Print
+    NotionCli.Commands.User.PrintTest
     NotionCli.Config.CommentDisplayTest
     NotionCli.Error
     NotionCli.ErrorTest

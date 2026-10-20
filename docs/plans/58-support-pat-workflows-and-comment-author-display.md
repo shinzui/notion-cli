@@ -50,9 +50,11 @@ successful label selection must never be presented as proof of changed page auth
 ## Progress
 
 - [x] (2026-10-20 13:24Z) Read the plan, relevant ADRs, and dependency source; retained the active intention and verified runtime provenance.
-- [x] (2026-10-20 13:39Z) Milestone 1: comment preference, flag precedence and request encoding; 43 focused comment tests passed and built CLI help exposes both choices.
-- [x] (2026-10-20 13:39Z) Milestone 2: capability-aware name lookup, comment labels/JSON and people errors; full 442-test suite and 33 HTTP fixture scenarios passed. Updated ADR 0004 and added ADR 0011.
-- [ ] Milestone 3: expose owner identity, document workflows, distill ADRs, and run full/live read acceptance.
+- [x] (2026-10-20 13:25Z) Milestone 1: comment preference, flag precedence and request encoding; 43 focused comment tests passed and built CLI help exposes both choices.
+- [x] (2026-10-20 13:25Z) Milestone 2: capability-aware name lookup, comment labels/JSON and people errors; full 442-test suite and 33 HTTP fixture scenarios passed. Updated ADR 0004 and added ADR 0011.
+- [x] (2026-10-20 13:29Z) Milestone 3 implementation: owner identity and PAT documentation; 448 tests, 14 focused people tests, and 33 PAT HTTP fixture scenarios passed.
+- [x] (2026-10-20 13:30Z) Milestone 3 final acceptance: Nix package/test builds, both 33-scenario fixtures against the packaged executable, serial live reads, formatter, local Markdown links, and whitespace checks passed. Completed ADR distillation and retrospective.
+- [x] (2026-10-20 13:30Z) Recorded the optional live write/authorship gate as unverified: no disposable parent or live-write authorization was provided; all performed live operations were reads.
 
 
 ## Surprises & Discoveries
@@ -61,7 +63,15 @@ The existing `scripts/test-people-cli.py` already exercises real create/set comm
 against an HTTP fixture. Extended it with denied-directory cases rather than duplicating
 handler mocks: 33 scenarios pass, including no upload or write after an email denial, and
 UUID/empty assignments without any directory call. The deterministic suite now has 442
-passing tests after milestones 1 and 2 (394 baseline plus new cases).
+passing tests after milestones 1 and 2 (394 baseline plus new cases). The completed implementation has 448 tests; the additional six cover owner
+variants, unchanged person/bot shapes, and decoding the nested user-owner envelope.
+
+The new `scripts/test-pat-cli.py` drives the real CLI against a local HTTP server.
+Its 33 scenarios verify owner text/JSON without a directory request, config/flag
+precedence for comment bodies and targets, resolved-label lookup bypass, one denied
+directory request for multiple authors/people, preserved cache entries, and propagation
+of unauthorized errors. It also verifies the configured Bearer credential wins over
+`NOTION_TOKEN`, using fixture credentials only.
 
 
 ## Decision Log
@@ -96,9 +106,43 @@ without forcing a directory refresh. Durable behavior is recorded in ADRs 0004 a
 
 ## Outcomes & Retrospective
 
-(To be filled during implementation. Before completion, record the observable acceptance
-results and distill lasting decisions about credential capabilities and author labels into
-the local ADR corpus.)
+All three milestones are complete. Comment creation now supports explicit user/integration
+labels and a workspace preference, retaining omission when unset. Human comment output
+uses resolved labels, JSON preserves creator IDs and display metadata, restricted-directory
+reads fall back without clearing caches, and email assignments fail before any write/upload.
+Owner identity is exposed through explicit encoders without requiring directory access.
+README and embedded config/users help describe these contracts.
+
+Validation completed with 448 passing deterministic tests (394 baseline plus 54 new),
+43 focused comment tests at milestone 1, 14 focused people tests, `cabal build all`,
+`nix build .#checks.aarch64-darwin.notion-cli-test --no-link`, and `nix build .#default`.
+Both HTTP scripts passed all 33 scenarios each against `./result/bin/ntn`. `nix fmt`,
+`git diff --check`, and local Markdown link validation passed. No separate documentation
+or ADR check command exists in this checkout; the ADR corpus has no OKF profile.
+The Nix builds succeeded despite an ignored evaluation-cache SQLite busy warning.
+
+Serial live reads against the configured PAT workspace `tan` on 2026-10-20 UTC produced:
+
+```text
+page get admin-tool-qualifications --json: exit 0; page object, 7 blocks
+comment list admin-tool-qualifications --json: exit 0; 4 comments, 4 resolved labels, creator IDs retained
+comment list admin-tool-qualifications: exit 0; all supplied resolved labels rendered
+user me --json: exit 0; bot identity, user owner ID present and distinct from bot ID
+user list --json: exit 1; restricted_resource: Personal access tokens cannot list users.
+```
+
+These summaries omit credentials, page bodies and private names/IDs. Existing user config
+and persisted caches were preserved. Workspace preferences and flag overrides were exercised
+in isolated fixture configs. No live page/comment was created or modified, and no live
+Notion UI inspection was performed. Therefore live new-comment attribution and page
+creator behavior remain unverified; neither request-encoding tests nor existing labels
+prove changed authorship. The optional write gate can be run later with an explicitly
+authorized disposable parent.
+
+Durable context was distilled into updated ADR 0004 and new ADR 0011, including explicit
+owner encoding. The main lesson is to distinguish optional display enrichment from mutation
+input resolution: directory denial may degrade a label to an ID, but must never silently
+remove an intended people assignment.
 
 
 ## Context and Orientation
@@ -307,6 +351,8 @@ new cases. Do not hard-code a future total. Build a local executable for manual 
 nix build .#default
 ./result/bin/ntn -w tan user me --json
 ./result/bin/ntn -w tan comment add --help
+python3 scripts/test-pat-cli.py ./result/bin/ntn
+python3 scripts/test-people-cli.py ./result/bin/ntn
 ```
 
 The returned identity should include the owner when present, and help must show the two
@@ -420,3 +466,12 @@ verified runtime provenance; implementing the three milestones in order.
 Milestones 1–2 revision (2026-10-20 UTC): implemented and validated comment display and
 restricted-directory behavior; extended the existing offline HTTP fixture for mutation
 ordering. `cabal build all`, focused comment tests, the full suite, and built help passed.
+
+Milestone 3 implementation revision (2026-10-20 UTC): added explicit owner encoding and
+PAT guidance, six deterministic owner cases and 33 end-to-end PAT fixture scenarios.
+Corrected milestone timestamps to the observed current UTC time. Nix and live read
+acceptance remain in progress; live writes are outside the available fixture authorization.
+
+Completion revision (2026-10-20 UTC): recorded all automated, packaged-executable and live
+read outcomes, completed ADR distillation, and explicitly left the optional live-write/UI
+authorship gate unverified. No user workspace configuration or live content was changed.

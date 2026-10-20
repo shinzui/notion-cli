@@ -12,7 +12,7 @@ userCommandParser =
   subparser
     ( command "list" (info (UserList <$> userListParser <**> helper) (progDesc "List all users in the workspace"))
         <> command "get" (info (UserGet <$> userGetParser <**> helper) (progDesc "Get a user by ID"))
-        <> command "me" (info (UserMe <$> userMeParser <**> helper) (progDesc "Show the current bot user"))
+        <> command "me" (info (UserMe <$> userMeParser <**> helper) (progDesc "Show the current token bot and its owner (including PAT owner when supplied)"))
         <> command "cache" (info (UserCache <$> userCacheParser <**> helper) (progDesc "Manage the user name cache"))
     )
 
