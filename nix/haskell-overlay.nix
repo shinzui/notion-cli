@@ -23,19 +23,30 @@ final: prev: hlsNoProfiling prev // {
   # from a pinned revision, so every pin bump pays a Haddock pass nobody
   # reads.
 
-  notion-client = dontHaddock (dontCheck (doJailbreak (final.callHackageDirect
-    {
-      pkg = "notion-client";
-      ver = "0.9.0.0";
-      sha256 = "1dk1ckgphgj4irilyg7kzspgq7w77lxnyn965drbsiwp05p1rl36";
-    }
-    { })));
+  # Consume only the library from mori://shinzui/notion-client/packages/notion-client.
+  # Its bundled example executables include an OAuth demo whose conditional
+  # Warp bound exceeds our package set and is not relaxed by jailbreak-cabal.
+  notion-client = overrideCabal
+    (drv: {
+      isExecutable = false;
+      executableHaskellDepends = [ ];
+      postPatch = (drv.postPatch or "") + ''
+        sed -i '/^executable notion-client-example/,$d' notion-client.cabal
+      '';
+    })
+    (dontHaddock (dontCheck (doJailbreak (final.callHackageDirect
+      {
+        pkg = "notion-client";
+        ver = "0.10.0.0";
+        sha256 = "0scl4ipgwwiygk018wr2lxxsxfi0m13y4d6zamfvx25cp5310wnw";
+      }
+      { }))));
 
   notion-client-effectful = dontHaddock (dontCheck (doJailbreak (final.callHackageDirect
     {
       pkg = "notion-client-effectful";
-      ver = "0.3.0.0";
-      sha256 = "15ypavxc173kxpg3clhqim1s27x937rpyx4bwkfsjzkr3siv6ddz";
+      ver = "0.4.0.0";
+      sha256 = "0xzrjnav2glga131q3vm7k2qxf2wqsv3n8jcl9x26w5h6sqq4rzq";
     }
     { })));
 
