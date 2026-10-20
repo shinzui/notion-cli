@@ -16,6 +16,11 @@ provenance:
       at: 2026-10-20T04:47:17Z
       mode: "other"
       note: "Complete initial three-milestone plan with read-only tan PAT evidence and explicit attribution limits"
+    - model: "gpt-6.1-sol"
+      harness: "codex-cli"
+      at: 2026-10-20T13:20:46Z
+      mode: "implement"
+      note: "Implement comment display preferences, capability-aware reads, and owner identity"
 ---
 
 # Support PAT workflows and comment author display
@@ -44,12 +49,19 @@ successful label selection must never be presented as proof of changed page auth
 
 ## Progress
 
-Implementation has not started. Track completed work here with UTC timestamps once it does.
+- [x] (2026-10-20 13:24Z) Read the plan, relevant ADRs, and dependency source; retained the active intention and verified runtime provenance.
+- [x] (2026-10-20 13:39Z) Milestone 1: comment preference, flag precedence and request encoding; 43 focused comment tests passed and built CLI help exposes both choices.
+- [x] (2026-10-20 13:39Z) Milestone 2: capability-aware name lookup, comment labels/JSON and people errors; full 442-test suite and 33 HTTP fixture scenarios passed. Updated ADR 0004 and added ADR 0011.
+- [ ] Milestone 3: expose owner identity, document workflows, distill ADRs, and run full/live read acceptance.
 
 
 ## Surprises & Discoveries
 
-(None during implementation yet; the read-only pre-plan observations are recorded below.)
+The existing `scripts/test-people-cli.py` already exercises real create/set command preflight
+against an HTTP fixture. Extended it with denied-directory cases rather than duplicating
+handler mocks: 33 scenarios pass, including no upload or write after an email denial, and
+UUID/empty assignments without any directory call. The deterministic suite now has 442
+passing tests after milestones 1 and 2 (394 baseline plus new cases).
 
 
 ## Decision Log
@@ -74,6 +86,12 @@ cannot be resolved.
 On 2026-10-20 UTC, plan live creation/attribution checks only against an explicitly selected
 disposable page after authorization for those writes. Current authorization covered
 read-only PAT verification and creating this plan; no live page or comment was created.
+
+
+On 2026-10-20 UTC, memoize directory denial for both display and people resolution within
+the command. Catch only the directory action; cache-save failures must propagate. Preserve
+the existing populated-cache policy, so missing names in a populated cache remain IDs
+without forcing a directory refresh. Durable behavior is recorded in ADRs 0004 and 0011.
 
 
 ## Outcomes & Retrospective
@@ -395,3 +413,10 @@ storage mechanism, distributed agent work, or feature branch is required.
 Creation note (2026-10-20 UTC): authored the three-milestone plan from current code, local
 ADRs and serial read-only PAT verification, with Intention ID allocated using `mina ci`.
 Implementation and live authorship/write verification remain outstanding.
+
+Implementation revision (2026-10-20 UTC): started from a clean working tree and recorded
+verified runtime provenance; implementing the three milestones in order.
+
+Milestones 1–2 revision (2026-10-20 UTC): implemented and validated comment display and
+restricted-directory behavior; extended the existing offline HTTP fixture for mutation
+ordering. `cabal build all`, focused comment tests, the full suite, and built help passed.

@@ -1,6 +1,6 @@
 # 0004. People property inputs resolve visible workspace users
 
-Date: 2026-10-12
+Date: 2026-10-20
 
 Status: Accepted
 
@@ -25,6 +25,12 @@ IDs and empty entries inside a nonempty comma-separated list fail locally. Entir
 whitespace-only values encode an empty people list, including on create. All entries in one
 assignment are classified before fetching users. Append and remove operators remain relation-only.
 
+A typed `RestrictedResource` directory rejection is remembered for the invocation. Email
+input then fails with the property and input identified, explains that this credential
+cannot access the directory, and recommends a known user UUID without recommending
+`user list`. PATs can deny that endpoint entirely. Authentication and transport failures
+still propagate. UUID-only, empty and malformed inputs continue to avoid the directory.
+
 ## Consequences
 
 Email assignments pay for a complete users listing, rather than relying on a stale membership
@@ -34,5 +40,6 @@ existing alias and append/remove behavior.
 
 ## References
 
+- [ExecPlan 58](../plans/58-support-pat-workflows-and-comment-author-display.md)
 - [ExecPlan 52](../plans/52-resolve-people-property-emails-and-contain-notion-api-errors.md)
 - `mori://shinzui/notion-client/packages/notion-client` (`Notion.V1.Users`)

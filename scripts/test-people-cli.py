@@ -30,7 +30,7 @@ state = {}
 
 def reset(**overrides):
     state.clear()
-    state.update(users=[], writes=[], reject=None, ambiguous=False)
+    state.update(users=[], writes=[], reject=None, ambiguous=False, directory_error=None)
     state.update(overrides)
 
 
@@ -66,6 +66,11 @@ class API(BaseHTTPRequestHandler):
             assert query['page_size'] == ['100']
             cursor = query.get('start_cursor', [None])[0]
             state['users'].append(cursor)
+            if state['directory_error']:
+                code = state['directory_error']
+                status = 403 if code == 'restricted_resource' else 401
+                return self.send({'object': 'error', 'status': status, 'code': code,
+                                  'message': 'Personal access tokens cannot list users.'}, status)
             people = [] if cursor is None else [PERSON]
             if state['ambiguous'] and cursor:
                 people.append(dict(PERSON, id=OTHER))
@@ -132,6 +137,26 @@ with tempfile.TemporaryDirectory(prefix='ntn-people-probe-') as tmp:
                 people = state['writes'][0][2]['properties']['Stakeholders']['people']
                 assert [p['id'] for p in people] == expected, people
                 assert len(state['writes']) == 1
+                count += 1
+            for value, expected in [(UID, [UID]), ('', [])]:
+                reset(directory_error='restricted_resource')
+                success(command(kind, value))
+                assert state['users'] == []
+                assert [p['id'] for p in state['writes'][0][2]['properties']['Stakeholders']['people']] == expected
+                count += 1
+            for code in ['restricted_resource', 'unauthorized']:
+                reset(directory_error=code)
+                result = command(kind, 'alice@example.com', '--file', 'Files=' + str(attachment))
+                assert result.returncode == 1, result
+                assert state['users'] == [None], state
+                assert state['writes'] == [], state  # No page write or upload.
+                if code == 'restricted_resource':
+                    assert 'Stakeholders' in result.stderr and 'alice@example.com' in result.stderr
+                    assert 'cannot access the users directory' in result.stderr
+                    assert 'known user UUID' in result.stderr
+                    assert 'user list' not in result.stderr
+                else:
+                    assert 'unauthorized' in result.stderr
                 count += 1
             reset()
             success(command(kind, 'alice@example.com', '--prop', 'Reviewers=ALICE@example.com'))

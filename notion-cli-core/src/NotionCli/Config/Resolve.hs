@@ -56,13 +56,14 @@ resolveConfig mFlagWorkspace = do
   (resolvedDataDir, ddSource) <- resolveDataDir mProjectPath mProjectDataDir mWsDataDir
 
   case mWsConfig of
-    Just WorkspaceConfig {token = wsToken, baseUrl = wsBaseUrl} ->
+    Just WorkspaceConfig {token = wsToken, baseUrl = wsBaseUrl, commentDisplayAs = display} ->
       pure
         ResolvedConfig
           { workspaceName = activeWorkspace,
             token = wsToken,
             baseUrl = wsBaseUrl,
             tokenSource = TokenFromConfig,
+            commentDisplayAs = display,
             workspaceSource = wsSource,
             dataDir = resolvedDataDir,
             dataDirSource = ddSource
@@ -78,6 +79,7 @@ resolveConfig mFlagWorkspace = do
                 token = Text.pack tok,
                 baseUrl = defaultBaseUrl,
                 tokenSource = TokenFromEnv,
+                commentDisplayAs = Nothing,
                 workspaceSource = wsSource,
                 dataDir = resolvedDataDir,
                 dataDirSource = ddSource

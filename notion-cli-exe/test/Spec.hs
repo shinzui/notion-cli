@@ -5,6 +5,7 @@ import NotionCli.Commands.Agent.CompletionTest qualified
 import NotionCli.Commands.Agent.ConfigTest qualified
 import NotionCli.Commands.Block.MarkdownTest qualified
 import NotionCli.Commands.Browse.UrlTest qualified
+import NotionCli.Commands.Comment.ParserTest qualified
 import NotionCli.Commands.CommentTest qualified
 import NotionCli.Commands.DataSource.FilterJsonTest qualified
 import NotionCli.Commands.DataSource.FilterTest qualified
@@ -21,11 +22,13 @@ import NotionCli.Commands.Page.PeopleResolveTest qualified
 import NotionCli.Commands.Page.PrintTest qualified
 import NotionCli.Commands.Page.PropertyParseTest qualified
 import NotionCli.Commands.Search.PrintTest qualified
+import NotionCli.Config.CommentDisplayTest qualified
 import NotionCli.ErrorTest qualified
 import NotionCli.Markdown.ChunkTest qualified
 import NotionCli.Markdown.ToBlocksTest qualified
 import NotionCli.RuntimeTest qualified
 import NotionCli.UrlTest qualified
+import NotionCli.UserNameResolverTest qualified
 import System.Environment (getArgs)
 import Test.Tasty
 
@@ -40,7 +43,8 @@ tests :: TestTree
 tests =
   testGroup
     "ntn"
-    [ NotionCli.ErrorTest.tests,
+    [ NotionCli.UserNameResolverTest.tests,
+      NotionCli.ErrorTest.tests,
       NotionCli.UrlTest.tests,
       NotionCli.Commands.DataSource.FilterJsonTest.tests,
       NotionCli.Commands.DataSource.FilterTest.tests,
@@ -51,6 +55,8 @@ tests =
       NotionCli.Commands.Search.PrintTest.tests,
       NotionCli.Commands.Block.MarkdownTest.tests,
       NotionCli.Commands.CommentTest.tests,
+      NotionCli.Commands.Comment.ParserTest.tests,
+      NotionCli.Config.CommentDisplayTest.tests,
       NotionCli.CodeLanguageTest.tests,
       NotionCli.RuntimeTest.tests,
       NotionCli.Commands.Page.PropertyParseTest.tests,

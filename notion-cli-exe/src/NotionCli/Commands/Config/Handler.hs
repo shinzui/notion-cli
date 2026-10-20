@@ -57,6 +57,7 @@ showConfig mWorkspace = do
           tokenSource = tokSource,
           workspaceSource = wsSource,
           dataDir = resolvedDataDir,
+          commentDisplayAs = resolvedDisplay,
           dataDirSource = resolvedDdSource
         } = resolved
   TIO.putStrLn $ bold "Active workspace:"
@@ -81,6 +82,10 @@ showConfig mWorkspace = do
       <> Text.pack resolvedDataDir
       <> " "
       <> dim ("(" <> showDdSource resolvedDdSource <> ")")
+
+  TIO.putStrLn ""
+  TIO.putStrLn $ bold "Comment display as:"
+  TIO.putStrLn $ "  " <> maybe "Notion default (unset)" commentDisplayAsText resolvedDisplay
 
 showCommandAliases :: IO ()
 showCommandAliases = do

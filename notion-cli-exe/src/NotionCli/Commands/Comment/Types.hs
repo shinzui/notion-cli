@@ -5,6 +5,7 @@ module NotionCli.Commands.Comment.Types
   )
 where
 
+import NotionCli.Config.Types (CommentDisplayAs)
 import NotionCli.Prelude
 
 data CommentCommand
@@ -26,6 +27,7 @@ data CommentAddOpts = CommentAddOpts
     commentText :: !(Maybe Text),
     useStdin :: !Bool,
     markdownInput :: !Bool,
+    displayAs :: !(Maybe CommentDisplayAs),
     jsonOutput :: !Bool
   }
   deriving stock (Show, Generic)

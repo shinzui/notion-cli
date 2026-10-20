@@ -7,6 +7,10 @@ module NotionCli.Config.Types
     TokenSource (..),
     WorkspaceSource (..),
     DataDirSource (..),
+    CommentDisplayAs (..),
+    parseCommentDisplayAs,
+    commentDisplayAsText,
+    selectCommentDisplayAs,
     defaultBaseUrl,
     defaultUserConfig,
     userConfigDecoder,
@@ -33,7 +37,8 @@ data UserConfig = UserConfig
 data WorkspaceConfig = WorkspaceConfig
   { token :: !Text,
     baseUrl :: !Text,
-    dataDir :: !(Maybe Text)
+    dataDir :: !(Maybe Text),
+    commentDisplayAs :: !(Maybe CommentDisplayAs)
   }
   deriving stock (Show, Eq)
 
@@ -52,9 +57,26 @@ data ResolvedConfig = ResolvedConfig
     tokenSource :: !TokenSource,
     workspaceSource :: !WorkspaceSource,
     dataDir :: !FilePath,
+    commentDisplayAs :: !(Maybe CommentDisplayAs),
     dataDirSource :: !DataDirSource
   }
   deriving stock (Show, Eq)
+
+data CommentDisplayAs = CommentAsUser | CommentAsIntegration
+  deriving stock (Show, Eq)
+
+parseCommentDisplayAs :: Text -> Either Text CommentDisplayAs
+parseCommentDisplayAs = \case
+  "user" -> Right CommentAsUser
+  "integration" -> Right CommentAsIntegration
+  value -> Left ("Invalid comment display choice '" <> value <> "'. Expected user or integration.")
+
+commentDisplayAsText :: CommentDisplayAs -> Text
+commentDisplayAsText CommentAsUser = "user"
+commentDisplayAsText CommentAsIntegration = "integration"
+
+selectCommentDisplayAs :: Maybe CommentDisplayAs -> Maybe CommentDisplayAs -> Maybe CommentDisplayAs
+selectCommentDisplayAs flag preference = flag <|> preference
 
 data ConfigSource
   = ConfigFromEnv
@@ -143,11 +165,14 @@ userConfigDecoder = KDL.document $ do
         tok <- KDL.argAt @Text "token"
         url <- KDL.option defaultBaseUrl $ KDL.argAt @Text "base-url"
         ddir <- KDL.optional $ KDL.argAt @Text "data-dir"
+        rawDisplay <- KDL.optional $ KDL.argAt @Text "comment-display-as"
+        display <- traverse (either KDL.fail pure . parseCommentDisplayAs) rawDisplay
         pure
           WorkspaceConfig
             { token = tok,
               baseUrl = url,
-              dataDir = ddir
+              dataDir = ddir,
+              commentDisplayAs = display
             }
       pure (name, config)
 

@@ -5,6 +5,7 @@ where
 
 import Data.Text qualified as Text
 import NotionCli.Commands.Comment.Types (CommentAddOpts (..), CommentCommand (..), CommentListOpts (..))
+import NotionCli.Config.Types (parseCommentDisplayAs)
 import Options.Applicative
 
 commentCommandParser :: Parser CommentCommand
@@ -30,4 +31,5 @@ commentAddParser =
     <*> optional (Text.pack <$> strArgument (metavar "TEXT" <> help "Comment text"))
     <*> switch (long "stdin" <> help "Read comment text from standard input")
     <*> switch (long "markdown" <> help "Interpret the comment body as Notion inline Markdown")
+    <*> optional (option (eitherReader (either (Left . Text.unpack) Right . parseCommentDisplayAs . Text.pack)) (long "display-as" <> metavar "user|integration" <> help "Choose the visible comment author label (overrides workspace preference)"))
     <*> switch (long "json" <> help "Output raw JSON instead of formatted text")

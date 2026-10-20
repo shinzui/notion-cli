@@ -5,6 +5,7 @@ module NotionCli.Commands.Page.PeopleResolve
   )
 where
 
+import Control.Exception (catch, throwIO)
 import Data.Char (isSpace)
 import Data.IORef (newIORef, readIORef, writeIORef)
 import Data.Text (Text)
@@ -13,6 +14,7 @@ import Data.Vector (Vector)
 import Data.Vector qualified as Vector
 import Notion.V1 (Methods (..))
 import Notion.V1.Common (UUID (..))
+import Notion.V1.Error (APIErrorCode (..), NotionError (..))
 import Notion.V1.Users (PersonUser (..), UserObject (..), UserType (..))
 import NotionCli.Pagination (fetchAll)
 import NotionCli.Url (normalizeUUID)
@@ -63,11 +65,15 @@ newPeopleResolver load = do
             case cached of
               Just users -> pure users
               Nothing -> do
-                users <- load
+                users <-
+                  (Right <$> load) `catch` \err@NotionError {code} ->
+                    if code == RestrictedResource then pure (Left ()) else throwIO err
                 writeIORef directory (Just users)
                 pure users
-          else pure Vector.empty
-      pure (resolveEntries users entries)
+          else pure (Right Vector.empty)
+      pure $ case users of
+        Right visible -> resolveEntries visible entries
+        Left () -> Left ("Cannot resolve people input '" <> raw <> "': this credential cannot access the users directory. Use a known user UUID instead.")
   where
     needsDirectory (ByEmail _) = True
     needsDirectory (ById _) = False

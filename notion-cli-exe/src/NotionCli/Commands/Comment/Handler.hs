@@ -11,7 +11,7 @@ import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Commands.Comment.Print (printComments, printCommentsJson, printCreatedComment, printCreatedCommentJson)
 import NotionCli.Commands.Comment.Request (buildCommentRequest)
 import NotionCli.Commands.Comment.Types (CommentAddOpts (..), CommentCommand (..), CommentListOpts (..))
-import NotionCli.Config.Types (ResolvedConfig (..))
+import NotionCli.Config.Types (ResolvedConfig (..), selectCommentDisplayAs)
 import NotionCli.Fzf (FzfConfig)
 import NotionCli.Fzf.AliasSelector (resolveWithFzf)
 import NotionCli.Pagination (fetchAll)
@@ -30,7 +30,7 @@ handleCommentCommand resolveUser fzfConfig config methods = \case
     if jsonOutput
       then printCommentsJson comments
       else printComments resolveUser comments
-  CommentAdd CommentAddOpts {pageId = mPageId, blockId = mBlockId, discussionId = mDiscussionId, commentText = mText, useStdin, markdownInput, jsonOutput} -> do
+  CommentAdd CommentAddOpts {pageId = mPageId, blockId = mBlockId, discussionId = mDiscussionId, commentText = mText, useStdin, markdownInput, displayAs, jsonOutput} -> do
     let ResolvedConfig {dataDir = dir} = config
     resolvedId <- resolveWithFzf fzfConfig dir (workspaceName config) (Just PageResource) mPageId
     body <-
@@ -44,7 +44,7 @@ handleCommentCommand resolveUser fzfConfig config methods = \case
     let parent = case mBlockId of
           Just bid -> BlockParent {blockId = UUID bid}
           Nothing -> PageParent {pageId = UUID resolvedId}
-        payload = buildCommentRequest parent mDiscussionId markdownInput body
+        payload = buildCommentRequest parent mDiscussionId markdownInput body (selectCommentDisplayAs displayAs (commentDisplayAs config))
     comment <- createComment methods payload
     if jsonOutput
       then printCreatedCommentJson comment

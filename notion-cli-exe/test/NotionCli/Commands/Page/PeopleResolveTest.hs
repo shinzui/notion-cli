@@ -2,12 +2,15 @@
 
 module NotionCli.Commands.Page.PeopleResolveTest (tests) where
 
+import Control.Exception (throwIO, try)
 import Data.Either (isLeft)
 import Data.IORef
 import Data.Text (Text)
+import Data.Text qualified as Text
 import Data.Vector qualified as Vector
 import Notion.V1 (Methods (..))
 import Notion.V1.Common (ObjectType (..), UUID (..))
+import Notion.V1.Error (APIErrorCode (..), NotionError (..), RequestTimeoutError (..))
 import Notion.V1.ListOf (ListOf (..))
 import Notion.V1.Users (PersonUser (..), UserObject (..), UserType (..))
 import NotionCli.Commands.Page.PeopleResolve
@@ -35,7 +38,33 @@ tests :: TestTree
 tests =
   testGroup
     "People resolution"
-    [ testCase "mixed emails and UUIDs trim whitespace and fold case" $
+    [ testCase "restricted email lookup is explanatory, memoized, and leaves UUIDs usable" $ do
+        calls <- newIORef (0 :: Int)
+        resolver <- newPeopleResolver (modifyIORef' calls (+ 1) >> throwIO (apiError RestrictedResource))
+        mapM_
+          ( \email -> do
+              result <- resolver email
+              case result of
+                Left err -> do
+                  assertBool "input identified" (email `Text.isInfixOf` err)
+                  assertBool "capability explained" ("cannot access the users directory" `Text.isInfixOf` err)
+                  assertBool "known UUID recommended" ("known user UUID" `Text.isInfixOf` err)
+                  assertBool "no unsupported user list advice" (not ("user list" `Text.isInfixOf` err))
+                Right _ -> fail "denial must not produce an empty successful assignment"
+          )
+          ["alice@example.com", "bob@example.com"]
+        resolver uid >>= (@?= Right [UUID uid])
+        resolver " " >>= (@?= Right [])
+        readIORef calls >>= (@?= 1),
+      testCase "unauthorized directory still propagates" $ do
+        resolver <- newPeopleResolver (throwIO (apiError Unauthorized))
+        result <- try @NotionError (resolver "alice@example.com")
+        result @?= Left (apiError Unauthorized),
+      testCase "transport directory failure still propagates" $ do
+        resolver <- newPeopleResolver (throwIO RequestTimeoutError)
+        result <- try @RequestTimeoutError (resolver "alice@example.com")
+        result @?= Left RequestTimeoutError,
+      testCase "mixed emails and UUIDs trim whitespace and fold case" $
         resolvePeopleEntries users (" ALICE@EXAMPLE.COM , " <> otherId)
           @?= Right [UUID uid, UUID otherId],
       testCase "empty and whitespace-only inputs clear" $ do
@@ -94,3 +123,6 @@ tests =
     ]
   where
     users = Vector.singleton (personUser uid (Just "alice@example.com"))
+
+apiError :: APIErrorCode -> NotionError
+apiError code = NotionError "error" 403 code "fixture rejection" Nothing Nothing Nothing Nothing

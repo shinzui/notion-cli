@@ -3,7 +3,6 @@ module NotionCli.Cli
   )
 where
 
-import Data.IORef (newIORef, readIORef, writeIORef)
 import Data.Text qualified as Text
 import Notion.V1 (Methods (..))
 import NotionCli.Client (withNotionClient)
@@ -31,6 +30,7 @@ import NotionCli.Fzf (FzfConfig, detectFzfConfig)
 import NotionCli.Pagination (fetchAll)
 import NotionCli.Prelude
 import NotionCli.UserCache (cacheIsPopulated, lookupUserName, populateCache, withUserCache)
+import NotionCli.UserNameResolver (newUserNameResolver)
 import NotionCli.Version (appVersionWithGit)
 import Options.Applicative
 import System.Environment (getArgs)
@@ -178,15 +178,9 @@ handleCommand fzfConfig config methods = \case
 
 -- | Build a user-name resolver that lazily populates the cache on first use.
 mkUserNameResolver :: ResolvedConfig -> Methods -> IO (Text -> IO Text)
-mkUserNameResolver ResolvedConfig {dataDir, workspaceName = ws} methods = do
-  checkedRef <- newIORef False
-  pure $ \userId -> withUserCache dataDir $ \conn -> do
-    checked <- readIORef checkedRef
-    unless checked $ do
-      populated <- cacheIsPopulated conn ws
-      unless populated $ do
-        users <- fetchAll (\cursor -> listUsers methods (Just 100) cursor)
-        void $ populateCache conn ws users
-      writeIORef checkedRef True
-    mName <- lookupUserName conn ws userId
-    pure (fromMaybe userId mName)
+mkUserNameResolver ResolvedConfig {dataDir, workspaceName = ws} methods =
+  newUserNameResolver
+    (\uid -> withUserCache dataDir (\conn -> lookupUserName conn ws uid))
+    (withUserCache dataDir (\conn -> cacheIsPopulated conn ws))
+    (fetchAll (\cursor -> listUsers methods (Just 100) cursor))
+    (\users -> withUserCache dataDir (\conn -> void $ populateCache conn ws users))

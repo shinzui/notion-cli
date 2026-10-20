@@ -5,6 +5,7 @@ module NotionCli.Commands.Comment.Print
     printCreatedCommentJson,
     createdCommentLine,
     createdCommentJson,
+    commentAuthorLabel,
   )
 where
 
@@ -19,7 +20,7 @@ import Data.Time.Clock.POSIX (POSIXTime, posixSecondsToUTCTime)
 import Data.Time.Format (defaultTimeLocale, formatTime)
 import Data.Vector (Vector)
 import Data.Vector qualified as Vector
-import Notion.V1.Comments (CommentObject (..), CommentResponse (..))
+import Notion.V1.Comments (CommentDisplayName (CommentDisplayName, resolvedName), CommentObject (..), CommentResponse (..))
 import Notion.V1.Common (UUID (..))
 import Notion.V1.RichText (RichText (..))
 import Notion.V1.Users (UserReference (..))
@@ -32,11 +33,10 @@ printComments resolveUser comments
       Text.putStrLn ""
 
 printComment :: (Text -> IO Text) -> CommentObject -> IO ()
-printComment resolveUser CommentObject {createdTime, createdBy, richText} = do
-  let UserReference {id = UUID userId} = createdBy
-      timestamp = formatTimestamp createdTime
+printComment resolveUser comment@CommentObject {createdTime, richText} = do
+  let timestamp = formatTimestamp createdTime
       body = extractCommentText richText
-  displayName <- resolveUser userId
+  displayName <- commentAuthorLabel resolveUser comment
   Text.putStrLn $ displayName <> " (" <> timestamp <> "):"
   Text.putStrLn $ "  " <> body
 
@@ -49,9 +49,9 @@ printCommentsJson comments =
         ]
 
 commentToJson :: CommentObject -> Value
-commentToJson CommentObject {id = commentId, parent, createdTime, createdBy, richText, discussionId} =
+commentToJson CommentObject {id = commentId, parent, createdTime, createdBy, richText, discussionId, displayName} =
   let UserReference {id = UUID userId} = createdBy
-   in Aeson.object
+   in Aeson.object $
         [ ("id", Aeson.toJSON commentId),
           ("parent", Aeson.toJSON parent),
           ("discussion_id", Aeson.toJSON discussionId),
@@ -59,6 +59,15 @@ commentToJson CommentObject {id = commentId, parent, createdTime, createdBy, ric
           ("created_by", String userId),
           ("text", String $ extractCommentText richText)
         ]
+          <> maybe [] (\label -> [("display_name", Aeson.toJSON label)]) displayName
+
+-- | Server-resolved author labels do not require users-directory access.
+commentAuthorLabel :: (Text -> IO Text) -> CommentObject -> IO Text
+commentAuthorLabel resolveUser CommentObject {displayName, createdBy = UserReference {id = UUID userId}} =
+  case displayName of
+    Just CommentDisplayName {resolvedName = Just label}
+      | not (Text.null (Text.strip label)) -> pure label
+    _ -> resolveUser userId
 
 extractCommentText :: Vector RichText -> Text
 extractCommentText = Text.concat . Vector.toList . Vector.map (\RichText {plainText} -> plainText)
