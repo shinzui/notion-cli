@@ -16,3 +16,4 @@ cabal-dev
 cabal.project.local
 db/
 result-*
+.codex/
