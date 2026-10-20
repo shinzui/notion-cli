@@ -1,5 +1,11 @@
 # Bundle Update Log
 
+## 2026-10-16
+* **Addition**: IR-11 requests that repeated `+=` and `-=` assignments to one relation in `ntn page set` apply in order.
+
+## 2026-10-15
+* **Addition**: IR-10 requests comment rich text in `ntn comment list --json` and `comment add --json`.
+
 ## 2026-10-13
 * **Update**: IR-5 completed in 323c910 through ExecPlan 53: clean create JSON passes property/file/alias and 0/100/101/201-block fixtures, failure recovery and exact human output; live 101-block auto-alias create passes jq; Cabal/Nix each pass 394 tests; scratch resources and alias cleaned up.
 * **Update**: IR-6 completed by ExecPlan 56: terminal and nonterminal confirmation passed, UUID/alias/URL deletion trashed disposable pages, Notion UI restoration recovered exact content and query membership, and 381 tests passed.
