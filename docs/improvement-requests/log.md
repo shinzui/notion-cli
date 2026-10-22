@@ -1,5 +1,8 @@
 # Bundle Update Log
 
+## 2026-10-22
+* **Update**: IR-11 is completed. `page set` folds repeated `+=` and `-=` on one property in order and sends one value per property; unit tests cover AC-1 to AC-3 and the help documents the ordering.
+
 ## 2026-10-16
 * **Addition**: IR-11 requests that repeated `+=` and `-=` assignments to one relation in `ntn page set` apply in order.
 

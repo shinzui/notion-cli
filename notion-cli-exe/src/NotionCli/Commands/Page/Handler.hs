@@ -37,6 +37,7 @@ import NotionCli.Alias (setAlias, withAliasDb)
 import NotionCli.Alias.Resolve (resolveIdOrAlias)
 import NotionCli.Alias.Slug (toSlug)
 import NotionCli.Alias.Types (ResourceType (..))
+import NotionCli.Commands.Page.Assign (applyRelationOp, foldAssignments)
 import NotionCli.Commands.Page.Delete (runPageDelete)
 import NotionCli.Commands.Page.Edit (EditInputs (..), EditUsageError (..), buildEditRequest, decodeReplaceFile, diagnoseMismatches, renderMismatch, requestUpdates, summarizeNotionMessage)
 import NotionCli.Commands.Page.Links (extractLinks, printLinks, printLinksJson)
@@ -135,7 +136,9 @@ handlePageCommand resolveUser fzfConfig config methods = \case
               pure p
             else pure Map.empty
         resolvePeople <- newMethodsPeopleResolver methods
-        parsedProps <- mapM (handleAssignment resolvePeople createMissingOptions dir (workspaceName config) schemaMap currentProps) propAssignments
+        -- Fold the assignments in order so repeated += and -= on one property
+        -- accumulate, and the update carries one value per property.
+        parsedProps <- foldAssignments (handleAssignment resolvePeople createMissingOptions dir (workspaceName config) schemaMap) currentProps propAssignments
         fileProps <- mapM (uploadFileAssignment methods) fileAssignments
         let allProps = parsedProps <> fileProps
             update = mkUpdatePage (Map.fromList allProps)
@@ -367,28 +370,22 @@ handleAssignment resolvePeople createMissing dir workspace schemaMap currentProp
       OpReplace -> do
         pv <- parseAndResolve resolvePeople propName createMissing dir workspace schema rawValue
         pure (propName, pv)
-      OpAppend -> do
-        case schema of
-          RelationSchema {} -> do
-            newPv <- parseAndResolve resolvePeople propName createMissing dir workspace schema rawValue
-            let existingIds = extractRelationIds (Map.lookup propName currentProps)
-                newIds = extractRelationIdsFromValue newPv
-                merged = existingIds <> filter (`notElem` existingIds) newIds
-            pure (propName, relationValue merged)
-          _ -> do
-            TextIO.hPutStrLn stderr $ "Error: Operator '+=' is only supported for relation properties, not " <> propValueType schema
-            exitFailure
-      OpRemove -> do
-        case schema of
-          RelationSchema {} -> do
-            removePv <- parseAndResolve resolvePeople propName createMissing dir workspace schema rawValue
-            let existingIds = extractRelationIds (Map.lookup propName currentProps)
-                removeIds = extractRelationIdsFromValue removePv
-                remaining = filter (`notElem` removeIds) existingIds
-            pure (propName, relationValue remaining)
-          _ -> do
-            TextIO.hPutStrLn stderr $ "Error: Operator '-=' is only supported for relation properties, not " <> propValueType schema
-            exitFailure
+      _ -> case schema of
+        RelationSchema {} -> do
+          givenPv <- parseAndResolve resolvePeople propName createMissing dir workspace schema rawValue
+          let existingIds = extractRelationIds (Map.lookup propName currentProps)
+              givenIds = extractRelationIdsFromValue givenPv
+          pure (propName, relationValue (applyRelationOp op existingIds givenIds))
+        _ -> do
+          TextIO.hPutStrLn stderr $ "Error: Operator '" <> operatorText op <> "' is only supported for relation properties, not " <> propValueType schema
+          exitFailure
+
+-- | The operator as the user typed it.
+operatorText :: AssignOp -> Text
+operatorText = \case
+  OpReplace -> "="
+  OpAppend -> "+="
+  OpRemove -> "-="
 
 -- | Resolve people entries or parse a raw value and resolve relation aliases.
 parseAndResolve :: (Text -> IO (Either Text [UUID])) -> Text -> Bool -> FilePath -> Text -> PropertySchema -> Text -> IO PropertyValue

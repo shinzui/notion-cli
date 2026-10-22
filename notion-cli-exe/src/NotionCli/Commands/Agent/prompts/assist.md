@@ -109,7 +109,8 @@ user emails, UUIDs, or mixtures. Trim spaces; emails match case-insensitively
 against visible person users. Hidden emails and bots require UUIDs from
 `ntn user list`. Missing/ambiguous emails, malformed UUIDs, and empty list
 entries fail before writes or uploads. An empty value (`--prop 'People='`)
-clears the property. `+=` and `-=` remain relation-only.
+clears the property. `+=` and `-=` remain relation-only, and repeated
+assignments to one property apply in order (`Rel+=A --prop Rel+=B` adds both).
 Uncaught Notion API rejections print one stderr line with code, message,
 and optional request ID and exit 1, without response headers or a backtrace.
 `page edit` retains usage exit 2 and mismatch/validation exit 3.

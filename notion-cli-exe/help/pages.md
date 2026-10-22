@@ -298,6 +298,13 @@ SETTING PAGE PROPERTIES
     ntn page set my-task --prop 'Status=Done'
     ntn page set my-task --prop 'Priority=High' --prop 'Status=In Progress'
 
+  Repeating --prop for one property applies the assignments in
+  order, each to the result of the one before, and sends one value
+  for that property. Two += add both IDs; += then -= adds one and
+  removes the other:
+
+    ntn page set my-task --prop 'Blocked by+=a' --prop 'Blocked by+=b'
+
   Supported property types:
 
     select / status    Value must match a valid option name
@@ -327,7 +334,8 @@ SETTING PAGE PROPERTIES
     ntn page set my-task --prop 'Stakeholders='
 
   These people rules also apply to "page create". The += and -=
-  operators are supported only for relation properties.
+  operators are supported only for relation properties, and repeated
+  ones on the same relation apply in order.
 
   If an invalid property name is provided, the error message lists
   all available properties. If an invalid value is provided for a

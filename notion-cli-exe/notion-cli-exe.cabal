@@ -95,6 +95,7 @@ library
     NotionCli.Commands.Help.Types
     NotionCli.Commands.Kit
     NotionCli.Commands.Page
+    NotionCli.Commands.Page.Assign
     NotionCli.Commands.Page.Delete
     NotionCli.Commands.Page.Edit
     NotionCli.Commands.Page.Handler
@@ -204,6 +205,8 @@ test-suite notion-cli-test
     NotionCli.Commands.DataSource.Types
     NotionCli.Commands.Group.Render
     NotionCli.Commands.Group.RenderTest
+    NotionCli.Commands.Page.Assign
+    NotionCli.Commands.Page.AssignTest
     NotionCli.Commands.Page.Delete
     NotionCli.Commands.Page.DeleteTest
     NotionCli.Commands.Page.Edit

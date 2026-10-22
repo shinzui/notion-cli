@@ -8,7 +8,11 @@ generated:
   by: anthropic-claude-code/claude-opus-5-5
   at: "2026-10-16T19:57:20Z"
 requestId: IR-11
-status: proposed
+status: completed
+completedAt: "2026-10-22T15:05:00Z"
+resolution: >-
+  Implemented directly: `page set` folds the assignments per property in command-line order
+  (`NotionCli.Commands.Page.Assign`), with unit tests and the help updated.
 origin: mori://shinzui/tan-os
 acceptanceCriteria:
   - id: AC-1
@@ -75,3 +79,29 @@ Fold the assignments for each property in command-line order, starting from the 
 current value: `=` replaces it, `+=` appends to it, and `-=` removes from it. Send one value
 per property in the update, and print `Set <name>` once per property. Document the ordering
 in the `page set` help.
+
+## Acceptance evidence
+
+Implemented on 2026-10-22 from `mori://shinzui/tan-os`, after the work-planner skill lost a
+Task link the same way on a weekly update entry.
+
+`NotionCli.Commands.Page.Assign` holds `applyRelationOp`, one function for `=`, `+=` and `-=`
+on a relation's ID list, and `foldAssignments`, which runs the assignments in command-line
+order and hands each one the value the previous assignment to the same property produced. The
+`page set` handler uses the fold instead of mapping each assignment over the page as first
+read, so the update carries one value per property and `Set <name>` prints once per property.
+
+AC-1 and AC-2 passed as unit tests in `NotionCli.Commands.Page.AssignTest`: `[X]` with
+`Rel+=A --prop Rel+=B` gives `[X, A, B]`; `Rel+=A --prop Rel-=X` gives `[A]`; `Rel=A --prop
+Rel+=B` gives `[A, B]`. AC-3 passed as a unit test of the fold: interleaved assignments to two
+properties return one value per property in first-appearance order, which is what the update
+sends and the `Set` loop prints; no HTTP fixture or golden test was added. AC-4 passed by
+inspection of the rebuilt binary's `ntn help pages` and `ntn page set --help`, which both
+state that repeated assignments to one property apply in order; the help has no golden test.
+All 457 tests pass.
+
+Live check on 2026-10-22 against workspace `tan`, weekly update entry
+`3fe01cd0-1a49-81b4-95cf-f7812279869e`, with the rebuilt binary: `--prop 'Tasks-=A' --prop
+'Tasks-=B'` removed both linked Tasks in one update and printed `Set Tasks` once, and
+`--prop 'Tasks+=A' --prop 'Tasks+=B'` restored both; `page props --json` showed the same
+eight Tasks as before the check.

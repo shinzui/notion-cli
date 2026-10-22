@@ -78,7 +78,7 @@ pageSetParser :: Parser PageSetOpts
 pageSetParser =
   PageSetOpts
     <$> optional (Text.pack <$> strArgument (metavar "PAGE_ID_OR_ALIAS" <> help "A Notion page ID, alias, or share URL (uses FZF if not provided)"))
-    <*> many (option parsePropAssignment (long "prop" <> metavar "NAME=VALUE" <> help "Set a property value (use += to append, -= to remove for relations)"))
+    <*> many (option parsePropAssignment (long "prop" <> metavar "NAME=VALUE" <> help "Set a property value (use += to append, -= to remove for relations; repeats on one property apply in order)"))
     <*> many (option parseFileAssignment (long "file" <> metavar "NAME=PATH" <> help "Upload a local file to a file property (repeatable)"))
     <*> switch (long "create-missing-options" <> help "For select/multi_select/status, create the option if the value does not exist yet")
 
