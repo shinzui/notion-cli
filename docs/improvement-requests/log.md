@@ -1,6 +1,7 @@
 # Bundle Update Log
 
 ## 2026-10-26
+* **Addition**: IR-15 requests that ntn answer user lookups from people seen on pages when a personal access token is refused the user directory.
 * **Addition**: IR-14 requests retries for non-JSON 502, 503 and 504 responses from Notion's edge proxy.
 * **Addition**: IR-13 requests that the error boundary also contain UnknownHTTPResponseError and RequestTimeoutError.
 
