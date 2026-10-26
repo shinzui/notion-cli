@@ -1,5 +1,12 @@
 # Bundle Update Log
 
+## 2026-10-26
+* **Addition**: IR-14 requests retries for non-JSON 502, 503 and 504 responses from Notion's edge proxy.
+* **Addition**: IR-13 requests that the error boundary also contain UnknownHTTPResponseError and RequestTimeoutError.
+
+## 2026-10-23
+* **Addition**: IR-12 requests that `ntn comment list <page>` also list inline discussions on the page's blocks.
+
 ## 2026-10-22
 * **Update**: IR-11 is completed. `page set` folds repeated `+=` and `-=` on one property in order and sends one value per property; unit tests cover AC-1 to AC-3 and the help documents the ordering.
 
