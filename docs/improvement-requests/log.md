@@ -1,5 +1,8 @@
 # Bundle Update Log
 
+## 2026-10-27
+* **Addition**: IR-16 requests a post-write check that every replacement of a multi-replacement page edit was applied.
+
 ## 2026-10-26
 * **Addition**: IR-15 requests that ntn answer user lookups from people seen on pages when a personal access token is refused the user directory.
 * **Addition**: IR-14 requests retries for non-JSON 502, 503 and 504 responses from Notion's edge proxy.
