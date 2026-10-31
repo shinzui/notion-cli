@@ -1,5 +1,8 @@
 # Bundle Update Log
 
+## 2026-10-31
+* **Addition**: IR-17 requests an opt-in CommonMark rendering of a page's block tree from `ntn page get`, so markdown consumers stop reimplementing a converter for Notion-flavored markdown.
+
 ## 2026-10-27
 * **Addition**: IR-16 requests a post-write check that every replacement of a multi-replacement page edit was applied.
 
