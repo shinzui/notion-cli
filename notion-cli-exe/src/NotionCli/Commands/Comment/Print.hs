@@ -1,5 +1,6 @@
 module NotionCli.Commands.Comment.Print
   ( printComments,
+    printDiscussionComments,
     printCommentsJson,
     printCreatedComment,
     printCreatedCommentJson,
@@ -21,7 +22,7 @@ import Data.Time.Format (defaultTimeLocale, formatTime)
 import Data.Vector (Vector)
 import Data.Vector qualified as Vector
 import Notion.V1.Comments (CommentDisplayName (CommentDisplayName, resolvedName), CommentObject (..), CommentResponse (..))
-import Notion.V1.Common (UUID (..))
+import Notion.V1.Common (Parent (..), UUID (..))
 import Notion.V1.RichText (RichText (..))
 import Notion.V1.Users (UserReference (..))
 
@@ -31,6 +32,25 @@ printComments resolveUser comments
   | otherwise = Vector.forM_ comments $ \comment -> do
       printComment resolveUser comment
       Text.putStrLn ""
+
+-- | Keep first-seen discussion order and the API's order within each thread.
+printDiscussionComments :: (Text -> IO Text) -> Vector CommentObject -> IO ()
+printDiscussionComments resolveUser comments
+  | Vector.null comments = Text.putStrLn "No comments found."
+  | otherwise = go comments
+  where
+    key CommentObject {parent, discussionId = UUID did} = (Aeson.toJSON parent, did)
+    go remaining = case Vector.uncons remaining of
+      Nothing -> pure ()
+      Just (first@CommentObject {parent, discussionId = UUID did}, _) -> do
+        let (thread, rest) = Vector.partition ((== key first) . key) remaining
+            label = case parent of
+              PageParent {pageId = UUID pid} -> "Page " <> pid
+              BlockParent {blockId = UUID bid} -> "Block " <> bid
+              _ -> "Parent " <> Text.pack (show parent)
+        Text.putStrLn $ label <> " — discussion " <> did
+        printComments resolveUser thread
+        go rest
 
 printComment :: (Text -> IO Text) -> CommentObject -> IO ()
 printComment resolveUser comment@CommentObject {createdTime, richText} = do

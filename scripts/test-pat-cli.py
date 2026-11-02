@@ -59,6 +59,8 @@ class API(BaseHTTPRequestHandler):
                        'created_by': REF, 'last_edited_by': REF, 'url': 'https://notion.test/' + PAGE,
                        'properties': {'Owners': {'id': 'owners', 'type': 'people', 'people': [REF, REF]}},
                        'in_trash': False})
+        elif path == '/v1/blocks/' + PAGE + '/children':
+            self.send({'object': 'list', 'results': [], 'has_more': False, 'next_cursor': None})
         elif path == '/v1/comments':
             comment = dict(COMMENT, display_name=DISPLAY) if labels else COMMENT
             self.send({'object': 'list', 'results': [comment, comment], 'has_more': False, 'next_cursor': None})

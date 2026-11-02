@@ -9,7 +9,7 @@ generated:
   by: anthropic-claude-code/claude-opus-5-5
   at: "2026-10-23T02:45:00Z"
 requestId: IR-12
-status: proposed
+status: completed
 origin: mori://shinzui/tan-os
 acceptanceCriteria:
   - id: AC-1
@@ -35,7 +35,7 @@ acceptanceCriteria:
       `ntn comment list <page> --block <block>` keeps its current behavior and lists only that
       block's comments.
     verification: HTTP fixture test that `--block` makes one comments request for the block ID.
-timestamp: "2026-10-23T02:45:00Z"
+timestamp: "2026-11-02T19:21:40Z"
 ---
 
 # List inline discussions from comment list
@@ -76,3 +76,22 @@ block as well as for the page, and print them grouped by discussion with the blo
 attached to. Keep `--block` for listing a single block. If walking every block is too slow on
 large pages, an opt-in flag such as `--inline` would also meet the need, as long as the help
 for `comment list` says that the default leaves inline discussions out.
+
+
+## Implementation
+
+Completed on 2026-11-02 through [ExecPlan 59](../plans/59-list-inline-discussions-from-comment-list.md).
+The default listing fetches page comments and recursively fetches comments on content
+blocks, paginating both endpoints. Text groups by parent and discussion, with page/block
+IDs in headings. JSON preserves the flat `comments` array and reply metadata. `--block`
+retains its single-target lookup. Child pages/databases remain separate resources.
+Traversal failures exit before printing comment output.
+
+All 457 tests, 8 inline-comment HTTP scenarios, and 33 PAT HTTP scenarios pass. The new
+fixture proves pagination, grouping, JSON metadata, empty results, failure handling and
+AC-4's single-request block lookup. All four criteria also passed live in workspace `tan`
+on disposable page `40c01cd0-1a49-8186-94b3-eafebc52e32e`, with one page comment, one
+paragraph comment, and one paragraph comment nested in a toggle. Text headings and JSON
+IDs matched all three; `--block` isolated the nested comment. The fixture was trashed
+after validation. See the ExecPlan for evidence and [ADR 0012](../adr/0012-page-comment-list-includes-inline-discussions.md)
+for the durable behavior contract.

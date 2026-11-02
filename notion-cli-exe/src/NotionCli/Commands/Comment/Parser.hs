@@ -11,7 +11,7 @@ import Options.Applicative
 commentCommandParser :: Parser CommentCommand
 commentCommandParser =
   subparser
-    ( command "list" (info (CommentList <$> commentListParser <**> helper) (progDesc "List comments on a page or block"))
+    ( command "list" (info (CommentList <$> commentListParser <**> helper) (progDesc "List page and nested inline discussions, or only a specific block"))
         <> command "add" (info (CommentAdd <$> commentAddParser <**> helper) (progDesc "Add a comment to a page or block"))
     )
 
@@ -19,7 +19,7 @@ commentListParser :: Parser CommentListOpts
 commentListParser =
   CommentListOpts
     <$> optional (Text.pack <$> strArgument (metavar "PAGE_ID_OR_ALIAS" <> help "A Notion page ID, alias, or share URL (uses FZF if not provided)"))
-    <*> optional (Text.pack <$> strOption (long "block" <> metavar "BLOCK_ID" <> help "List comments on a specific block instead of the page"))
+    <*> optional (Text.pack <$> strOption (long "block" <> metavar "BLOCK_ID" <> help "List only this block's comments (no traversal)"))
     <*> switch (long "json" <> help "Output raw JSON instead of formatted text")
 
 commentAddParser :: Parser CommentAddOpts

@@ -6,7 +6,7 @@ A command-line interface for interacting with Notion workspaces.
 
 - **Page management** -- get, create, update, and trash pages (including from Markdown)
 - **Search and data sources** -- relevance search plus completeness-aware data-source queries
-- **Comments** -- list comments and create plain-text or inline-Markdown comments
+- **Comments** -- list page and inline discussions and create plain-text or inline-Markdown comments
 - **Aliases** -- assign short names to Notion resource IDs so you never have to copy UUIDs
 - **Multi-workspace support** -- configure multiple workspaces and switch with `-w`
 - **Command aliases** -- define custom command shortcuts in your config
@@ -186,8 +186,14 @@ ntn alias import aliases.json
 ### Comments
 
 ```sh
-# List comments on a page
+# List page and nested inline discussions, grouped by discussion
 ntn comment list weekly
+
+# List only one block (no traversal)
+ntn comment list weekly --block BLOCK_ID
+
+# JSON includes parent and discussion_id for replying
+ntn comment list weekly --json
 
 # Add a comment
 ntn comment add weekly "Looks good!"
@@ -195,6 +201,11 @@ ntn comment add weekly "Looks good!"
 # Use Notion's inline Markdown support
 ntn comment add weekly --markdown "**Approved** with a [reference](https://example.com)"
 ```
+
+Listing a page walks its blocks recursively, so large pages require additional requests.
+Text headings identify each discussion and its page or block ID; JSON retains a flat
+`comments` array. Child pages and databases are separate resources. A failed read stops
+the command before it prints the collected comments.
 
 ### Search and data-source queries
 

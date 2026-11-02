@@ -1,5 +1,8 @@
 # Bundle Update Log
 
+## 2026-11-02
+* **Update**: IR-12 completed through ExecPlan 59: recursive page comment listing, discussion headings and preserved single-block behavior; 457 tests, 41 HTTP scenarios and all four live disposable-page criteria pass. The fixture was trashed.
+
 ## 2026-10-31
 * **Addition**: IR-17 requests an opt-in CommonMark rendering of a page's block tree from `ntn page get`, so markdown consumers stop reimplementing a converter for Notion-flavored markdown.
 
