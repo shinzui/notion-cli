@@ -2,6 +2,7 @@
 
 ## 2026-11-03
 * **Update**: IR-12 records the `completedAt` the profile requires, taken from its completion timestamp.
+* **Addition**: IR-18 requests `--json` on `ntn database datasources`, printing each data source's ID and name.
 
 ## 2026-11-02
 * **Update**: IR-12 completed through ExecPlan 59: recursive page comment listing, discussion headings and preserved single-block behavior; 457 tests, 41 HTTP scenarios and all four live disposable-page criteria pass. The fixture was trashed.
