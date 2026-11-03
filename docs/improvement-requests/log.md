@@ -2,6 +2,7 @@
 
 ## 2026-11-03
 * **Update**: IR-12 records the `completedAt` the profile requires, taken from its completion timestamp.
+* **Addition**: IR-19 requests `ntn comment update` and `ntn comment delete`, within Notion's rule that a connection can only change comments it created.
 * **Addition**: IR-18 requests `--json` on `ntn database datasources`, printing each data source's ID and name.
 
 ## 2026-11-02
