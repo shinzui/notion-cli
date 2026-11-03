@@ -1,6 +1,7 @@
 module NotionCli.Commands.Page.Handler
   ( handlePageCommand,
     fetchParentSchema,
+    rethrowAsync,
   )
 where
 

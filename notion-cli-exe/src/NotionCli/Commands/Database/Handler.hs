@@ -3,6 +3,7 @@ module NotionCli.Commands.Database.Handler
   )
 where
 
+import Control.Exception (SomeException, try)
 import Data.Foldable (for_)
 import Data.Map.Strict qualified as Map
 import Data.Text (Text)
@@ -19,6 +20,7 @@ import NotionCli.Alias.Types (ResourceType (..))
 import NotionCli.Commands.DataSource.SchemaParse (buildPropertySchema)
 import NotionCli.Commands.Database.Print (printDataSourcesList, printDatabase, printDatabaseJson)
 import NotionCli.Commands.Database.Types (DBPropSpec (..), DatabaseCommand (..), DatabaseCreateOpts (..), DatabaseGetOpts (..), DatabaseListDSOpts (..))
+import NotionCli.Commands.Page.Handler (rethrowAsync)
 import NotionCli.Commands.Page.PropertyParse (plainTextRichText)
 import NotionCli.Commands.Page.Types (OutputFormat (..))
 import NotionCli.Config.Types (ResolvedConfig (..))
@@ -70,23 +72,30 @@ handleDatabaseCreate config methods DatabaseCreateOpts {parentPage, title, propS
             isInline = Nothing,
             databaseType = Nothing
           }
-  db <- createDatabase methods request
+  db@DatabaseObject {id = UUID dbId, url = dbUrl, dataSources = dsList} <- createDatabase methods request
+  let progress = case outputFormat of
+        Json -> const (pure ())
+        _ -> TextIO.putStrLn
+  progress $ "Created database: " <> bold title
+  progress $ "Database ID: " <> dbId
+  for_ (Vector.toList dsList) $ \DataSource {id = UUID dsId} ->
+    progress $ "Data source ID: " <> dsId
+  let mAliasKey = case (aliasKey, autoAlias) of
+        (Just k, _) -> Just k
+        (Nothing, True) -> Just (toSlug title)
+        (Nothing, False) -> Nothing
+  for_ mAliasKey $ \k -> do
+    result <- try @SomeException $ withAliasDb dir $ \conn ->
+      setAlias conn (workspaceName config) k DatabaseResource dbId Nothing
+    case result of
+      Left e -> do
+        rethrowAsync e
+        TextIO.hPutStrLn stderr $ "Error: alias creation failed after creating database " <> dbId <> " (" <> dbUrl <> "). Create the alias manually; do not repeat database creation."
+        exitFailure
+      Right () -> progress $ "Alias " <> bold ("'" <> k <> "'") <> " created."
   case outputFormat of
     Json -> printDatabaseJson db
-    _ -> do
-      let DatabaseObject {id = UUID dbId, dataSources = dsList} = db
-      TextIO.putStrLn $ "Created database: " <> bold title
-      TextIO.putStrLn $ "Database ID: " <> dbId
-      for_ (Vector.toList dsList) $ \DataSource {id = UUID dsId} ->
-        TextIO.putStrLn $ "Data source ID: " <> dsId
-      let mAliasKey = case (aliasKey, autoAlias) of
-            (Just k, _) -> Just k
-            (Nothing, True) -> Just (toSlug title)
-            (Nothing, False) -> Nothing
-      for_ mAliasKey $ \k -> do
-        withAliasDb dir $ \conn ->
-          setAlias conn (workspaceName config) k DatabaseResource dbId Nothing
-        TextIO.putStrLn $ "Alias " <> bold ("'" <> k <> "'") <> " created."
+    _ -> pure ()
   where
     buildSpec :: DBPropSpec -> Either Text (Text, PropertySchema)
     buildSpec DBPropSpec {specName, specType, specOptions} =
